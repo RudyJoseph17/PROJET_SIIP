@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    SIIP — surcharges du thème SB Admin 2
    Chargé APRÈS sb-admin-2.min.css : ne modifier que ce fichier, jamais le vendor.
    ========================================================================== */
@@ -29,6 +29,10 @@ a { color: var(--siip-primary-light); }
 
 /* 2. Sidebar ---------------------------------------------------------------- */
 .sidebar .sidebar-brand-icon { color: var(--siip-accent); }
+.sidebar .sidebar-brand-logo {
+  width: 2.5rem; height: 2.5rem; object-fit: contain;
+  background: #fff; border-radius: .5rem; padding: .15rem;
+}
 .sidebar .nav-item.disabled .nav-link { opacity: .55; pointer-events: none; }
 .sidebar .nav-item .nav-link .badge-soon { float: right; margin-top: .2rem; font-size: .7rem; opacity: .8; }
 .sidebar.toggled .badge-soon { display: none; }
@@ -48,12 +52,19 @@ a { color: var(--siip-primary-light); }
   color: #fff;
 }
 .auth-side-content { padding: 3rem; }
+.auth-logos { display: flex; align-items: center; gap: 1rem; }
+.auth-logos img { background: #fff; border-radius: .75rem; padding: .4rem; object-fit: contain; }
+.auth-armoiries { height: 6rem; width: auto; }
+.auth-logo-mpce { height: 6rem; width: 6rem; }
 .auth-side li { padding: .25rem 0; opacity: .9; }
 
 /* 5. Composants ------------------------------------------------------------- */
 .card-header { font-weight: 700; color: var(--siip-primary); }
 .table thead th { border-top: 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: #5a5c69; }
 .chart-area, .chart-pie { position: relative; height: 18rem; }
+tr[data-href] { cursor: pointer; }
+/* Place réservée au message de validation : la page ne « saute » pas quand il apparaît/disparaît */
+.champ-erreur { display: block; min-height: 1.2rem; }
 
 /* 6. Compatibilité Bootstrap 5 -> 4 -----------------------------------------
    Les vues existantes (Role/Admin, ChangePassword…) ont été écrites avec des
