@@ -1,0 +1,26 @@
+@* Onglets du module Banque de projets *@
+@{
+    var u = ViewData["Utilisateur"] as ContexteUtilisateur;
+    var controleur = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Actif(string c) => controleur == c ? "active" : "";
+}
+<ul class="nav nav-tabs mb-4 d-print-none">
+    <li class="nav-item">
+        <a class="nav-link @Actif("Projets")" asp-controller="Projets" asp-action="Index"><i class="fas fa-folder-open mr-1"></i> Banque de projets</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @Actif("Dossiers")" asp-controller="Dossiers" asp-action="Index"><i class="fas fa-file-signature mr-1"></i> Dossiers de projet</a>
+    </li>
+    @if (u?.EstMpce == true)
+    {
+        <li class="nav-item">
+            <a class="nav-link @Actif("Grilles")" asp-controller="Grilles" asp-action="Index"><i class="fas fa-clipboard-list mr-1"></i> Grilles d'analyse (MPCE)</a>
+        </li>
+    }
+    @if (u?.EstAdministrateurReferentiels == true)
+    {
+        <li class="nav-item">
+            <a class="nav-link @Actif("Referentiels")" asp-controller="Referentiels" asp-action="Index"><i class="fas fa-sitemap mr-1"></i> Référentiels</a>
+        </li>
+    }
+</ul>

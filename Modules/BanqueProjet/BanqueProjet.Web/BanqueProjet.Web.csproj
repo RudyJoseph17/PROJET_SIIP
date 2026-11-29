@@ -1,14 +1,22 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
 
-  <ItemGroup>
-    <ProjectReference Include="..\BanqueProjet.Application\BanqueProjet.Application.csproj" />
-    <ProjectReference Include="..\BanqueProjet.Infrastructure\BanqueProjet.Infrastructure.csproj" />
-  </ItemGroup>
-
+  <!-- Bibliothèque Razor : contrôleurs + vues de l'Area "BanqueProjet",
+       chargée par le Starter via AddApplicationPart. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
   </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BanqueProjet.Application\BanqueProjet.Application.csproj" />
+    <ProjectReference Include="..\BanqueProjet.Infrastructure\BanqueProjet.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Shared.Domain\Shared.Domain.csproj" />
+  </ItemGroup>
 
 </Project>

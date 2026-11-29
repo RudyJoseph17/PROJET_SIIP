@@ -1,0 +1,55 @@
+@model ReferentielEditViewModel
+@{
+    var nouveau = Model.IdReferentiel == 0;
+    ViewData["Title"] = (nouveau ? "Ajouter : " : "Modifier : ") + NiveauReferentiel.Libelle(Model.Niveau).ToLower();
+    ViewData["Subtitle"] = DomaineReferentiel.Libelle(Model.Domaine);
+    var niveauParent = DomaineReferentiel.NiveauParent(Model.Domaine, Model.Niveau);
+}
+<partial name="_NavModule" />
+
+<div class="card shadow mb-4" style="max-width:48rem">
+    <div class="card-body">
+        <form asp-action="Edit" method="post">
+            <div asp-validation-summary="All" class="text-danger small"></div>
+            <input type="hidden" asp-for="IdReferentiel" />
+            <input type="hidden" asp-for="Domaine" />
+            <input type="hidden" asp-for="Niveau" />
+            @if (niveauParent is not null)
+            {
+                <div class="form-group">
+                    <label asp-for="IdParent">@NiveauReferentiel.Libelle(niveauParent)</label>
+                    <select asp-for="IdParent" class="custom-select">
+                        <option value="">— choisir —</option>
+                        @foreach (var p in Model.Parents) { <option value="@p.IdReferentiel">@p.LibelleComplet</option> }
+                    </select>
+                </div>
+            }
+            <div class="form-row">
+                <div class="form-group col-md-3"><label asp-for="Code"></label><input asp-for="Code" class="form-control" /></div>
+                <div class="form-group col-md-9"><label asp-for="Libelle"></label><input asp-for="Libelle" class="form-control" /></div>
+            </div>
+            @if (Model.Domaine == DomaineReferentiel.Budget && Model.Niveau == NiveauReferentiel.Programme)
+            {
+                <div class="form-group">
+                    <label asp-for="Ministere"></label>
+                    <input asp-for="Ministere" class="form-control" placeholder="Ex. : MENFP (doit correspondre au ministère des utilisateurs)" />
+                </div>
+            }
+            <div class="form-row">
+                <div class="form-group col-md-3"><label asp-for="Ordre"></label><input asp-for="Ordre" class="form-control" type="number" /></div>
+                <div class="form-group col-md-9 d-flex align-items-end">
+                    <div class="custom-control custom-checkbox mb-2">
+                        <input asp-for="Actif" class="custom-control-input" />
+                        <label asp-for="Actif" class="custom-control-label"></label>
+                    </div>
+                </div>
+            </div>
+            @if (Model.NbUtilisations > 0)
+            {
+                <p class="small text-muted">Utilisé par @Model.NbUtilisations dossier(s) : le désactiver le retire des listes sans modifier ces dossiers.</p>
+            }
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Enregistrer</button>
+            <a asp-action="Index" asp-route-onglet="@Model.Domaine" class="btn btn-outline-secondary">Annuler</a>
+        </form>
+    </div>
+</div>

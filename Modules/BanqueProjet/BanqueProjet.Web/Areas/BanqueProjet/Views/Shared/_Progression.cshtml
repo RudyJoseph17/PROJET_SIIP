@@ -1,0 +1,53 @@
+@* Progression de la rédaction (méthode MANQUES du type objet) et position dans le circuit *@
+@model DossierProjet
+@{
+    var liens = ViewData["LiensOnglets"] is true;
+    var jalon = StatutDossier.Jalon(Model.Statut);
+    var rejet = StatutDossier.EstRejete(Model.Statut);
+    var couleur = Model.Progression >= 100 ? "success" : Model.Progression >= 60 ? "info" : "warning";
+    var manques = Model.ListeManques;
+}
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex flex-wrap justify-content-between align-items-center">
+        <span class="mr-2">Progression</span>
+        <partial name="_StatutBadge" model="Model.Statut" />
+    </div>
+    <div class="card-body small">
+        <div class="font-weight-bold mb-1">Rédaction <span class="float-right">@Model.Progression %</span></div>
+        <div class="progress mb-3" style="height:.6rem" role="progressbar" aria-valuenow="@Model.Progression" aria-valuemin="0" aria-valuemax="100" aria-label="Avancement de la rédaction">
+            <div class="progress-bar bg-@couleur" style="width:@(Model.Progression)%"></div>
+        </div>
+        <ul class="list-unstyled mb-2">
+            @foreach (var e in EtapesDossier.Liste)
+            {
+                var ok = Model.EtapeComplete(e.Numero);
+                <li class="mb-1">
+                    <i class="fas fa-fw @(ok ? "fa-check-circle text-success" : "fa-circle text-gray-300")" aria-hidden="true"></i>
+                    @if (liens) { <a href="#" data-onglet="@e.Onglet">@e.Libelle</a> } else { @e.Libelle }
+                </li>
+            }
+        </ul>
+        @if (manques.Count > 0 && Model.EstModifiable)
+        {
+            <details class="mb-3">
+                <summary class="text-primary">Reste à compléter (@manques.Count)</summary>
+                <ul class="pl-3 mt-1 mb-0 text-muted">
+                    @foreach (var m in manques)
+                    {
+                        var onglet = EtapesDossier.Liste.FirstOrDefault(x => x.Numero == m.Etape).Onglet;
+                        <li>@if (liens && onglet is not null) { <a href="#" data-onglet="@onglet">@m.Libelle</a> } else { @m.Libelle }</li>
+                    }
+                </ul>
+            </details>
+        }
+        <div class="font-weight-bold mb-2">Circuit de validation</div>
+        <ol class="bp-jalons list-unstyled mb-0">
+            @for (var i = 0; i < StatutDossier.Jalons.Count; i++)
+            {
+                var etat = i < jalon || Model.Statut == StatutDossier.ApprouveeDip ? "fait" : i == jalon ? (rejet ? "rejet" : "encours") : "afaire";
+                var icone = etat switch { "fait" => "fa-check-circle text-success", "encours" => "fa-dot-circle text-primary", "rejet" => "fa-times-circle text-danger", _ => "fa-circle text-gray-300" };
+                <li><i class="fas fa-fw @icone" aria-hidden="true"></i> @StatutDossier.Jalons[i]</li>
+            }
+        </ol>
+    </div>
+</div>

@@ -1,0 +1,8 @@
+@model DocumentViewModel
+@{
+    Layout = "_LayoutImpression";
+    var d = Model.Dossier;
+    ViewData["Title"] = "Document définitif de projet";
+    ViewData["Subtitle"] = $"{d.TitreProjet} — dossier {d.CodeDossier} · {StatutDossier.Libelle(d.Statut)}";
+}
+<partial name="_Document" model="Model" />

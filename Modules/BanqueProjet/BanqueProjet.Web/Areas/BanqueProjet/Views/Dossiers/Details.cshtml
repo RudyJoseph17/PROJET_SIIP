@@ -1,0 +1,135 @@
+@model DetailsDossierViewModel
+@{
+    var d = Model.Dossier;
+    ViewData["Title"] = d.TitreProjet ?? d.CodeDossier;
+    ViewData["Subtitle"] = $"Dossier de projet {d.CodeDossier} · projet {d.CodeFiche} · {StatutDossier.Libelle(d.Statut)}";
+}
+@section Styles { <partial name="_Styles" /> }
+@section PageActions {
+    <div class="d-print-none">
+        <a asp-action="Resume" asp-route-id="@d.IdDossier" class="btn btn-sm btn-outline-secondary shadow-sm" target="_blank"><i class="fas fa-file-alt fa-sm mr-1"></i> Résumé exécutif</a>
+        <a asp-action="Imprimer" asp-route-id="@d.IdDossier" class="btn btn-sm btn-outline-secondary shadow-sm" target="_blank"><i class="fas fa-print fa-sm mr-1"></i> Version imprimable DIP</a>
+        @if (Model.PeutModifier)
+        {
+            <a asp-action="Edit" asp-route-id="@d.IdDossier" class="btn btn-sm btn-primary shadow-sm"><i class="fas fa-edit fa-sm mr-1"></i> Compléter le dossier</a>
+        }
+    </div>
+}
+
+<partial name="_NavModule" />
+
+<div class="row">
+    <div class="col-xl-9 col-lg-8">
+
+        @if (Model.ActionsExamen.Count > 0)
+        {
+            <div class="card shadow mb-4 border-left-warning d-print-none">
+                <div class="card-body">
+                    <h6 class="font-weight-bold"><i class="fas fa-clipboard-check mr-1"></i> Examen de l'UEP</h6>
+                    <p class="small text-muted">Vérifiez que le dossier est complet et conforme aux priorités du secteur avant de le transmettre au MPCE.</p>
+                    <form asp-action="Examiner" asp-route-id="@d.IdDossier" method="post">
+                        <div class="form-group">
+                            <label for="commentaire">Commentaire <span class="small text-muted">(obligatoire pour un complément ou un rejet)</span></label>
+                            <textarea id="commentaire" name="commentaire" class="form-control" rows="3" maxlength="4000"></textarea>
+                        </div>
+                        @foreach (var op in Model.ActionsExamen)
+                        {
+                            var (css, libelle) = op switch
+                            {
+                                ActionDossier.UepApprouver => ("success", "Approuver et transmettre au MPCE"),
+                                ActionDossier.UepComplement => ("warning", "Demander un complément"),
+                                _ => ("danger", "Rejeter")
+                            };
+                            <button type="submit" name="operation" value="@op" class="btn btn-@css mr-1 mb-1"
+                                    data-message="@libelle : confirmer ?" onclick="return confirm(this.dataset.message);">@libelle</button>
+                        }
+                    </form>
+                </div>
+            </div>
+        }
+        else if (Model.PeutModifier)
+        {
+            var dernier = Model.Historique.LastOrDefault(h => h.NouveauStatut == d.Statut && !string.IsNullOrWhiteSpace(h.Commentaire));
+            <div class="alert @(d.Statut == StatutDossier.Brouillon ? "alert-info" : "alert-warning") d-flex flex-wrap justify-content-between align-items-center d-print-none">
+                <div>
+                    @if (d.Statut == StatutDossier.Brouillon)
+                    {
+                        <i class="fas fa-info-circle mr-1"></i>@:Complétez le dossier (@d.Progression %) puis soumettez-le : il sera examiné par l'UEP puis par le MPCE.
+                    }
+                    else
+                    {
+                        <strong>@StatutDossier.Libelle(d.Statut)</strong>
+                        @if (dernier is not null) { <div class="small bp-texte">@dernier.ActeurNom : @dernier.Commentaire</div> }
+                    }
+                </div>
+                <div class="mt-2 mt-md-0">
+                    <a asp-action="Edit" asp-route-id="@d.IdDossier" class="btn btn-sm btn-primary">Compléter le dossier</a>
+                    @if (Model.PeutSoumettre)
+                    {
+                        <form asp-action="Soumettre" asp-route-id="@d.IdDossier" method="post" class="d-inline"
+                              data-confirm="Soumettre le dossier pour examen ? Il ne sera plus modifiable sauf demande de correction.">
+                            <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-paper-plane mr-1"></i> Soumettre</button>
+                        </form>
+                    }
+                    @if (Model.PeutSupprimer)
+                    {
+                        <form asp-action="Supprimer" asp-route-id="@d.IdDossier" method="post" class="d-inline" data-confirm="Supprimer ce dossier en brouillon ? Ses données seront perdues.">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash-alt"></i></button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+        else if (d.Statut == StatutDossier.ApprouveeDip)
+        {
+            <div class="alert alert-success"><i class="fas fa-award mr-1"></i> Projet inscrit à la Banque de projets le <strong>@d.DateInscription?.ToString("dd/MM/yyyy")</strong>.</div>
+        }
+
+        <div class="card shadow mb-4">
+            <div class="card-body">
+                <partial name="_Document" model="Model.Document" />
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-lg-4 d-print-none">
+        <partial name="_Progression" model="d" />
+
+        @if (Model.Grilles.Count > 0)
+        {
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">Grilles d'analyse du MPCE</div>
+                <ul class="list-group list-group-flush small">
+                    @foreach (var g in Model.Grilles)
+                    {
+                        <li class="list-group-item">
+                            <a asp-controller="Grilles" asp-action="Details" asp-route-id="@g.IdGrille" class="font-weight-bold">Grille n° @g.Numero</a>
+                            <span class="badge badge-@StatutGrille.Couleur(g.Statut) ml-1">@StatutGrille.Libelle(g.Statut)</span>
+                            @if (g.Statut == StatutGrille.Approuvee)
+                            {
+                                <div>@DecisionGrille.Libelle(g.Decision) — le @g.DateDirecteur?.ToString("dd/MM/yyyy")</div>
+                                @if (!string.IsNullOrWhiteSpace(g.Recommandations)) { <div class="text-muted bp-texte">Recommandations : @g.Recommandations</div> }
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Historique</div>
+            <div class="card-body">
+                <ul class="list-unstyled small mb-0">
+                    @foreach (var h in Model.Historique.AsEnumerable().Reverse())
+                    {
+                        <li class="mb-3">
+                            <div class="font-weight-bold">@ActionDossier.Libelle(h.Action)</div>
+                            <div class="text-muted">@h.DateAction.ToString("dd/MM/yyyy HH:mm") · @h.ActeurNom</div>
+                            @if (!string.IsNullOrWhiteSpace(h.Commentaire)) { <div class="border-left pl-2 mt-1 bp-texte">@h.Commentaire</div> }
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

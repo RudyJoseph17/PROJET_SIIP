@@ -90,6 +90,11 @@
                     <a class="collapse-item @Item("Utilisateurs")" asp-area="" asp-controller="Utilisateurs" asp-action="Index">Utilisateurs</a>
                     <a class="collapse-item @Item("Roles")" asp-area="" asp-controller="Roles" asp-action="Index">Rôles</a>
                     <a class="collapse-item @Item("Privileges")" asp-area="" asp-controller="Privileges" asp-action="Index">Privilèges</a>
+                    @if (registeredAreas.Contains("BanqueProjet"))
+                    {
+                        <h6 class="collapse-header">Banque de projets</h6>
+                        <a class="collapse-item" asp-area="BanqueProjet" asp-controller="Referentiels" asp-action="Index">Référentiels (PSDH, budget)</a>
+                    }
                 </div>
             </div>
         </li>

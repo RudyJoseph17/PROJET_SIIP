@@ -1,0 +1,25 @@
+@* Cadre logique : résumé narratif repris des parties 1 et 4, indicateurs saisis par le promoteur *@
+@model DossierProjet
+@{
+    var fr = CultureInfo.GetCultureInfo("fr-FR");
+    string Narratif(string niveau) => niveau switch
+    {
+        "OG" => Model.ObjectifGeneral ?? "",
+        "OS" => string.Join("\n", Model.Objectifs.Select(o => "• " + o.Texte)),
+        "EX" => string.Join("\n", Model.Extrants.Select(e => "• " + e.Libelle)),
+        "IN" => $"Ressources humaines, physiques et financières : {Model.CoutTotal.ToString("N0", fr)} gourdes (partie 4)",
+        _ => ""
+    };
+}
+<div class="table-responsive">
+    <table class="table table-bordered table-sm bp-table">
+        <thead class="thead-light"><tr><th style="width:12%"></th><th>Résumé narratif</th><th>Indicateurs objectivement vérifiables</th><th>Moyens de vérification</th><th>Risques et hypothèses</th></tr></thead>
+        <tbody>
+            @foreach (var n in Listes.NiveauxCadre)
+            {
+                var c = Model.Cadre.FirstOrDefault(x => x.Niveau == n.Key);
+                <tr><th>@n.Value</th><td class="bp-texte small">@Narratif(n.Key)</td><td class="bp-texte">@c?.Indicateurs</td><td class="bp-texte">@c?.MoyensVerification</td><td class="bp-texte">@c?.Hypotheses</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
