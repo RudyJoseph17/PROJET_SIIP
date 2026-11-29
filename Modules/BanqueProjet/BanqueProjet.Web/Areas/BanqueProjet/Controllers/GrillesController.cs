@@ -17,13 +17,15 @@ public class GrillesController : ModuleControllerBase
 {
     private readonly IGrilleRepository _grilles;
     private readonly IDossierRepository _dossiers;
+    private readonly IGrilleExcelExporter _excel;
     private readonly ILogger<GrillesController> _logger;
 
-    public GrillesController(IGrilleRepository grilles, IDossierRepository dossiers, UserManager<ApplicationUser> users,
-                             ILogger<GrillesController> logger) : base(users)
+    public GrillesController(IGrilleRepository grilles, IDossierRepository dossiers, IGrilleExcelExporter excel,
+                             UserManager<ApplicationUser> users, ILogger<GrillesController> logger) : base(users)
     {
         _grilles = grilles;
         _dossiers = dossiers;
+        _excel = excel;
         _logger = logger;
     }
 
@@ -56,6 +58,17 @@ public class GrillesController : ModuleControllerBase
                                        && (g.DateDirecteur is null || h.DateAction <= g.DateDirecteur)).ToList()
                 : new(),
         });
+    }
+
+    /// <summary>Grille au format du modèle Excel du MPCE (GRILLE D'ANALYSE DE PROJET DIP / DDP).</summary>
+    [HttpGet]
+    public async Task<IActionResult> Excel(int id, CancellationToken ct)
+    {
+        var (g, d, u) = await ChargerAsync(id, ct);
+        if (g is null || d is null) return NotFound();
+        if (!ReglesGrille.PeutConsulter(g, d, u)) return Forbid();
+        return File(_excel.Exporter(g), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    $"Grille_analyse_{g.CodeDossier}_n{g.Numero}.xlsx");
     }
 
     [HttpGet]

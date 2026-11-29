@@ -16,7 +16,11 @@ BROUILLON ──soumettre (100 %)──▶ SOUMIS UEP ──approuver──▶ S
              │                                └─« Rejeté »───▶ REJETÉ MPCE
 ```
 
-- **Grille d'analyse du MPCE** : elle est générée à chaque arrivée du dossier au MPCE. L'**Analyste**
+- **Grille d'analyse du MPCE**, conforme au modèle « GRILLE D'ANALYSE DE PROJET DIP / DDP » : elle est générée
+  à chaque arrivée du dossier au MPCE avec l'en-tête et la **brève description du projet copiés du dossier**
+  (localisation, échelon, objectifs, activités, durée, coût, sources de financement, résultats prévus, réalisations).
+  L'analyste commente la description, apprécie les **25 critères** (parties 1 à 6 et autres considérations) et rend
+  l'avis (résultat et recommandations). Bouton **Excel** : le modèle officiel est rempli. L'**Analyste**
   (`DIP_ANALYSTE`) la remplit et la transmet. Le **Chef de Service** (`DIP_CHEF_SERVICE`) la valide ou la
   renvoie. Le **Directeur** (`DIP_DIRECTEUR`) l'approuve (« Vu et approuvé ») ou la renvoie.
   - Chaque question reçoit une réponse Oui ou Non. Un commentaire est obligatoire pour une réponse Non.
@@ -38,7 +42,8 @@ BROUILLON ──soumettre (100 %)──▶ SOUMIS UEP ──approuver──▶ S
 | 4. Finances | 4.1 **coût de chaque activité par rubrique** et par année · 4.2 **synthèses** par activité et par rubrique · 4.3 coûts récurrents · 4.4 sources RN / RE · 4.5 budget par phases | FIOP 28, 29, 31, 34, 35, DIP partie 4 |
 | 5. Gestion | Parties prenantes (un seul tableau pour la tutelle, la supervision, l'exécution, les bailleurs et les agences) · structures · cadre logique | FIOP 13 à 19, DIP partie 5 |
 | 6. Aspects légaux | Accords préalables, lois et décrets, aspects juridiques, plan d'appel d'offres | FIOP 12, DIP partie 6 |
-| Conclusion | Rappel, motifs d'inscription au PIP, annexes (10 au maximum, 20 Mo chacune) | DIP |
+| Conclusion | Rappel, motifs d'inscription au PIP | DIP |
+| Pièces jointes | Études, plans et devis, cartes, photos, organigrammes, conventions, lettres d'engagement, calendrier de remboursement… 20 fichiers au maximum, 20 Mo chacun. Ajout et retrait aussi depuis la fiche du dossier tant qu'il est modifiable | DIP (annexes) |
 
 Retirés à la demande : l'exercice et les codes externe (bailleur) et interne (PIP) passent au module
 Programmation ; le projet-maître et la phase actuelle sont supprimés.
@@ -47,10 +52,12 @@ Programmation ; le projet-maître et la phase actuelle sont supprimés.
 - tous les champs marqués d'un astérisque ;
 - chaque effet a son indicateur ;
 - chaque activité a un coût et une place dans le chronogramme, dans les limites de la durée ;
+- **coût total par activité = coût total par rubrique = coût total** ;
 - **total des sources = coût total** ;
-- un **prêt** exige une annexe « calendrier de remboursement » ;
 - la tutelle et l'exécution figurent parmi les parties prenantes ;
 - les 4 niveaux du cadre logique sont renseignés.
+
+Le calendrier de remboursement d'un prêt peut être joint, mais il n'est pas exigé.
 
 La barre latérale du formulaire liste les éléments manquants.
 
@@ -66,7 +73,8 @@ La barre latérale du formulaire liste les éléments manquants.
 - **PSDH** : grand chantier > programme > sous-programme. Les 4 grands chantiers et l'exemple du Guide DIP sont pré-chargés.
 - **Budgétisation programmatique** : programme > sous-programme. Ce référentiel est **livré vide** et doit être saisi.
   Un programme peut être réservé à un ministère.
-- **Questions de la grille** : 20 questions proposées à partir du Guide DIP, modifiables et désactivables.
+- **Critères de la grille** : les 25 critères du modèle DIP / DDP, modifiables et désactivables. L'export Excel
+  place les critères 1 à 25 sur les lignes du modèle ; un critère ajouté au-delà n'apparaît qu'à l'écran.
 - **Nomenclature budgétaire** (lecture seule) : rubriques de la FIOP, plus deux postes du Guide DIP sans code
   (`DIP-1` Indemnités et primes diverses, `DIP-7` Indemnisation pour dommages et préjudices).
 
@@ -78,7 +86,8 @@ Prérequis : module Identification projet installé (v3) dans le même schéma. 
 (`JSON_TABLE … NULL ON EMPTY`). Testé sur Oracle Database 23ai Free.
 
 ```
-SQL> @Modules/BanqueProjet/Database/00_installer.sql      -- scripts 01 à 07 + contrôle des objets invalides
+SQL> @Modules/BanqueProjet/Database/00_installer.sql      -- base neuve : scripts 01 à 07 + contrôle des objets invalides
+SQL> @Modules/BanqueProjet/Database/00_mise_a_jour_v2.sql -- base en v1 : grille DIP / DDP, contrôles, pièces jointes (données conservées)
 SQL> @Modules/BanqueProjet/Database/99_desinstaller.sql   -- suppression complète (données comprises)
 SQL> @Modules/BanqueProjet/Database/tests/test_circuit.sql -- test de bout en bout (base de test ; ROLLBACK)
 ```
@@ -88,7 +97,7 @@ SQL> @Modules/BanqueProjet/Database/tests/test_circuit.sql -- test de bout en bo
 | `T_BP_DOSSIER` / `TB_BP_DOSSIER` | Dossier ; les parties répétables sont des **tables imbriquées** (objectifs, effets, extrants, sites, emplois, activités, coûts, récurrents, phases, sources, parties prenantes, cadre logique, marchés) ; méthodes `cout_total`, `financement_total`, `manques`, `progression`, `est_modifiable` |
 | `T_BP_MONTANTS` | Montants des années 1 à 10 (méthodes `total`, `annee`, `derniere_annee`) |
 | `TB_BP_ANNEXE`, `TB_BP_HISTORIQUE` | Annexes (BLOB) et historique |
-| `T_BP_GRILLE` / `TB_BP_GRILLE` | Grille d'analyse (réponses en table imbriquée) ; méthodes `anomalie`, `nb_non` |
+| `T_BP_GRILLE` / `TB_BP_GRILLE` | Grille d'analyse : copie de la brève description, réponses en table imbriquée ; méthodes `anomalie`, `nb_non` |
 | `TB_BP_REFERENTIEL`, `TB_BP_RUBRIQUE`, `TB_BP_QUESTION` | Référentiels PSDH / budget, nomenclature, questions de la grille |
 | `PKG_BP_DOSSIER` | **Seul point d'écriture** du dossier et de la grille. Les parties répétables sont reçues en JSON (`P_COLLECTIONS`). Erreurs métier `ORA-20001` à `ORA-20018`, affichées telles quelles |
 | `PKG_BP_REFERENTIEL` | Administration des référentiels et des questions |
@@ -99,6 +108,7 @@ SQL> @Modules/BanqueProjet/Database/tests/test_circuit.sql -- test de bout en bo
 ```
 BanqueProjet.Application     Domaine (dossier, grille, statuts, listes), règles d'accès, contrats, DossierSaisie (JSON du formulaire)
 BanqueProjet.Infrastructure  DbContext EF Core sur les vues (lecture) + appels ODP.NET aux packages (écriture)
+                             + export Excel de la grille (Modeles/GRILLE_ANALYSE_PROJET_DIP_DDP.xlsx, ClosedXML)
 BanqueProjet.Web             Bibliothèque Razor : Area « BanqueProjet » (Projets, Dossiers, Grilles, Referentiels)
 ```
 

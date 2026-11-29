@@ -41,7 +41,9 @@ public static class Listes
         ("AO_RESTREINT", "Appel d'offres restreint"), ("CONSULTATION", "Consultation de fournisseurs"), ("GRE_A_GRE", "Gré à gré"));
 
     public static readonly IReadOnlyList<KeyValuePair<string, string>> CategoriesAnnexe = L(
-        ("CARTE", "Carte"), ("GRAPHIQUE", "Graphique"), ("ORGANIGRAMME", "Organigramme"),
+        ("ETUDE", "Étude (préfaisabilité, faisabilité, technique, environnementale…)"), ("PLAN_DEVIS", "Plans et devis"),
+        ("CARTE", "Carte"), ("PHOTO", "Photo"), ("GRAPHIQUE", "Graphique"), ("ORGANIGRAMME", "Organigramme"),
+        ("CONVENTION", "Convention / contrat / accord"), ("ENGAGEMENT_BAILLEUR", "Lettre d'engagement du bailleur"),
         ("REMBOURSEMENT", "Calendrier de remboursement (prêt)"), ("BIBLIOGRAPHIE", "Bibliographie"),
         ("DOCUMENT_BASE", "Document de base"), ("AUTRE", "Autre"));
 

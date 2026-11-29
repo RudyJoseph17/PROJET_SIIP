@@ -280,7 +280,7 @@ CREATE OR REPLACE TYPE t_bp_dossier AS OBJECT (
 CREATE OR REPLACE TYPE t_bp_annexe AS OBJECT (
     id_annexe   NUMBER(10),
     id_dossier  NUMBER(10),
-    categorie   VARCHAR2(20),   -- CARTE | GRAPHIQUE | ORGANIGRAMME | REMBOURSEMENT | BIBLIOGRAPHIE | DOCUMENT_BASE | AUTRE
+    categorie   VARCHAR2(20),   -- voir CK_BP_ANNEXE_CAT (études, plans et devis, photos, conventions, cartes…)
     nom_fichier VARCHAR2(255),
     type_mime   VARCHAR2(100),
     taille      NUMBER(12),
@@ -371,6 +371,30 @@ CREATE OR REPLACE TYPE t_bp_grille AS OBJECT (
     date_directeur        DATE,
     date_creation         DATE,
     date_modification     DATE,
+
+    -- v2 : en-tête et « Brève description du projet » du modèle DIP, COPIÉS du dossier
+    -- à l'arrivée au MPCE (la grille reste conforme à la version analysée)
+    ministere             VARCHAR2(300),
+    titre_projet          VARCHAR2(500),
+    code_projet           VARCHAR2(60),
+    localisation          VARCHAR2(20),   -- NATIONALE | DEPARTEMENTALE | INTANGIBLE
+    departements          VARCHAR2(1000), -- départements concernés
+    departement           VARCHAR2(150),
+    arrondissement        VARCHAR2(150),
+    commune               VARCHAR2(150),
+    section_communale     VARCHAR2(150),
+    localite              VARCHAR2(200),
+    milieu                VARCHAR2(20),
+    echelon               VARCHAR2(30),
+    objectif_general      CLOB,
+    objectifs_specifiques CLOB,
+    activites             CLOB,
+    duree                 VARCHAR2(100),
+    cout_total            NUMBER(17,2),
+    sources_financement   CLOB,
+    resultats_prevus      CLOB,
+    realisations          CLOB,
+    commentaires_description CLOB,
 
     MEMBER FUNCTION anomalie RETURN VARCHAR2,
     MEMBER FUNCTION nb_non   RETURN NUMBER

@@ -34,6 +34,33 @@ public class GrilleDossier
     public DateTime? DateModification { get; set; }
     /// <summary>Méthode ANOMALIE() : null si la grille peut être transmise.</summary>
     public string? Anomalie { get; set; }
+
+    // En-tête et « Brève description du projet » (modèle DIP / DDP), copiés du dossier à l'arrivée au MPCE
+    public string? Ministere { get; set; }
+    public string? TitreCopie { get; set; }
+    public string? CodeProjet { get; set; }
+    /// <summary>NATIONALE | DEPARTEMENTALE | INTANGIBLE</summary>
+    public string? Localisation { get; set; }
+    public string? Departements { get; set; }
+    public string? Departement { get; set; }
+    public string? Arrondissement { get; set; }
+    public string? Commune { get; set; }
+    public string? SectionCommunale { get; set; }
+    public string? Localite { get; set; }
+    public string? Milieu { get; set; }
+    public string? Echelon { get; set; }
+    public string? ObjectifGeneral { get; set; }
+    public string? ObjectifsSpecifiques { get; set; }
+    public string? Activites { get; set; }
+    public string? Duree { get; set; }
+    public decimal? CoutTotal { get; set; }
+    public string? SourcesFinancement { get; set; }
+    public string? ResultatsPrevus { get; set; }
+    public string? Realisations { get; set; }
+    public string? CommentairesDescription { get; set; }
+
+    /// <summary>Grille générée avant la v2 : pas de brève description copiée.</summary>
+    public bool SansDescription => TitreCopie is null && CodeProjet is null;
     public int NbNon { get; set; }
 
     public List<ReponseGrille> Reponses { get; set; } = new();

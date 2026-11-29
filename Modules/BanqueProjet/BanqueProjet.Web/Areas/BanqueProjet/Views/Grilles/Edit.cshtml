@@ -20,9 +20,17 @@
                 <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
             }
             <div class="card shadow mb-4">
-                <div class="card-header py-3">Analyse du dossier de projet</div>
                 <div class="card-body">
-                    <p class="small text-muted">Répondez par Oui ou Non à chaque question. Un commentaire est obligatoire pour chaque réponse « Non ». Les questions sont gérées par l'administrateur.</p>
+                    <partial name="_EnteteGrille" model="g" />
+                    <label asp-for="CommentairesDescription" class="font-weight-bold text-gray-800">COMMENTAIRES</label>
+                    <textarea asp-for="CommentairesDescription" class="form-control" rows="3"></textarea>
+                </div>
+            </div>
+
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">Critères d'analyse</div>
+                <div class="card-body">
+                    <p class="small text-muted">Appréciez chaque critère par Oui ou Non. Un commentaire est obligatoire pour chaque réponse « Non ».</p>
                     <div class="table-responsive">
                         <table class="table table-bordered mb-0 bp-table">
                             <thead class="thead-light"><tr><th>Question</th><th style="width:8.5rem">Réponse</th><th style="min-width:16rem">Commentaires</th></tr></thead>
@@ -39,7 +47,7 @@
                                     <tr class="bp-reponse @(r.Reponse == "NON" ? "table-danger" : "")">
                                         <td>
                                             <input type="hidden" asp-for="Reponses[i].Numero" />
-                                            <label for="Reponses_@(i)__Reponse" class="mb-0">@r.Numero. @r.Question</label>
+                                            <label for="Reponses_@(i)__Reponse" class="mb-0">@r.Question</label>
                                         </td>
                                         <td>
                                             <select asp-for="Reponses[i].Reponse" class="custom-select custom-select-sm bp-oui-non">
@@ -56,10 +64,10 @@
             </div>
 
             <div class="card shadow mb-4">
-                <div class="card-header py-3">Avis sur le dossier de projet</div>
+                <div class="card-header py-3">Avis sur le document définitif de projet</div>
                 <div class="card-body">
                     <div class="form-group">
-                        <label asp-for="CommentairesGeneraux" class="font-weight-bold"></label>
+                        <label asp-for="CommentairesGeneraux" class="font-weight-bold">Commentaires</label>
                         <textarea asp-for="CommentairesGeneraux" class="form-control" rows="3"></textarea>
                     </div>
                     <div class="form-group">
@@ -100,7 +108,7 @@
         <div class="card shadow mb-4" style="position:sticky;top:1rem">
             <div class="card-header py-3">Avancement de l'analyse</div>
             <div class="card-body small">
-                <div class="mb-2"><span id="nb-repondues">0</span> / @Model.Reponses.Count questions répondues</div>
+                <div class="mb-2"><span id="nb-repondues">0</span> / @Model.Reponses.Count critères appréciés</div>
                 <div class="progress mb-3" style="height:.5rem"><div class="progress-bar bg-info" id="barre-reponses" style="width:0%"></div></div>
                 <div class="mb-1"><span id="nb-non">0</span> réponse(s) « Non »</div>
                 <hr />

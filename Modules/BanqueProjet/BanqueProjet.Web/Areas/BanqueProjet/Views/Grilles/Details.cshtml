@@ -9,6 +9,7 @@
 @section PageActions {
     <div class="d-print-none">
         <a asp-controller="Dossiers" asp-action="Details" asp-route-id="@g.IdDossier" class="btn btn-sm btn-outline-secondary shadow-sm"><i class="fas fa-file-alt fa-sm mr-1"></i> Dossier</a>
+        <a asp-action="Excel" asp-route-id="@g.IdGrille" class="btn btn-sm btn-outline-success shadow-sm"><i class="fas fa-file-excel fa-sm mr-1"></i> Excel</a>
         <button type="button" class="btn btn-sm btn-outline-secondary shadow-sm" onclick="window.print()"><i class="fas fa-print fa-sm mr-1"></i> Imprimer</button>
         @if (Model.PeutSaisir)
         {
@@ -68,15 +69,12 @@
 
         <div class="card shadow mb-4">
             <div class="card-body">
+                <partial name="_EnteteGrille" model="g" />
                 <table class="table table-bordered table-sm bp-table">
-                    <tr><th style="width:30%">Projet</th><td>@g.CodeFiche — @g.TitreProjet</td></tr>
-                    <tr><th>Ministère / Institution</th><td>@g.MinistereInstitution</td></tr>
-                    <tr><th>Promoteur</th><td>@g.PromoteurNom</td></tr>
-                    <tr><th>Approuvé par l'UEP le / reçu par la DIP le</th><td>@D(g.DateSoumissionUep) / @D(g.DateReceptionDip)</td></tr>
-                    <tr><th>Coût total / durée</th><td>@Model.Dossier.CoutTotal.ToString("N0", CultureInfo.GetCultureInfo("fr-FR")) HTG / @Model.Dossier.DureeMois mois</td></tr>
+                    <tr><th style="width:30%">COMMENTAIRES</th><td class="bp-texte">@g.CommentairesDescription</td></tr>
                 </table>
 
-                <h6 class="font-weight-bold text-gray-800 mt-3">Analyse du dossier</h6>
+                <h6 class="font-weight-bold text-gray-800 mt-3">Critères d'analyse</h6>
                 <table class="table table-bordered table-sm bp-table">
                     <thead class="thead-light"><tr><th>Question</th><th style="width:6rem">Réponse</th><th>Commentaires</th></tr></thead>
                     <tbody>
@@ -86,7 +84,7 @@
                             @foreach (var r in grp)
                             {
                                 <tr class="@(r.Reponse == "NON" ? "table-danger" : "")">
-                                    <td>@r.Numero. @r.Question</td>
+                                    <td>@r.Question</td>
                                     <td class="font-weight-bold">@(r.Reponse switch { "OUI" => "Oui", "NON" => "Non", _ => "—" })</td>
                                     <td class="bp-texte">@(r.Reponse == "NON" ? r.Commentaire : "")</td>
                                 </tr>
@@ -96,9 +94,10 @@
                 </table>
 
                 <table class="table table-bordered table-sm bp-table">
-                    <tr><th style="width:30%">Commentaires généraux</th><td class="bp-texte">@g.CommentairesGeneraux</td></tr>
-                    <tr><th>Résultat de l'analyse</th><td class="font-weight-bold">@DecisionGrille.Libelle(g.Decision)</td></tr>
-                    <tr><th>Recommandations</th><td class="bp-texte">@g.Recommandations</td></tr>
+                    <tr><th style="width:30%">Commentaires</th><td class="bp-texte">@g.CommentairesGeneraux</td></tr>
+                    <tr class="table-light"><th colspan="2">Avis sur le document définitif de projet</th></tr>
+                    <tr><th>Résultats de l'analyse</th><td class="font-weight-bold">@DecisionGrille.Libelle(g.Decision)</td></tr>
+                    <tr><th>Recommandations (en cas de correction)</th><td class="bp-texte">@g.Recommandations</td></tr>
                 </table>
 
                 <table class="table table-bordered table-sm bp-table mb-0">

@@ -127,15 +127,23 @@ BEGIN
         'BEGIN pkg_bp_dossier.maj_dossier(' || v_dossier || ', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,'
         || ' NULL, NULL, NULL, 200, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL); END;');
 
-    -- Un prêt exige le calendrier de remboursement
+    -- Un prêt n'exige plus le calendrier de remboursement (contrôle non bloquant)
     UPDATE TABLE (SELECT d.sources FROM tb_bp_dossier d WHERE d.id_dossier = v_dossier) s
        SET s.type_financement = 'PRET' WHERE s.ordre = 2;
     SELECT VALUE(d) INTO v_d FROM tb_bp_dossier d WHERE d.id_dossier = v_dossier;
-    ok(INSTR(v_d.manques(), 'remboursement') > 0, 'Prêt sans calendrier de remboursement signalé');
-    pkg_bp_dossier.ajouter_annexe(v_dossier, 'REMBOURSEMENT', 'echeancier.pdf', 'application/pdf',
-                                  UTL_RAW.CAST_TO_RAW('PDF'), NULL, 'Promoteur Test', v_annexe);
+    ok(v_d.manques() IS NULL, 'Prêt sans calendrier de remboursement : non bloquant');
+
+    -- Coût par activité = coût par rubrique = coût total : une ligne sans rubrique est bloquante
+    UPDATE TABLE (SELECT d.couts FROM tb_bp_dossier d WHERE d.id_dossier = v_dossier) c
+       SET c.rubrique = NULL WHERE c.no_activite = 2;
     SELECT VALUE(d) INTO v_d FROM tb_bp_dossier d WHERE d.id_dossier = v_dossier;
-    ok(v_d.manques() IS NULL, 'Complet après ajout du calendrier de remboursement');
+    ok(INSTR(v_d.manques(), '4.2 Coût total par activité (3 000 000) = coût total par rubrique (2 000 000)') > 0,
+       'Écart activité / rubrique signalé : ' || REGEXP_SUBSTR(v_d.manques(), '4\.2[^|]*'));
+    UPDATE TABLE (SELECT d.couts FROM tb_bp_dossier d WHERE d.id_dossier = v_dossier) c
+       SET c.rubrique = '40' WHERE c.no_activite = 2;
+    pkg_bp_dossier.ajouter_annexe(v_dossier, 'PLAN_DEVIS', 'plans.pdf', 'application/pdf',
+                                  UTL_RAW.CAST_TO_RAW('PDF'), 'Plans et devis', 'Promoteur Test', v_annexe);
+    ok(v_annexe IS NOT NULL, 'Pièce jointe « plans et devis » ajoutée');
 
     -- 5. Circuit : soumission -> UEP (complément) -> resoumission -> UEP approuve -> grille
     pkg_bp_dossier.changer_statut(v_dossier, 'SOUMETTRE', NULL, 'U-TEST', 'Promoteur Test');
@@ -154,6 +162,15 @@ BEGIN
 
     SELECT g.id_grille INTO v_grille FROM tb_bp_grille g WHERE g.id_dossier = v_dossier AND g.statut = 'EN_ANALYSE';
     ok(v_grille IS NOT NULL, 'Grille n° 1 générée');
+    FOR g IN (SELECT titre_copie, cout_total, activites, sources_financement, departement, localisation,
+                     (SELECT COUNT(*) FROM v_bp_grille_reponse r WHERE r.id_grille = v_grille) nb
+                FROM v_bp_grille WHERE id_grille = v_grille) LOOP
+        ok(g.titre_copie = 'Centre de formation (test)' AND g.cout_total = 3000000 AND g.nb = 25
+           AND DBMS_LOB.INSTR(g.activites, '01. Construction (années 1, 2) : 2 000 000 HTG') > 0
+           AND DBMS_LOB.INSTR(g.sources_financement, 'Multilatéral (RE, prêt) — BID : 1 000 000 HTG') > 0
+           AND g.localisation = 'DEPARTEMENTALE',
+           'Brève description copiée (25 critères, ' || g.departement || ')');
+    END LOOP;
 
     -- 6. Grille « À réviser » -> dossier à corriger -> resoumission -> nouvelle grille
     attendu_erreur(20011, 'Grille incomplète non transmissible',
@@ -162,7 +179,7 @@ BEGIN
         pkg_bp_dossier.repondre(v_grille, q.numero, CASE WHEN q.numero = 12 THEN 'NON' ELSE 'OUI' END,
                                 CASE WHEN q.numero = 12 THEN 'Coûts unitaires à justifier' END);
     END LOOP;
-    pkg_bp_dossier.maj_grille(v_grille, 'RAS', 'A_REVISER', 'Justifier les coûts unitaires');
+    pkg_bp_dossier.maj_grille(v_grille, 'Description conforme', 'RAS', 'A_REVISER', 'Justifier les coûts unitaires');
     pkg_bp_dossier.action_grille(v_grille, 'ANALYSTE_TRANSMETTRE', NULL, 'U-AN', 'Analyste');
     pkg_bp_dossier.action_grille(v_grille, 'CHEF_VALIDER', NULL, 'U-CS', 'Chef');
     pkg_bp_dossier.action_grille(v_grille, 'DIRECTEUR_APPROUVER', NULL, 'U-DIR', 'Directeur');
@@ -175,7 +192,7 @@ BEGIN
     FOR q IN (SELECT r.numero FROM tb_bp_grille g, TABLE(g.reponses) r WHERE g.id_grille = v_grille) LOOP
         pkg_bp_dossier.repondre(v_grille, q.numero, 'OUI', NULL);
     END LOOP;
-    pkg_bp_dossier.maj_grille(v_grille, NULL, 'ACCEPTE', NULL);
+    pkg_bp_dossier.maj_grille(v_grille, NULL, NULL, 'ACCEPTE', NULL);
     pkg_bp_dossier.action_grille(v_grille, 'ANALYSTE_TRANSMETTRE', NULL, 'U-AN', 'Analyste');
     attendu_erreur(20005, 'Renvoi sans commentaire refusé',
         'BEGIN pkg_bp_dossier.action_grille(' || v_grille || ', ''CHEF_RENVOYER'', NULL, ''U-CS'', ''Chef''); END;');

@@ -2,7 +2,7 @@
 -- SIIP - Module "Banque de projets"
 -- 07_donnees.sql : données initiales (rejouable : MERGE)
 --   - nomenclature budgétaire (FIOP 34, plus deux postes du Guide DIP) ;
---   - questions proposées pour la grille d'analyse (modifiables par l'administrateur) ;
+--   - critères de la grille d'analyse du MPCE (modèle DIP / DDP), modifiables par l'administrateur ;
 --   - grands chantiers du PSDH et l'exemple du Guide DIP.
 -- Le référentiel de la budgétisation programmatique est saisi par l'administrateur.
 -- =============================================================================
@@ -55,30 +55,37 @@ USING (
 WHEN MATCHED THEN UPDATE SET r.libelle = s.libelle, r.groupe = s.groupe, r.ordre = s.ordre
 WHEN NOT MATCHED THEN INSERT VALUES (t_bp_rubrique(s.code, s.libelle, s.groupe, s.ordre, s.src, 1));
 
--- Questions de la grille d'analyse (proposition fondée sur le Guide DIP ; à ajuster par l'administrateur)
+-- Questions de la grille d'analyse : 25 critères du modèle « GRILLE D'ANALYSE DE PROJET DIP / DDP »
+-- (libellés identiques au modèle ; l'ordre des numéros donne la ligne de l'export Excel)
 MERGE INTO tb_bp_question q
 USING (
-    SELECT  1 numero, 'Identification' partie, 'Le projet, son ministère de tutelle et son responsable sont identifiés' libelle FROM dual UNION ALL
-    SELECT  2, 'Partie 1 - Résumé', 'Le titre respecte la formule action + objet + localisation' FROM dual UNION ALL
-    SELECT  3, 'Partie 1 - Résumé', 'Le lien avec le PSDH (grand chantier, programme, sous-programme) est pertinent' FROM dual UNION ALL
-    SELECT  4, 'Partie 1 - Résumé', 'Le rattachement au programme et au sous-programme budgétaires est cohérent' FROM dual UNION ALL
-    SELECT  5, 'Partie 1 - Résumé', 'L''historique, la justification et le contexte démontrent la nécessité du projet (données quantitatives)' FROM dual UNION ALL
-    SELECT  6, 'Partie 1 - Résumé', 'Les objectifs, les effets attendus (avec indicateurs) et les extrants sont cohérents et mesurables' FROM dual UNION ALL
-    SELECT  7, 'Partie 1 - Résumé', 'La population visée et les groupes vulnérables sont décrits et quantifiés' FROM dual UNION ALL
-    SELECT  8, 'Partie 1 - Résumé', 'La localisation, l''échelon territorial et la durée d''exécution sont précisés' FROM dual UNION ALL
-    SELECT  9, 'Partie 1 - Résumé', 'Les bénéfices directs (emplois) et indirects ainsi que la prise en compte du genre sont présentés' FROM dual UNION ALL
-    SELECT 10, 'Partie 2 - Études', 'Les études de préfaisabilité et de faisabilité justifient la réalisation du projet' FROM dual UNION ALL
-    SELECT 11, 'Partie 3 - Calendrier d''exécution', 'Les activités, leurs résultats attendus et le chronogramme sont cohérents avec la durée' FROM dual UNION ALL
-    SELECT 12, 'Partie 4 - Calendriers financiers', 'Les coûts par activité et par rubrique budgétaire sont réalistes et justifiés' FROM dual UNION ALL
-    SELECT 13, 'Partie 4 - Calendriers financiers', 'Les sources de financement couvrent le coût total (calendrier de remboursement joint en cas de prêt)' FROM dual UNION ALL
-    SELECT 14, 'Partie 4 - Calendriers financiers', 'Les coûts récurrents post-projet sont identifiés et soutenables' FROM dual UNION ALL
-    SELECT 15, 'Partie 5 - Gestion et suivi', 'Les parties prenantes, leurs rôles et leurs contacts sont identifiés' FROM dual UNION ALL
-    SELECT 16, 'Partie 5 - Gestion et suivi', 'Les structures organisationnelles d''exécution et post-projet sont décrites' FROM dual UNION ALL
-    SELECT 17, 'Partie 5 - Gestion et suivi', 'Le cadre logique est complet (indicateurs, moyens de vérification, hypothèses)' FROM dual UNION ALL
-    SELECT 18, 'Partie 6 - Aspects légaux', 'Les lois, décrets et aspects juridiques nécessaires sont identifiés' FROM dual UNION ALL
-    SELECT 19, 'Partie 6 - Aspects légaux', 'Le plan d''appel d''offres est cohérent avec les activités et les montants' FROM dual UNION ALL
-    SELECT 20, 'Conclusion', 'La conclusion justifie l''inscription du projet au PIP' FROM dual
+    SELECT  1 numero, 'Partie 1. Résumé du projet' partie, '1. Le titre du projet est formulé suivant le principe AOL (Action-Objet-Localisation).' libelle FROM dual UNION ALL
+    SELECT  2, 'Partie 1. Résumé du projet', '2. Le projet démontre un lien étroit avec le Plan Stratégique de Développement d''Haïti, ainsi qu''avec tout autre plan pertinent au niveau sectoriel, local et régional.' FROM dual UNION ALL
+    SELECT  3, 'Partie 1. Résumé du projet', '3. L''historique du projet est décrit, incluant des références de la documentation de projet antérieur et des autorisations reçus du MPCE.' FROM dual UNION ALL
+    SELECT  4, 'Partie 1. Résumé du projet', '4. La justification du projet est démontrée à travers des données quantitatives/qualitatives fiables .' FROM dual UNION ALL
+    SELECT  5, 'Partie 1. Résumé du projet', '5. Le projet a un objectif clairement défini qui s''harmonise avec le problème à résoudre ou le besoin à satisfaire.' FROM dual UNION ALL
+    SELECT  6, 'Partie 1. Résumé du projet', '6. Les effets attendus sont définis et cohérents avec les objectifs du projet.' FROM dual UNION ALL
+    SELECT  7, 'Partie 1. Résumé du projet', '7. La population visée a été rigoureusement décrite et quantifiée à la fois pour les bénéficiaires directs et indirects.' FROM dual UNION ALL
+    SELECT  8, 'Partie 1. Résumé du projet', '8. La localisation et l''echelon territorial du projet ont été décrites avec précision.' FROM dual UNION ALL
+    SELECT  9, 'Partie 1. Résumé du projet', '9. La durée total du projet est bien définie.' FROM dual UNION ALL
+    SELECT 10, 'Partie 1. Résumé du projet', '10. Le coût total du projet est bien déterminé et justifié.' FROM dual UNION ALL
+    SELECT 11, 'Partie 1. Résumé du projet', '11. Les emplois qui seront créés par le projet ont été identifiés et quantifiés pour la phase d''éxécution aussi bien en ce qui concerne la phase d''opération.' FROM dual UNION ALL
+    SELECT 12, 'Partie 1. Résumé du projet', '12. Le facteur genre est pris en compte dans le montage du projet.' FROM dual UNION ALL
+    SELECT 13, 'Partie 2. Études de préfaisabilité / faisabilité', '1. Les principaux résultats de l''Etude de Préfaisabilité (et de Faisabilité si nécessaire) se sont révélés satisfaisants sur le plan économique, technique, social et environnemental.' FROM dual UNION ALL
+    SELECT 14, 'Partie 3. Calendrier d''exécution du projet', '1. Toutes les activités et les résultats sont décrits et ne sont en dehors de la porté du projet.' FROM dual UNION ALL
+    SELECT 15, 'Partie 3. Calendrier d''exécution du projet', '2. La durée de chaque activité est définie et toutes les activités prévues sont incluses dans le Diagramme de Gantt.' FROM dual UNION ALL
+    SELECT 16, 'Partie 4. Calendriers financiers du projet', '1. Le calendrier financier pour chaque activités prévues correspond bien avec le diagramme de Gantt.' FROM dual UNION ALL
+    SELECT 17, 'Partie 4. Calendriers financiers du projet', '3. Les dépenses prévues permettent de réaliser les activités prévues.' FROM dual UNION ALL
+    SELECT 18, 'Partie 4. Calendriers financiers du projet', '4. Toutes les dépenses de projet ont été incluses dans les calendriers financiers, y compris celles pour la phase d''opération (fonctionnement).' FROM dual UNION ALL
+    SELECT 19, 'Partie 4. Calendriers financiers du projet', '5. Des sources de financement ont été identifiées pour toutes les dépenses prévues du projet.' FROM dual UNION ALL
+    SELECT 20, 'Partie 5. Stratégie de gestion et de suivi du projet', '1. Toutes les entités impliquées dans le projet ont des rôles clairement définis qui s''harmonisent bien avec les compétences individuelles de chaque entité.' FROM dual UNION ALL
+    SELECT 21, 'Partie 5. Stratégie de gestion et de suivi du projet', '2. La structure organisationnelle inclut toutes les entités impliquées dans la gestion des activités de mise en œuvre du projet et de mise en œuvre post-projet.' FROM dual UNION ALL
+    SELECT 22, 'Partie 5. Stratégie de gestion et de suivi du projet', '3. L''objectif général, l''objectif spécifique, les extrants , les intrants, les indicateurs, les risques et les hypothèses ont tous été définis dans le cadre logique du projet en conformité avec les principes contenus dans le Guide d''Élaboration du Document Définitif de Projet du MPCE.' FROM dual UNION ALL
+    SELECT 23, 'Partie 6. Aspects légaux et plan d''appel d''offres', '1. Des détails suffisants sont fournis pour caractériser les aspects juridiques et contractuels du projet, et des documents de support pertinents ont été annexés au Document Définitif.' FROM dual UNION ALL
+    SELECT 24, 'Partie 6. Aspects légaux et plan d''appel d''offres', '2. Un processus rigoureux de passation des marchés a été développé pour le projet, et le temps nécessaire pour compléter ce processus a été pris en compte dans le calendrier d''exécution du projet.' FROM dual UNION ALL
+    SELECT 25, 'Autres considérations', 'Le document met en évidence l''impact du projet sur les générations futures et sa contribution sur les plans social, économique, culturel et environnemental.' FROM dual
 ) s ON (q.numero = s.numero)
+WHEN MATCHED THEN UPDATE SET q.partie = s.partie, q.libelle = s.libelle
 WHEN NOT MATCHED THEN INSERT VALUES (t_bp_question(s.numero, s.partie, s.libelle, 1));
 
 -- PSDH : les quatre grands chantiers et l'exemple du Guide DIP (à compléter par l'administrateur)

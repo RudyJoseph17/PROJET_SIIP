@@ -1,0 +1,53 @@
+@*
+    En-tête et « Brève description du projet » de la grille d'analyse, conformes au modèle
+    « GRILLE D'ANALYSE DE PROJET DIP / DDP ». Tout est COPIÉ du dossier à son arrivée au MPCE.
+*@
+@model GrilleDossier
+@{
+    string T(string? s) => string.IsNullOrWhiteSpace(s) ? "—" : s;
+    string D(DateTime? d) => d?.ToString("dd/MM/yyyy") ?? "—";
+    var fr = CultureInfo.GetCultureInfo("fr-FR");
+}
+<div class="text-center mb-3">
+    <div class="small font-weight-bold text-gray-700">DIRECTION DE L'INVESTISSEMENT PUBLIC</div>
+    <h5 class="mt-2 mb-0 text-primary font-weight-bold">GRILLE D'ANALYSE DU DOCUMENT DÉFINITIF DE PROJET</h5>
+    <div class="small text-muted">Dossier @Model.CodeDossier · grille n° @Model.Numero</div>
+</div>
+
+<table class="table table-bordered table-sm bp-table mb-3">
+    <tbody>
+        <tr><th style="width:30%">MINISTÈRE / INSTITUTION</th><td>@T(Model.Ministere ?? Model.MinistereInstitution)</td></tr>
+        <tr><th>TITRE DU PROJET</th><td class="font-weight-bold">@T(Model.TitreCopie ?? Model.TitreProjet)</td></tr>
+        <tr><th>CODE DU PROJET</th><td>@T(Model.CodeProjet ?? $"{Model.CodeDossier} (projet {Model.CodeFiche})")</td></tr>
+        <tr><th>SOUMIS PAR L'UEP LE</th><td>@D(Model.DateSoumissionUep)</td></tr>
+        <tr><th>REÇU PAR LA DIP LE</th><td>@D(Model.DateReceptionDip)</td></tr>
+    </tbody>
+</table>
+
+<h6 class="font-weight-bold text-gray-800">Brève description du projet <span class="small text-muted font-weight-normal">(objectifs, résultats attendus, coût, durée, localisation — reprise du dossier soumis)</span></h6>
+@if (Model.SansDescription)
+{
+    <p class="small text-muted">Grille générée avant la mise à jour du module : la brève description n'a pas été copiée. Consultez le dossier.</p>
+}
+else
+{
+    <table class="table table-bordered table-sm bp-table">
+        <tbody>
+            <tr class="table-light"><th colspan="4">1- Aspects géographiques</th></tr>
+            <tr><th style="width:18%">Localisation</th><td>@(Model.Localisation switch { "NATIONALE" => "Nationale", "DEPARTEMENTALE" => "Départementale", "INTANGIBLE" => "Intangible", _ => "—" })</td>
+                <th style="width:18%">Départements concernés</th><td>@T(Model.Departements)</td></tr>
+            <tr><th>Département</th><td>@T(Model.Departement)</td><th>Arrondissement</th><td>@T(Model.Arrondissement)</td></tr>
+            <tr><th>Commune</th><td>@T(Model.Commune)</td><th>Section communale</th><td>@T(Model.SectionCommunale)</td></tr>
+            <tr><th>Localité</th><td>@T(Model.Localite)</td><th>Milieu</th><td>@(Model.Milieu switch { "URBAIN" => "Urbain", "RURAL" => "Rural", _ => "—" })</td></tr>
+            <tr><th>Échelon territorial</th><td colspan="3">@T(Listes.Libelle(Listes.Echelons, Model.Echelon))</td></tr>
+            <tr><th>3- Objectif général</th><td colspan="3" class="bp-texte">@T(Model.ObjectifGeneral)</td></tr>
+            <tr><th>4- Objectifs spécifiques</th><td colspan="3" class="bp-texte">@T(Model.ObjectifsSpecifiques)</td></tr>
+            <tr><th>5- Principales activités</th><td colspan="3" class="bp-texte">@T(Model.Activites)</td></tr>
+            <tr><th>6- Durée</th><td colspan="3">@T(Model.Duree)</td></tr>
+            <tr><th>7- Coût total</th><td colspan="3" class="font-weight-bold">@(Model.CoutTotal is { } c ? c.ToString("N0", fr) + " HTG" : "—")</td></tr>
+            <tr><th>8- Sources de financement</th><td colspan="3" class="bp-texte">@T(Model.SourcesFinancement)</td></tr>
+            <tr><th>14- Résultats prévus</th><td colspan="3" class="bp-texte">@T(Model.ResultatsPrevus)</td></tr>
+            <tr><th>15- Réalisations</th><td colspan="3" class="bp-texte">@T(Model.Realisations)</td></tr>
+        </tbody>
+    </table>
+}

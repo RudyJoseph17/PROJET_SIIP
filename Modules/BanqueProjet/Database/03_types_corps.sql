@@ -108,7 +108,8 @@ CREATE OR REPLACE TYPE BODY t_bp_dossier AS
         v_an    NUMBER;
         v_k     PLS_INTEGER;
         v_annees NUMBER := nb_annees();
-        v_pret  BOOLEAN := FALSE;
+        v_par_activite NUMBER := 0;
+        v_par_rubrique NUMBER := 0;
 
         FUNCTION rempli (p CLOB) RETURN BOOLEAN IS
         BEGIN
@@ -117,6 +118,10 @@ CREATE OR REPLACE TYPE BODY t_bp_dossier AS
         FUNCTION r (p VARCHAR2) RETURN BOOLEAN IS
         BEGIN
             RETURN TRIM(p) IS NOT NULL;
+        END;
+        FUNCTION montant (p NUMBER) RETURN VARCHAR2 IS
+        BEGIN
+            RETURN TRIM(TO_CHAR(p, 'FM999G999G999G990', 'NLS_NUMERIC_CHARACTERS='', '''));
         END;
         PROCEDURE manque (p_etape IN NUMBER, p_libelle IN VARCHAR2) IS
         BEGIN
@@ -232,22 +237,35 @@ CREATE OR REPLACE TYPE BODY t_bp_dossier AS
         END IF;
         IF NOT v_ok THEN manque(3, '4.1 Rubrique de chaque ligne de coût'); END IF;
 
+        -- Coût total par activité = coût total par rubrique = coût total d'exécution
+        IF activites IS NOT NULL THEN
+            FOR i IN 1 .. activites.COUNT LOOP
+                v_par_activite := v_par_activite + cout_activite(activites(i).ordre);
+            END LOOP;
+        END IF;
+        IF couts IS NOT NULL THEN
+            FOR i IN 1 .. couts.COUNT LOOP
+                IF couts(i).rubrique IS NOT NULL AND couts(i).montants IS NOT NULL THEN
+                    SELECT COUNT(*) INTO v_nb FROM tb_bp_rubrique r WHERE r.code = couts(i).rubrique AND r.groupe IS NOT NULL;
+                    IF v_nb > 0 THEN v_par_rubrique := v_par_rubrique + couts(i).montants.total(); END IF;
+                END IF;
+            END LOOP;
+        END IF;
+        IF cout_total() <= 0 OR v_par_activite <> cout_total() OR v_par_rubrique <> cout_total() THEN
+            manque(3, '4.2 Coût total par activité (' || montant(v_par_activite) || ') = coût total par rubrique ('
+                      || montant(v_par_rubrique) || ') = coût total (' || montant(cout_total()) || ')');
+        END IF;
+
         IF cout_total() <= 0 OR financement_total() <> cout_total() THEN
-            manque(3, '4.4 Total des sources de financement égal au coût total');
+            manque(3, '4.4 Total des sources de financement (' || montant(financement_total()) || ') égal au coût total (' || montant(cout_total()) || ')');
         END IF;
         v_ok := TRUE;
         IF sources IS NOT NULL THEN
             FOR i IN 1 .. sources.COUNT LOOP
                 IF sources(i).source_fin IS NULL OR sources(i).type_financement IS NULL THEN v_ok := FALSE; END IF;
-                IF sources(i).type_financement = 'PRET' THEN v_pret := TRUE; END IF;
             END LOOP;
         END IF;
         IF NOT v_ok THEN manque(3, '4.4 Source et type de chaque financement'); END IF;
-        IF v_pret THEN
-            SELECT COUNT(*) INTO v_nb FROM tb_bp_annexe a
-             WHERE a.id_dossier = SELF.id_dossier AND a.categorie = 'REMBOURSEMENT';
-            IF v_nb = 0 THEN manque(3, '4.4 Calendrier de remboursement du prêt (annexe)'); END IF;
-        END IF;
         IF recurrent_total() <= 0 AND NVL(aucun_recurrent, 0) = 0 THEN
             manque(3, '4.3 Coûts récurrents (ou « aucun coût récurrent »)');
         END IF;

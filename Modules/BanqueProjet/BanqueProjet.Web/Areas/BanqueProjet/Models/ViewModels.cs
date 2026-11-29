@@ -95,6 +95,8 @@ public sealed class DetailsGrilleViewModel
 public sealed class GrilleEditViewModel
 {
     public int IdGrille { get; set; }
+    [Display(Name = "Commentaires sur la description du projet")]
+    public string? CommentairesDescription { get; set; }
     [Display(Name = "Commentaires généraux")]
     public string? CommentairesGeneraux { get; set; }
     [Display(Name = "Résultat de l'analyse")]
@@ -107,7 +109,7 @@ public sealed class GrilleEditViewModel
 
     public static GrilleEditViewModel Depuis(GrilleDossier g) => new()
     {
-        IdGrille = g.IdGrille, CommentairesGeneraux = g.CommentairesGeneraux, Decision = g.Decision,
+        IdGrille = g.IdGrille, CommentairesDescription = g.CommentairesDescription, CommentairesGeneraux = g.CommentairesGeneraux, Decision = g.Decision,
         Recommandations = g.Recommandations, Grille = g,
         Reponses = g.Reponses.Select(r => new ReponseEditViewModel
         {
@@ -118,6 +120,7 @@ public sealed class GrilleEditViewModel
     public SaisieGrille VersSaisie() => new()
     {
         IdGrille = IdGrille,
+        CommentairesDescription = CommentairesDescription,
         CommentairesGeneraux = CommentairesGeneraux,
         Decision = DecisionGrille.Toutes.Contains(Decision ?? "") ? Decision : null,
         Recommandations = Recommandations,
@@ -177,4 +180,13 @@ public sealed class QuestionEditViewModel
     public string Libelle { get; set; } = "";
     [Display(Name = "Active (incluse dans les nouvelles grilles)")]
     public bool Actif { get; set; } = true;
+}
+
+public sealed class PiecesJointesViewModel
+{
+    public required DossierProjet Dossier { get; init; }
+    /// <summary>Le promoteur peut ajouter / retirer (dossier modifiable).</summary>
+    public bool Modifiable { get; init; }
+    /// <summary>Dans le formulaire de saisie (sinon : formulaires autonomes sur la fiche).</summary>
+    public bool DansFormulaire { get; init; }
 }

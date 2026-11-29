@@ -87,7 +87,8 @@ CREATE TABLE tb_bp_annexe OF t_bp_annexe (
     CONSTRAINT pk_bp_annexe         PRIMARY KEY (id_annexe),
     CONSTRAINT fk_bp_annexe_dossier FOREIGN KEY (id_dossier) REFERENCES tb_bp_dossier (id_dossier) ON DELETE CASCADE,
     CONSTRAINT nn_bp_annexe_nom     CHECK (nom_fichier IS NOT NULL),
-    CONSTRAINT ck_bp_annexe_cat     CHECK (categorie IN ('CARTE', 'GRAPHIQUE', 'ORGANIGRAMME', 'REMBOURSEMENT',
+    CONSTRAINT ck_bp_annexe_cat     CHECK (categorie IN ('ETUDE', 'PLAN_DEVIS', 'CARTE', 'PHOTO', 'GRAPHIQUE', 'ORGANIGRAMME',
+                                                         'CONVENTION', 'ENGAGEMENT_BAILLEUR', 'REMBOURSEMENT',
                                                          'BIBLIOGRAPHIE', 'DOCUMENT_BASE', 'AUTRE'))
 )
 OBJECT IDENTIFIER IS PRIMARY KEY

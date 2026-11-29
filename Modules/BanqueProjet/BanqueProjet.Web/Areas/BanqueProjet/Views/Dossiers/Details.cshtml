@@ -85,6 +85,13 @@
             <div class="alert alert-success"><i class="fas fa-award mr-1"></i> Projet inscrit à la Banque de projets le <strong>@d.DateInscription?.ToString("dd/MM/yyyy")</strong>.</div>
         }
 
+        <div class="card shadow mb-4 d-print-none" id="pieces-jointes">
+            <div class="card-header py-3"><i class="fas fa-paperclip mr-1"></i> Pièces jointes du projet <span class="badge badge-secondary">@d.NbAnnexes</span></div>
+            <div class="card-body">
+                <partial name="_PiecesJointes" model="new PiecesJointesViewModel { Dossier = d, Modifiable = Model.PeutModifier, DansFormulaire = false }" />
+            </div>
+        </div>
+
         <div class="card shadow mb-4">
             <div class="card-body">
                 <partial name="_Document" model="Model.Document" />

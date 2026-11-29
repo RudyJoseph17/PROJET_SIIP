@@ -7,9 +7,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.102.3" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.3" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.3" />
     <PackageReference Include="Oracle.EntityFrameworkCore" Version="8.23.40" />
+  </ItemGroup>
+
+  <!-- Modèle officiel « GRILLE D'ANALYSE DE PROJET DIP / DDP » (rempli à l'export Excel) -->
+  <ItemGroup>
+    <EmbeddedResource Include="Modeles\GRILLE_ANALYSE_PROJET_DIP_DDP.xlsx" LogicalName="GrilleDossierModele.xlsx" />
   </ItemGroup>
 
   <PropertyGroup>

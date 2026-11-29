@@ -235,7 +235,7 @@
             + tableau('<th>Code</th><th class="sticky-col">Rubrique</th>' + anneesTh('<th class="num">Total</th>'),
                 GROUPES.map(function (g) { return '<tr><td>' + g.code + '</td><td class="sticky-col">' + esc(g.libelle) + '</td>' + YRS.map(function (y) { return '<td>' + nbr("REC." + g.code + "." + y) + '</td>'; }).join("") + '<td class="calc" data-c="rec-' + g.code + '"></td></tr>'; }).join("")
                 + '<tr class="bp-total"><td></td><td class="sticky-col">Total par année</td>' + YRS.map(function (y) { return '<td class="num" data-c="recY-' + y + '"></td>'; }).join("") + '<td class="num" data-c="recT"></td></tr>') + '</div>';
-        h += '<div class="sec">' + titre("4.4 Sources et types de financement", fiop(29)) + aide("Ressources nationales (RN) et externes (RE). Le total doit être égal au coût total, année par année. Un prêt exige de joindre le calendrier de remboursement (annexes).")
+        h += '<div class="sec">' + titre("4.4 Sources et types de financement", fiop(29)) + aide("Ressources nationales (RN) et externes (RE). Le total doit être égal au coût total, année par année. Pour un prêt, le calendrier de remboursement peut être joint dans l\'onglet Pièces jointes.")
             + tableau('<th>Ressources</th><th>Source</th><th>Bailleur / pays</th><th>Type</th>' + anneesTh('<th class="num">Total</th><th class="num">Poids</th><th></th>'),
                 S.sources.map(function (s, i) {
                     var b = "S.sources." + i + ".";
@@ -352,13 +352,17 @@
         // Contrôles de cohérence (indicatifs : la base fait foi à la soumission)
         var coh = document.getElementById("coherence");
         if (coh) {
+            var parActivite = C.act.reduce(function (t, l) { return t + sum(l); }, 0);
+            var parRubrique = Object.keys(C.rub).reduce(function (t, k) { return t + sum(C.rub[k]); }, 0);
             var lignes = C.total === 0 && C.srcT === 0
-                ? [[null, "Saisissez les coûts des activités (4.1) et les sources de financement (4.4) : leurs totaux doivent être égaux, année par année."]]
-                : [[C.srcT === C.total, "Total des sources (" + fmt(C.srcT) + ") " + (C.srcT === C.total ? "=" : "≠") + " coût total des activités (" + fmt(C.total) + ")"]];
+                ? [[null, "Saisissez les coûts des activités (4.1) et les sources de financement (4.4)."]]
+                : [[parActivite === C.total && parRubrique === C.total && C.total > 0,
+                    "Coût total par activité (" + fmt(parActivite) + ") " + (parActivite === parRubrique ? "=" : "≠") + " coût total par rubrique (" + fmt(parRubrique) + ") "
+                    + (parRubrique === C.total ? "=" : "≠") + " coût total (" + fmt(C.total) + ")" + (parRubrique !== C.total ? " : choisissez la rubrique de chaque ligne de coût" : "")],
+                   [C.srcT === C.total, "Total des sources (" + fmt(C.srcT) + ") " + (C.srcT === C.total ? "=" : "≠") + " coût total (" + fmt(C.total) + ")"]];
             YRS.forEach(function (y) { if (C.srcY[y] !== C.actY[y]) lignes.push([false, "Année " + (y + 1) + " : financement " + fmt(C.srcY[y]) + " ≠ dépenses " + fmt(C.actY[y])]); });
             var na = nbAnnees();
             if (na && C.actY.some(function (v, y) { return v > 0 && y >= na; })) lignes.push([false, "Des dépenses sont prévues au-delà de la durée du projet (" + na + " an(s))."]);
-            if (S.sources.some(function (s) { return s.typeFinancement === "PRET"; })) lignes.push([null, "Financement par prêt : joignez le calendrier de remboursement (onglet Conclusion et annexes)."]);
             coh.innerHTML = lignes.map(function (l) { return '<div class="alert alert-' + (l[0] === true ? "success" : l[0] === false ? "danger" : "warning") + ' py-2 small mb-2">' + (l[0] === true ? "✓ " : l[0] === false ? "✕ " : "") + l[1] + '</div>'; }).join("");
         }
         var syn = document.getElementById("synthese");

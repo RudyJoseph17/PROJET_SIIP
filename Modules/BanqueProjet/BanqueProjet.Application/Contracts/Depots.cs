@@ -52,10 +52,17 @@ public interface IReferentielRepository
 public sealed class SaisieGrille
 {
     public int IdGrille { get; init; }
+    public string? CommentairesDescription { get; init; }
     public string? CommentairesGeneraux { get; init; }
     public string? Decision { get; init; }
     public string? Recommandations { get; init; }
     public IReadOnlyList<SaisieReponse> Reponses { get; init; } = Array.Empty<SaisieReponse>();
+}
+
+/// <summary>Export de la grille au format Excel du MPCE (modèle « GRILLE D'ANALYSE DE PROJET DIP / DDP »).</summary>
+public interface IGrilleExcelExporter
+{
+    byte[] Exporter(GrilleDossier grille);
 }
 
 public sealed record SaisieReponse(int Numero, string? Reponse, string? Commentaire);
@@ -71,10 +78,10 @@ public sealed class RegleMetierException : Exception
     public RegleMetierException(int code, string message, Exception? inner = null) : base(message, inner) => Code = code;
 }
 
-/// <summary>Annexes du dossier (identiques aux constantes de PKG_BP_DOSSIER).</summary>
+/// <summary>Pièces jointes du dossier (identiques aux constantes de PKG_BP_DOSSIER).</summary>
 public static class LimitesAnnexes
 {
-    public const int NombreMax = 10;
+    public const int NombreMax = 20;
     public const long TailleMaxOctets = 20 * 1024 * 1024;
 
     public static readonly IReadOnlyDictionary<string, string> Extensions =

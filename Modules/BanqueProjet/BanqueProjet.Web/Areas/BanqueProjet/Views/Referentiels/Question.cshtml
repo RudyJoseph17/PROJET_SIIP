@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = Model.Numero is null ? "Nouvelle question de la grille" : $"Question n° {Model.Numero}";
     ViewData["Subtitle"] = "Grille d'analyse du dossier de projet";
-    var parties = new[] { "Identification", "Partie 1 - Résumé", "Partie 2 - Études", "Partie 3 - Calendrier d'exécution", "Partie 4 - Calendriers financiers", "Partie 5 - Gestion et suivi", "Partie 6 - Aspects légaux", "Conclusion" };
+    var parties = new[] { "Partie 1. Résumé du projet", "Partie 2. Études de préfaisabilité / faisabilité", "Partie 3. Calendrier d'exécution du projet", "Partie 4. Calendriers financiers du projet", "Partie 5. Stratégie de gestion et de suivi du projet", "Partie 6. Aspects légaux et plan d'appel d'offres", "Autres considérations" };
 }
 <partial name="_NavModule" />
 
@@ -14,6 +14,7 @@
             <div class="form-group">
                 <label asp-for="Partie"></label>
                 <input asp-for="Partie" class="form-control" list="parties" />
+                <small class="form-text text-muted">L'export Excel place les critères 1 à 25 sur les lignes du modèle officiel ; un critère ajouté au-delà apparaît à l'écran mais pas dans l'export.</small>
                 <datalist id="parties">@foreach (var p in parties) { <option value="@p"></option> }</datalist>
             </div>
             <div class="form-group">

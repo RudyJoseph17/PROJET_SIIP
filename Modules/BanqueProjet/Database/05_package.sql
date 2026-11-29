@@ -25,7 +25,7 @@
 
 CREATE OR REPLACE PACKAGE pkg_bp_dossier AS
 
-    c_max_annexes     CONSTANT PLS_INTEGER := 10;
+    c_max_annexes     CONSTANT PLS_INTEGER := 20;
     c_taille_max_octs CONSTANT PLS_INTEGER := 20 * 1024 * 1024;  -- 20 Mo
 
     PROCEDURE creer_dossier (
@@ -92,8 +92,9 @@ CREATE OR REPLACE PACKAGE pkg_bp_dossier AS
 
     -- Grille d'analyse
     PROCEDURE maj_grille (
-        p_id_grille             IN NUMBER,
-        p_commentaires_generaux IN CLOB,
+        p_id_grille                IN NUMBER,
+        p_commentaires_description IN CLOB,
+        p_commentaires_generaux    IN CLOB,
         p_decision              IN VARCHAR2,
         p_recommandations       IN CLOB);
 
@@ -585,10 +586,11 @@ CREATE OR REPLACE PACKAGE BODY pkg_bp_dossier AS
     BEGIN
         verifier_modifiable(p_id_dossier);   -- verrouille le dossier
         verifier_valeur(NVL(p_categorie, 'AUTRE'),
-                        'CARTE,GRAPHIQUE,ORGANIGRAMME,REMBOURSEMENT,BIBLIOGRAPHIE,DOCUMENT_BASE,AUTRE', 'Catégorie d''annexe');
+                        'ETUDE,PLAN_DEVIS,CARTE,PHOTO,GRAPHIQUE,ORGANIGRAMME,CONVENTION,ENGAGEMENT_BAILLEUR,REMBOURSEMENT,BIBLIOGRAPHIE,DOCUMENT_BASE,AUTRE',
+                        'Catégorie de pièce jointe');
         SELECT COUNT(*) INTO v_nb FROM tb_bp_annexe a WHERE a.id_dossier = p_id_dossier;
         IF v_nb >= c_max_annexes THEN
-            RAISE_APPLICATION_ERROR(-20006, 'Un dossier ne peut pas avoir plus de ' || c_max_annexes || ' annexes.');
+            RAISE_APPLICATION_ERROR(-20006, 'Un dossier ne peut pas avoir plus de ' || c_max_annexes || ' pièces jointes.');
         END IF;
         IF v_taille = 0 THEN
             RAISE_APPLICATION_ERROR(-20010, 'Le fichier est vide.');
@@ -621,6 +623,30 @@ CREATE OR REPLACE PACKAGE BODY pkg_bp_dossier AS
         v_numero   NUMBER;
         v_date_uep DATE;
         v_reponses t_bp_reponse_tab;
+        v          t_bp_dossier;
+        v_fiche    t_ip_fiche;
+        v_deps     VARCHAR2(1000);
+        v_dep      VARCHAR2(150); v_arr VARCHAR2(150); v_com VARCHAR2(150); v_sec VARCHAR2(150); v_loc VARCHAR2(200);
+        v_objs     CLOB; v_acts CLOB; v_srcs CLOB; v_res CLOB; v_real CLOB;
+        v_localisation VARCHAR2(20);
+
+        FUNCTION lieu (p_id NUMBER) RETURN VARCHAR2 IS
+            r VARCHAR2(150);
+        BEGIN
+            IF p_id IS NULL THEN RETURN NULL; END IF;
+            SELECT l.libelle INTO r FROM tb_ip_lieu l WHERE l.id_lieu = p_id;
+            RETURN r;
+        EXCEPTION WHEN NO_DATA_FOUND THEN RETURN NULL;
+        END;
+        FUNCTION mt (p NUMBER) RETURN VARCHAR2 IS
+        BEGIN
+            RETURN TRIM(TO_CHAR(NVL(p, 0), 'FM999G999G999G990', 'NLS_NUMERIC_CHARACTERS='', ''')) || ' HTG';
+        END;
+        PROCEDURE ligne (p_clob IN OUT NOCOPY CLOB, p_texte IN VARCHAR2) IS
+        BEGIN
+            IF p_texte IS NULL THEN RETURN; END IF;
+            p_clob := p_clob || CASE WHEN p_clob IS NOT NULL THEN CHR(10) END || p_texte;
+        END;
     BEGIN
         SELECT COUNT(*) INTO v_en_cours FROM tb_bp_grille g
          WHERE g.id_dossier = p_id_dossier AND g.statut <> 'APPROUVEE';
@@ -634,11 +660,73 @@ CREATE OR REPLACE PACKAGE BODY pkg_bp_dossier AS
           BULK COLLECT INTO v_reponses
           FROM tb_bp_question q WHERE q.actif = 1 ORDER BY q.numero;
 
+        -- Brève description : copie du dossier tel que soumis
+        SELECT VALUE(d) INTO v FROM tb_bp_dossier d WHERE d.id_dossier = p_id_dossier;
+        SELECT VALUE(f) INTO v_fiche FROM tb_ip_fiche f WHERE f.id_fiche = v.id_fiche;
+
+        IF v.sites IS NOT NULL AND v.sites.COUNT > 0 THEN
+            v_dep := lieu(v.sites(1).id_departement);    v_arr := lieu(v.sites(1).id_arrondissement);
+            v_com := lieu(v.sites(1).id_commune);        v_sec := lieu(v.sites(1).id_section);
+            v_loc := v.sites(1).localite;
+            FOR i IN 1 .. v.sites.COUNT LOOP
+                IF lieu(v.sites(i).id_departement) IS NOT NULL
+                   AND INSTR(', ' || v_deps || ',', ', ' || lieu(v.sites(i).id_departement) || ',') = 0 THEN
+                    v_deps := SUBSTR(v_deps || CASE WHEN v_deps IS NOT NULL THEN ', ' END || lieu(v.sites(i).id_departement), 1, 1000);
+                END IF;
+            END LOOP;
+        END IF;
+        v_localisation := CASE WHEN v.type_localisation = 'INTANGIBLE' THEN 'INTANGIBLE'
+                               WHEN v.echelon = 'NATIONAL' THEN 'NATIONALE' ELSE 'DEPARTEMENTALE' END;
+
+        IF v.objectifs IS NOT NULL THEN
+            FOR i IN 1 .. v.objectifs.COUNT LOOP ligne(v_objs, '- ' || v.objectifs(i).texte); END LOOP;
+        END IF;
+        IF v.activites IS NOT NULL THEN
+            FOR i IN 1 .. v.activites.COUNT LOOP
+                ligne(v_acts, LPAD(v.activites(i).ordre, 2, '0') || '. ' || v.activites(i).titre
+                    || ' (années ' || REPLACE(TRANSLATE(v.activites(i).annees, 'x[] ', 'x'), ',', ', ') || ') : '
+                    || mt(v.cout_activite(v.activites(i).ordre)));
+            END LOOP;
+        END IF;
+        IF v.sources IS NOT NULL THEN
+            FOR i IN 1 .. v.sources.COUNT LOOP
+                ligne(v_srcs, CASE v.sources(i).source_fin
+                                  WHEN 'TRESOR_PUBLIC' THEN 'Trésor public' WHEN 'AFC' THEN 'AFC' WHEN 'FONDS_PROPRES' THEN 'Fonds propres'
+                                  WHEN 'PETROCARIBE' THEN 'PetroCaribe' WHEN 'BILATERAL' THEN 'Bilatéral'
+                                  WHEN 'MULTILATERAL' THEN 'Multilatéral' WHEN 'PRIVE_ONG' THEN 'Privé / ONG' ELSE v.sources(i).source_fin END
+                    || ' (' || v.sources(i).categorie || ', '
+                    || CASE v.sources(i).type_financement WHEN 'PUBLIC' THEN 'public' WHEN 'DON' THEN 'don' WHEN 'PRET' THEN 'prêt'
+                                                          WHEN 'ONG_PRIVE' THEN 'ONG / privé' END || ')'
+                    || CASE WHEN v.sources(i).bailleur IS NOT NULL THEN ' — ' || v.sources(i).bailleur END
+                    || ' : ' || mt(v.sources(i).montants.total()));
+            END LOOP;
+        END IF;
+        IF v.effets IS NOT NULL THEN
+            FOR i IN 1 .. v.effets.COUNT LOOP
+                ligne(v_res, '- ' || v.effets(i).effet || CASE WHEN v.effets(i).indicateur IS NOT NULL THEN ' (indicateur : ' || v.effets(i).indicateur || ')' END);
+            END LOOP;
+        END IF;
+        IF v.extrants IS NOT NULL THEN
+            FOR i IN 1 .. v.extrants.COUNT LOOP
+                ligne(v_real, '- ' || v.extrants(i).extrant
+                    || CASE WHEN v.extrants(i).cible IS NOT NULL THEN ' : ' || v.extrants(i).cible || ' ' || v.extrants(i).unite END
+                    || CASE WHEN v.extrants(i).indicateur IS NOT NULL THEN ' (indicateur : ' || v.extrants(i).indicateur || ')' END);
+            END LOOP;
+        END IF;
+
         INSERT INTO tb_bp_grille VALUES (t_bp_grille(
             seq_bp_grille.NEXTVAL, p_id_dossier, v_numero, 'EN_ANALYSE', v_date_uep, SYSDATE,
             v_reponses, NULL, NULL, NULL,
             NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
-            SYSDATE, SYSDATE));
+            SYSDATE, SYSDATE,
+            NVL(v_fiche.contact.nom_organisation, v.ministere), v_fiche.titre_projet,
+            v.code_dossier || ' (projet ' || v_fiche.code_fiche || ')',
+            v_localisation, v_deps, v_dep, v_arr, v_com, v_sec, v_loc,
+            CASE WHEN v_fiche.localisation IS NOT NULL THEN v_fiche.localisation.milieu END,
+            v.echelon, v.objectif_general, v_objs, v_acts,
+            CASE WHEN v.duree_mois IS NOT NULL THEN v.duree_mois || ' mois'
+                 || CASE WHEN v.duree_mois >= 12 THEN ' (' || TRIM(TO_CHAR(v.duree_mois / 12, 'FM990D99', 'NLS_NUMERIC_CHARACTERS='', ''')) || ' an(s))' END END,
+            v.cout_total(), v_srcs, v_res, v_real, NULL));
         journaliser(p_id_dossier, 'GRILLE_GENEREE', NULL, 'EN_ANALYSE',
                     'Grille d''analyse n° ' || v_numero || ' générée.', NULL, 'Système');
     END generer_grille;
@@ -745,8 +833,9 @@ CREATE OR REPLACE PACKAGE BODY pkg_bp_dossier AS
     END verifier_grille_en_analyse;
 
     PROCEDURE maj_grille (
-        p_id_grille             IN NUMBER,
-        p_commentaires_generaux IN CLOB,
+        p_id_grille                IN NUMBER,
+        p_commentaires_description IN CLOB,
+        p_commentaires_generaux    IN CLOB,
         p_decision              IN VARCHAR2,
         p_recommandations       IN CLOB)
     IS
@@ -754,7 +843,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_bp_dossier AS
         verifier_grille_en_analyse(p_id_grille);
         verifier_valeur(p_decision, 'ACCEPTE,A_REVISER,REJETE', 'Résultat de l''analyse');
         UPDATE tb_bp_grille g
-           SET g.commentaires_generaux = p_commentaires_generaux,
+           SET g.commentaires_description = p_commentaires_description,
+               g.commentaires_generaux = p_commentaires_generaux,
                g.decision              = p_decision,
                g.recommandations       = p_recommandations,
                g.date_modification     = SYSDATE

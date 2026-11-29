@@ -170,7 +170,7 @@ public class DossiersController : ModuleControllerBase
             if (a is not null) nouvelles.Add(a);
         }
         if (d.NbAnnexes + nouvelles.Count > LimitesAnnexes.NombreMax)
-            ModelState.AddModelError(string.Empty, $"Un dossier ne peut pas avoir plus de {LimitesAnnexes.NombreMax} annexes.");
+            ModelState.AddModelError(string.Empty, $"Un dossier ne peut pas avoir plus de {LimitesAnnexes.NombreMax} pièces jointes.");
 
         if (!ModelState.IsValid)
         {
@@ -196,7 +196,7 @@ public class DossiersController : ModuleControllerBase
 
             var maj = await _dossiers.ObtenirAsync(id, ct);
             TempData["Success"] = $"Dossier enregistré — complété à {maj?.Progression ?? d.Progression} %."
-                                  + (nouvelles.Count > 0 ? $" {nouvelles.Count} annexe(s) ajoutée(s)." : "");
+                                  + (nouvelles.Count > 0 ? $" {nouvelles.Count} pièce(s) jointe(s) ajoutée(s)." : "");
             return RedirectToAction(nameof(Edit), new { id, onglet = model.Onglet });
         }
         catch (RegleMetierException ex)
@@ -207,6 +207,63 @@ public class DossiersController : ModuleControllerBase
             await PreparerAsync(model, maj, ex.Code == 20003 ? DossierSaisie.Depuis(maj) : saisie, ct);
             return View(model);
         }
+    }
+
+    /// <summary>Ajout de pièces jointes depuis la fiche du dossier (dossier modifiable).</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    [RequestSizeLimit(TailleRequeteMax)]
+    [RequestFormLimits(MultipartBodyLengthLimit = TailleRequeteMax)]
+    public async Task<IActionResult> AjouterPieces(int id, List<IFormFile> nouvellesAnnexes, string? categorieAnnexes,
+                                                   string? descriptionAnnexes, CancellationToken ct)
+    {
+        var (d, u) = await ChargerAsync(id, ct);
+        if (d is null) return NotFound();
+        if (!ReglesDossier.PeutModifier(d, u)) return Forbid();
+
+        var categorie = Listes.CategoriesAnnexe.Any(c => c.Key == categorieAnnexes) ? categorieAnnexes! : "AUTRE";
+        var description = descriptionAnnexes?.Length > 300 ? descriptionAnnexes[..300] : descriptionAnnexes;
+        var pieces = new List<NouvelleAnnexe>();
+        foreach (var f in nouvellesAnnexes.Where(f => f.Length > 0))
+        {
+            var a = await LireAnnexeAsync(f, categorie, description, u, ct);
+            if (a is not null) pieces.Add(a);
+        }
+        if (pieces.Count == 0 && ModelState.IsValid) ModelState.AddModelError(string.Empty, "Choisissez au moins un fichier.");
+        if (d.NbAnnexes + pieces.Count > LimitesAnnexes.NombreMax)
+            ModelState.AddModelError(string.Empty, $"Un dossier ne peut pas avoir plus de {LimitesAnnexes.NombreMax} pièces jointes.");
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+            return Redirect(Url.Action(nameof(Details), new { id }) + "#pieces-jointes");
+        }
+        try
+        {
+            foreach (var a in pieces) await _dossiers.AjouterAnnexeAsync(id, a, ct);
+            TempData["Success"] = $"{pieces.Count} pièce(s) jointe(s) ajoutée(s).";
+        }
+        catch (RegleMetierException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+        return Redirect(Url.Action(nameof(Details), new { id }) + "#pieces-jointes");
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SupprimerPiece(int id, int idAnnexe, CancellationToken ct)
+    {
+        var (d, u) = await ChargerAsync(id, ct);
+        if (d is null) return NotFound();
+        if (!ReglesDossier.PeutModifier(d, u)) return Forbid();
+        try
+        {
+            await _dossiers.SupprimerAnnexeAsync(id, idAnnexe, ct);
+            TempData["Success"] = "Pièce jointe retirée.";
+        }
+        catch (RegleMetierException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+        return Redirect(Url.Action(nameof(Details), new { id }) + "#pieces-jointes");
     }
 
     [HttpPost, ValidateAntiForgeryToken]

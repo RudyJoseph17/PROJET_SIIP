@@ -17,7 +17,7 @@
     var onglets = new[]
     {
         ("porteur", "Projet et porteur"), ("resume", "1. Résumé"), ("etudes", "2. Études"), ("activites", "3. Activités"),
-        ("finances", "4. Finances"), ("gestion", "5. Gestion"), ("legal", "6. Aspects légaux"), ("conclusion", "Conclusion et annexes"),
+        ("finances", "4. Finances"), ("gestion", "5. Gestion"), ("legal", "6. Aspects légaux"), ("conclusion", "Conclusion"), ("pieces", $"Pièces jointes ({d.NbAnnexes})"),
     };
     var ongletActif = onglets.Any(o => o.Item1 == Model.Onglet) ? Model.Onglet! : "porteur";
 }
@@ -126,46 +126,15 @@
                     <div class="tab-pane fade @(ongletActif == "gestion" ? "show active" : "")" id="pane-gestion" role="tabpanel"></div>
                     <div class="tab-pane fade @(ongletActif == "legal" ? "show active" : "")" id="pane-legal" role="tabpanel"></div>
 
-                    @* ------------------------------------------------ Conclusion et annexes *@
+                    @* ------------------------------------------------ Conclusion *@
                     <div class="tab-pane fade @(ongletActif == "conclusion" ? "show active" : "")" id="pane-conclusion" role="tabpanel">
                         <div id="conclusion-champs"></div>
-                        <div class="sec">
-                            <h6>Annexes <span class="badge badge-secondary">@d.NbAnnexes / @LimitesAnnexes.NombreMax</span></h6>
-                            <p class="aide">Cartes, graphiques, organigrammes, bibliographie, documents de base et, pour un prêt, le calendrier de remboursement. 20 Mo au maximum par fichier.</p>
-                            @if (d.Annexes.Count > 0)
-                            {
-                                <ul class="list-group mb-3">
-                                    @foreach (var a in d.Annexes)
-                                    {
-                                        <li class="list-group-item d-flex justify-content-between align-items-center small">
-                                            <span><span class="badge badge-light">@Listes.Libelle(Listes.CategoriesAnnexe, a.Categorie)</span>
-                                                <a asp-action="Annexe" asp-route-id="@d.IdDossier" asp-route-idAnnexe="@a.IdAnnexe">@a.NomFichier</a>
-                                                <span class="text-muted">(@(a.Taille / 1024) Ko)</span></span>
-                                            <button type="submit" name="commande" value="supprimer-annexe-@a.IdAnnexe" class="btn btn-sm btn-outline-danger"
-                                                    onclick="return confirm('Retirer cette annexe ?');" aria-label="Retirer l'annexe"><i class="fas fa-trash-alt"></i></button>
-                                        </li>
-                                    }
-                                </ul>
-                            }
-                            @if (d.NbAnnexes < LimitesAnnexes.NombreMax)
-                            {
-                                <div class="form-row">
-                                    <div class="form-group col-md-4">
-                                        <label asp-for="CategorieAnnexes" class="small font-weight-bold">Catégorie</label>
-                                        <select asp-for="CategorieAnnexes" class="custom-select custom-select-sm">
-                                            @foreach (var c in Listes.CategoriesAnnexe) { <option value="@c.Key">@c.Value</option> }
-                                        </select>
-                                    </div>
-                                    <div class="form-group col-md-8">
-                                        <label asp-for="NouvellesAnnexes" class="small font-weight-bold">Fichiers à joindre</label>
-                                        <input asp-for="NouvellesAnnexes" type="file" multiple class="form-control-file" accept="@LimitesAnnexes.Accept" />
-                                    </div>
-                                    <div class="form-group col-12 mb-0">
-                                        <input asp-for="DescriptionAnnexes" class="form-control form-control-sm" placeholder="Description (facultatif)" />
-                                    </div>
-                                </div>
-                            }
-                        </div>
+                    </div>
+
+                    @* ------------------------------------------------ Pièces jointes *@
+                    <div class="tab-pane fade @(ongletActif == "pieces" ? "show active" : "")" id="pane-pieces" role="tabpanel">
+                        <h6 class="font-weight-bold">Pièces jointes du projet</h6>
+                        <partial name="_PiecesJointes" model="new PiecesJointesViewModel { Dossier = d, Modifiable = true, DansFormulaire = true }" />
                     </div>
                 </div>
             </div>

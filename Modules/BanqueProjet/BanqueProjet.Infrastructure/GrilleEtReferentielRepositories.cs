@@ -51,6 +51,7 @@ public sealed class GrilleRepository : IGrilleRepository
             await using (var cmd = Proc(tx, Pkg + "MAJ_GRILLE"))
             {
                 In(cmd, "p_id_grille", OracleDbType.Int32, s.IdGrille);
+                In(cmd, "p_commentaires_description", OracleDbType.Clob, s.CommentairesDescription);
                 In(cmd, "p_commentaires_generaux", OracleDbType.Clob, s.CommentairesGeneraux);
                 In(cmd, "p_decision", OracleDbType.Varchar2, s.Decision);
                 In(cmd, "p_recommandations", OracleDbType.Clob, s.Recommandations);
