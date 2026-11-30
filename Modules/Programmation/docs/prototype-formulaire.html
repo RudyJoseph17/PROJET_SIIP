@@ -364,7 +364,7 @@ const TABS = [
   ["Identification", "Exercice, codes, porteur"], ["Contexte et objectifs", "PO 1 à 3"], ["Activités et résultats", "PO 4 · FIOP 45"],
   ["Chronogramme", "PO 5 · FIOP 46"], ["Calendrier financier", "Coût par activité et trimestre"], ["Voies et moyens", "FIOP 47"],
   ["Sources et calendrier", "FIOP 44, 48 à 50"], ["Gestion, suivi, risques", "PO 6 à 8"], ["Écarts et pièces jointes", "Grille PO · décret 2016"],
-  ["Budget voté et décaissement", "Après validation"], ["Aperçu de la grille MPCE", "Grille fusionnée PO + FIOP"],
+  ["Budget voté et décaissement", "Après validation"], ["Grille d'analyse MPCE", "Analyste → Chef → Directeur"],
 ];
 let tab = 0;
 const $ = (s) => document.querySelector(s);
@@ -566,10 +566,55 @@ function vGrille() {
     ["D. Gestion et suivi", [["Les rôles des entités sont clairement définis et adaptés à leurs compétences.", "PO"], ["La structure organisationnelle inclut toutes les entités (mise en œuvre et post-projet).", "PO"], ["Les mécanismes de suivi et de contrôle sont décrits.", "PO"], ["Les risques et hypothèses de l'exercice sont pris en compte.", "PO"]]],
     ["E. Autres considérations", [["Les écarts avec les dépenses du document définitif pour l'exercice sont justifiés.", "PO"], ["Le plan d'opération représente la tranche annuelle et est en adéquation avec le document définitif.", "PO"], ["Les justificatifs d'un éventuel changement de coût total sont convaincants.", "PO"]]],
   ];
+  const g = (S.grille ||= { rep: {}, com: {}, etape: "EN_ANALYSE", journal: [] });
+  const ps = parSrc(), crit = G.flatMap(([, cs]) => cs);
+  const etapes = [["EN_ANALYSE", "En analyse (Analyste de projet)"], ["AU_CHEF_SERVICE", "À valider (Chef de Service)"], ["AU_DIRECTEUR", "À approuver (Directeur)"], ["APPROUVEE", "Approuvée"]];
+  const edit = g.etape === "EN_ANALYSE";
+  const dis = edit ? "" : "disabled";
+  const manques = [];
+  crit.forEach((_, i) => { if (!g.rep[i + 1]) manques.push(`Critère ${i + 1} : réponse Oui / Non`); else if (g.rep[i + 1] === "NON" && !g.com[i + 1]?.trim()) manques.push(`Critère ${i + 1} : commentaire obligatoire (réponse Non)`); });
+  if (!g.decision) manques.push("Décision : Validée ou À corriger");
+  if (g.decision === "A_CORRIGER" && !g.reco?.trim()) manques.push("Recommandations obligatoires pour « À corriger »");
+  const nbNon = Object.values(g.rep).filter(v => v === "NON").length;
+  const anomalie = g.decision === "VALIDEE" && nbNon ? `<div class="alert warn">${nbNon} critère(s) « Non » avec une décision « Validée » : vérifiez la cohérence (non bloquant).</div>` : "";
   let n = 0;
-  return `<div class="sec"><h3>Grille d'analyse fusionnée (aperçu, rempli par le MPCE)</h3>
-    <p class="help">Fusion de la grille PO V2.0 (16 critères) et de la grille FIOP 3e partie (12 critères), doublons regroupés : <b>25 critères</b>. En-tête et brève description copiés de la programmation (ministère, titre, code, dates UEP/DIP, localisation, statut, objectifs, activités, durée, coût total, sources, montant alloué pour l'exercice, résultats prévus). Réponse Oui / Non, commentaire obligatoire si Non. Résultat : Accepté, À réviser, Rejeté. Circuit Analyste → Chef de Service → Directeur, comme les deux autres modules. Montants décaissés et dépensés : renseignés plus tard par le module Suivi-évaluation (bilan joint en attendant).</p>
-    ${G.map(([t, cs]) => `<h3 style="margin-top:.7rem">${t}</h3><ol class="crit" start="${n + 1}">${cs.map(([c, s]) => { n++; return `<li>${esc(c)} <small>(${s})</small></li>`; }).join("")}</ol>`).join("")}</div>`;
+  const desc = [["Ministère / Institution", P.tutelle], ["Titre du projet", P.titre], ["Code du projet", `${P.code} · PIP : ${S.codeInterne || "à attribuer"} · Bailleur : ${S.codeExterne || "—"}`],
+    ["Soumis par l'UEP le / Reçu par la DIP le", "05/11/2026 / 05/11/2026"], ["Exercice / année du projet", `${S.exercice} · année ${annee()} sur ${nbAnnees()}`],
+    ["Objectif de l'exercice", S.objectifExercice], ["Principales activités", sel().map(x => `${x.no}. ${actP(x.no).titre}`).join(" ; ")],
+    ["Durée / coût total", `${P.dureeMois} mois · ${fmt(P.coutTotal)} G`], ["Sources de financement (exercice)", SRC.filter(([c]) => ps[c]).map(([c, l]) => `${l} : ${fmt(ps[c])}`).join(" ; ")],
+    ["Montant programmé pour l'exercice", `${fmt(total())} G (déjà programmé : ${fmt(cumulValide())} G)`], ["Résultats prévus", sel().map(x => x.res).filter(Boolean).join(" ; ")]];
+  return `<div class="sec"><h3>Grille d'analyse du Plan d'opération et de la FIOP (tranche annuelle)</h3>
+    <p class="help">Même configuration que le module Identification projet : la grille est générée à chaque arrivée de la programmation au MPCE (copie de la programmation analysée ; les grilles précédentes sont conservées). Réponse Oui / Non à chaque critère, <b>commentaire obligatoire si Non</b>. Décision : <b>Validée</b> ou <b>À corriger</b>. Circuit Analyste → Chef de Service → Directeur ; une même personne ne valide pas une grille qu'elle a rédigée ou validée (sauf Admin) ; les renvois internes ne sont pas visibles du promoteur.</p>
+    <div class="alert ${g.etape === "APPROUVEE" ? "ok" : "warn"}">Étape de la grille : <b>${etapes.find(e => e[0] === g.etape)[1]}</b></div></div>
+  <div class="sec"><h3>Brève description du projet <span class="chip auto">copiée de la programmation</span></h3>
+    <table class="map"><tbody>${desc.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join("")}</tbody></table>
+    <label class="f" style="margin-top:.6rem">Commentaires sur la description<textarea rows="2" data-p="grille.comDesc" ${dis}>${esc(g.comDesc)}</textarea></label></div>
+  <div class="sec"><h3>Critères (25)</h3>
+    ${G.map(([t, cs]) => `<h3 style="margin-top:.7rem">${t}</h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Critère</th><th>Oui</th><th>Non</th><th>Commentaire</th></tr></thead><tbody>
+      ${cs.map(([c, s]) => { n++; const r = g.rep[n];
+        return `<tr><td>${n}</td><td class="lib">${esc(c)}<br><small class="help">${s}</small></td>
+          <td style="text-align:center"><input type="radio" name="r${n}" value="OUI" data-p="grille.rep.${n}" ${r === "OUI" ? "checked" : ""} ${dis} aria-label="Oui"></td>
+          <td style="text-align:center"><input type="radio" name="r${n}" value="NON" data-p="grille.rep.${n}" ${r === "NON" ? "checked" : ""} ${dis} aria-label="Non"></td>
+          <td class="${r === "NON" && !g.com[n]?.trim() ? "bad" : ""}"><textarea rows="1" data-p="grille.com.${n}" ${dis} placeholder="${r === "NON" ? "Obligatoire" : ""}">${esc(g.com[n])}</textarea></td></tr>`; }).join("")}</tbody></table></div>`).join("")}
+    <label class="f">Liste des documents annexés au Plan d'opération <span class="chip auto">pièces jointes</span><div class="ro-box">${S.pj.map(p => `${CAT_PJ.find(c => c[0] === p.cat)?.[1]} : ${p.nom}`).join("\n") || "—"}</div></label>
+    <label class="f" style="margin-top:.6rem">Commentaires généraux<textarea rows="3" data-p="grille.comGen" ${dis}>${esc(g.comGen)}</textarea></label></div>
+  <div class="sec"><h3>Avis sur le Plan d'opération</h3>
+    <div class="radios"><label><input type="radio" name="dec" value="VALIDEE" data-p="grille.decision" ${g.decision === "VALIDEE" ? "checked" : ""} ${dis}> Validée</label>
+      <label><input type="radio" name="dec" value="A_CORRIGER" data-p="grille.decision" ${g.decision === "A_CORRIGER" ? "checked" : ""} ${dis}> À corriger</label></div>
+    ${anomalie}
+    <label class="f ${g.decision === "A_CORRIGER" ? "req" : ""}" style="margin-top:.6rem">Recommandations<textarea rows="3" data-p="grille.reco" ${dis}>${esc(g.reco)}</textarea></label>
+    <p class="help">À l'approbation du Directeur : <b>Validée</b> → programmation validée (en attente du vote du budget) ; <b>À corriger</b> → renvoyée au promoteur, qui corrige et resoumet <b>directement au MPCE</b> (nouvelle grille).</p>
+    ${edit && manques.length ? `<ul class="ctl">${manques.slice(0, 8).map(x => `<li class="w">${esc(x)}</li>`).join("")}${manques.length > 8 ? `<li>… et ${manques.length - 8} autres</li>` : ""}</ul>` : ""}
+    <label class="f" style="margin-top:.6rem">Commentaire de transmission ou de renvoi (obligatoire pour un renvoi)<textarea rows="2" data-p="grille.motif">${esc(g.motif)}</textarea></label>
+    <div class="row-actions">
+      ${g.etape === "EN_ANALYSE" ? `<button type="button" class="btn btn-primary" data-g="AU_CHEF_SERVICE" ${manques.length ? "disabled" : ""}>Analyste : transmettre au Chef de Service</button>` : ""}
+      ${g.etape === "AU_CHEF_SERVICE" ? `<button type="button" class="btn btn-primary" data-g="AU_DIRECTEUR">Chef de Service : valider</button><button type="button" class="btn" data-g="EN_ANALYSE">Renvoyer à l'analyste</button>` : ""}
+      ${g.etape === "AU_DIRECTEUR" ? `<button type="button" class="btn btn-primary" data-g="APPROUVEE">Directeur : Vu et approuvé</button><button type="button" class="btn" data-g="EN_ANALYSE">Renvoyer à l'analyste</button>` : ""}
+      ${g.etape === "APPROUVEE" ? `<button type="button" class="btn" data-g="RESET">Réinitialiser la simulation de la grille</button>` : ""}
+    </div></div>
+  <div class="sec"><h3>Signatures</h3><table class="map"><tbody>
+    ${[["Analyste de projet", "AU_CHEF_SERVICE"], ["Chef de Service", "AU_DIRECTEUR"], ["Vu et approuvé par (Directeur)", "APPROUVEE"]].map(([r, e]) => { const j = [...g.journal].reverse().find(x => x.e === e); return `<tr><td>${r}</td><td>${j ? `Utilisateur exemple, le ${j.d}` : "—"}</td></tr>`; }).join("")}
+  </tbody></table></div>`;
 }
 
 const VUES = [vIdent, vContexte, vActivites, vGantt, vCalFin, vVoies, vSources, vGestion, vEcarts, vVote, vGrille];
@@ -578,7 +623,7 @@ function aside() {
   const { M, B, W } = controles();
   const totalEtapes = 9, ok = Array.from({ length: totalEtapes }, (_, i) => !M.some(x => x[0] === i + 1) && !B.some(x => x[0] === i + 1)).filter(Boolean).length;
   const prog = Math.round(100 * ok / totalEtapes);
-  const jal = { BROUILLON: 0, AJUSTEMENT: 0, VOTE_ATTENTE: 3, VOTE_EGAL: 4, VOTE_DIFF: 4 }[S.sim];
+  const jal = { BROUILLON: 0, AJUSTEMENT: 0, VOTE_ATTENTE: 3, VOTE_EGAL: 4, VOTE_DIFF: 4 }[S.sim] + (S.sim === "BROUILLON" && S.grille && S.grille.etape !== "EN_ANALYSE" && S.grille.etape !== "APPROUVEE" ? 2 : 0);
   const J = [["Rédaction (promoteur)", S.sim === "AJUSTEMENT" ? "Version 2 — ajustement au budget voté" : "Brouillon"], ["Examen UEP", "UEP du ministère"], ["Analyse MPCE (grille)", "Analyste → Chef de Service → Directeur"], ["Programmation validée", "Vote du budget attendu"], ["Montants votés", "Chef de Service DIP → Directeur DIP"], ["Demande de décaissement", "UEP puis MPCE"]];
   const li = (arr, c) => arr.map(x => `<li class="${c}">${esc(x[1])}</li>`).join("");
   $("#aside").innerHTML = `<div class="card"><div class="card-h">Progression <span class="pct ${prog === 100 ? "ok" : ""}">${prog} %</span></div><div class="card-b">
@@ -595,8 +640,13 @@ function aside() {
   return { M, B };
 }
 
+let rendu = false;
 function render() {
-  const lib = { BROUILLON: "Brouillon", AJUSTEMENT: `Ajustement — version ${S.version}`, VOTE_ATTENTE: "Validée — vote attendu", VOTE_EGAL: "Validée — montants votés conformes", VOTE_DIFF: "Validée — à ajuster" }[S.sim];
+  if (rendu) return; rendu = true;
+  try { render0(); } finally { rendu = false; }
+}
+function render0() {
+  const lib = { BROUILLON: S.aCorriger ? "À corriger (MPCE)" : "Brouillon", AJUSTEMENT: `Ajustement — version ${S.version}`, VOTE_ATTENTE: "Validée — vote attendu", VOTE_EGAL: "Validée — montants votés conformes", VOTE_DIFF: "Validée — à ajuster" }[S.sim];
   $("#sim").value = S.sim; $("#h-titre").textContent = P.titre; $("#h-ex").textContent = S.exercice; $("#h-an").textContent = annee(); $("#h-statut").textContent = lib;
   nav(); const { M, B } = aside();
   const ro = !modifiable() && tab < 9;
@@ -605,7 +655,7 @@ function render() {
     <fieldset ${ro ? "disabled" : ""}>${VUES[tab]()}</fieldset></div></div>`;
   const sb = $("#b-submit"); sb.hidden = !modifiable(); sb.disabled = !!(M.length || B.length);
   sb.title = sb.disabled ? "Soumission possible à 100 % et sans contrôle bloquant" : "";
-  $("#b-save").hidden = !modifiable();
+  $("#b-save").hidden = !modifiable(); sb.textContent = S.aCorriger && S.sim === "BROUILLON" ? "Resoumettre au MPCE" : "Soumettre à l'UEP";
 }
 
 function setPath(path, v) {
@@ -617,9 +667,9 @@ function toast(t) { const e = $("#toast"); e.textContent = t; e.hidden = false; 
 
 document.addEventListener("change", (ev) => {
   const t = ev.target;
-  if (t.id === "sim") { S.sim = t.value; S.version = t.value === "AJUSTEMENT" ? 2 : 1; if (t.value !== "BROUILLON" && t.value !== "AJUSTEMENT") tab = 9; save(); render(); return; }
+  if (t.id === "sim") { S.sim = t.value; S.aCorriger = false; S.version = t.value === "AJUSTEMENT" ? 2 : 1; if (t.value !== "BROUILLON" && t.value !== "AJUSTEMENT") tab = 9; save(); render(); return; }
   if (!t.dataset.p) return;
-  const v = t.dataset.b ? t.checked : t.dataset.n ? (t.value === "" ? "" : num(t.value)) : t.value;
+  const v = t.type === "radio" ? t.value : t.dataset.b ? t.checked : t.dataset.n ? (t.value === "" ? "" : num(t.value)) : t.value;
   setPath(t.dataset.p, v);
   if (t.dataset.p.endsWith(".sel") && v) { const a = S.acts[+t.dataset.p.split(".")[1]]; a.mois ||= Array(12).fill(false); a.trim ||= [0, 0, 0, 0]; }
   save(); const y = window.scrollY; render(); window.scrollTo(0, y);
@@ -630,7 +680,14 @@ document.addEventListener("click", (ev) => {
   if (b.dataset.del) { const [k, i] = b.dataset.del.split("."); S[k].splice(+i, 1); save(); render(); return; }
   if (b.dataset.add) { const k = b.dataset.add;
     S[k].push(k === "vm" ? { src: {} } : k === "agents" ? { type: TYPES_AGENT[0] } : k === "risques" ? {} : { cat: "AUTRE", nom: "nouveau_document.pdf" }); save(); render(); return; }
-  if (b.id === "b-reset") { S = exemple(); tab = 0; save(); render(); toast("Exemple rechargé."); }
+  if (b.dataset.g) { const g = S.grille, to = b.dataset.g;
+    if (to === "RESET") { S.grille = undefined; save(); render(); return; }
+    if (to === "EN_ANALYSE" && !g.motif?.trim()) { toast("Un commentaire est obligatoire pour un renvoi."); return; }
+    g.journal.push({ e: to, d: new Date().toLocaleDateString("fr-FR"), motif: g.motif }); g.etape = to; g.motif = "";
+    if (to === "APPROUVEE") { if (g.decision === "VALIDEE") { S.sim = "VOTE_ATTENTE"; S.codeInterne = "PIP-2027-0142"; toast("Programmation validée : code PIP attribué, vote du budget attendu."); }
+      else { S.sim = "BROUILLON"; S.aCorriger = true; toast("Programmation « À corriger » : renvoyée au promoteur (resoumission directe au MPCE)."); } }
+    save(); render(); return; }
+  if (b.id === "b-reset") { S = exemple(); S.grille = undefined; tab = 0; save(); render(); toast("Exemple rechargé."); }
   if (b.id === "b-save") toast("Brouillon enregistré.");
   if (b.id === "b-submit") toast("Soumise à l'UEP (simulation).");
   if (b.id === "b-ajuster") { S.sim = "AJUSTEMENT"; S.version = 2; tab = 6; save(); render(); toast("Version 2 créée en brouillon ; la version 1 est archivée."); }
