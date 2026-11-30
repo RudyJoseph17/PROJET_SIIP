@@ -84,8 +84,8 @@ USING (
     SELECT 23, 'Partie 6. Aspects légaux et plan d''appel d''offres', '1. Des détails suffisants sont fournis pour caractériser les aspects juridiques et contractuels du projet, et des documents de support pertinents ont été annexés au Document Définitif.' FROM dual UNION ALL
     SELECT 24, 'Partie 6. Aspects légaux et plan d''appel d''offres', '2. Un processus rigoureux de passation des marchés a été développé pour le projet, et le temps nécessaire pour compléter ce processus a été pris en compte dans le calendrier d''exécution du projet.' FROM dual UNION ALL
     SELECT 25, 'Autres considérations', 'Le document met en évidence l''impact du projet sur les générations futures et sa contribution sur les plans social, économique, culturel et environnemental.' FROM dual
+-- Insertion seulement : un critère modifié par l'administrateur n'est pas écrasé si le script est rejoué
 ) s ON (q.numero = s.numero)
-WHEN MATCHED THEN UPDATE SET q.partie = s.partie, q.libelle = s.libelle
 WHEN NOT MATCHED THEN INSERT VALUES (t_bp_question(s.numero, s.partie, s.libelle, 1));
 
 -- PSDH : les quatre grands chantiers et l'exemple du Guide DIP (à compléter par l'administrateur)
