@@ -1,0 +1,377 @@
+@* Script du formulaire de saisie de la programmation (repris du prototype validé). Aucun « arobase » dans ce fichier : syntaxe Razor. *@
+<script>
+(function () {
+    "use strict";
+    var lire = function (id) { return JSON.parse(document.getElementById(id).textContent || "{}"); };
+    var S = lire("pr-etat"), REF = lire("pr-ref"), P = REF.programmation, PJ = REF.projet, L = REF.listes;
+    var SRC = L.sources, MOIS = L.mois, TRIM = L.trimestres;
+    var form = document.getElementById("form-programmation");
+    var modifie = false;
+
+    // ------------------------------------------------------------ Utilitaires
+    var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    var num = function (v) { var n = parseFloat(String(v == null ? "" : v).replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? n : 0; };
+    var arr = function (n) { return Math.round(n * 100) / 100; };
+    var fmt = function (n) { return Math.round(n).toLocaleString("fr-FR"); };
+    var pct = function (a, b) { return b ? (100 * a / b).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %" : "—"; };
+    var sum = function (a) { return (a || []).reduce(function (s, x) { return s + num(x); }, 0); };
+    var eq = function (a, b) { return Math.abs(a - b) < 0.005; };
+    var lib = function (liste, code) { var x = (liste || []).filter(function (kv) { return kv.key === code; })[0]; return x ? x.value : (code || ""); };
+
+    // ------------------------------------------------------------ État
+    ["activites", "moyens", "calendrier", "roles", "agents", "risques"].forEach(function (k) { if (!Array.isArray(S[k])) S[k] = []; });
+    S.activites.forEach(function (a) {
+        a.mois = /^[01]{12}$/.test(a.mois || "") ? a.mois : "000000000000";
+        a.trimestres = [0, 1, 2, 3].map(function (i) { return (a.trimestres || [])[i]; });
+    });
+    S.moyens.forEach(function (m) { m.sources = m.sources || {}; });
+    var GROUPES = REF.rubriques.filter(function (r) { return !r.groupe; });
+    var GRP = {}; REF.rubriques.forEach(function (r) { GRP[r.code] = r.groupe; });
+    var CAL = { RN: {}, RE: {} };
+    GROUPES.forEach(function (g) { CAL.RN[g.code] = [null, null, null, null]; CAL.RE[g.code] = [null, null, null, null]; });
+    S.calendrier.forEach(function (c) { if (CAL[c.categorie]) CAL[c.categorie][c.groupe] = [0, 1, 2, 3].map(function (i) { return (c.montants || [])[i]; }); });
+    PJ.parties.forEach(function (pp) { if (!S.roles.some(function (r) { return r.ordre === pp.ordre; })) S.roles.push({ ordre: pp.ordre }); });
+    var role = function (ordre) { return S.roles.filter(function (r) { return r.ordre === ordre; })[0]; };
+    var actP = function (no) { return PJ.activites.filter(function (a) { return a.no === no; })[0] || { no: no, titre: "Activité " + no, prevu: 0, total: 0, cumul: 0 }; };
+    var actS = function (no) { return S.activites.filter(function (a) { return a.no === no || a.noActivite === no; })[0]; };
+
+    // ------------------------------------------------------------ Calculs
+    var cout = function (a) { return arr(num(a.quantite) * num(a.coutUnitaire)); };
+    var total = function () { return S.activites.reduce(function (s, a) { return s + cout(a); }, 0); };
+    var vmTot = function (m) { return arr(num(m.quantite) * num(m.coutUnitaire)); };
+    var vmSrc = function (m) { return SRC.reduce(function (s, x) { return s + num(m.sources[x.code]); }, 0); };
+    var parSrc = function () { var r = {}; SRC.forEach(function (x) { r[x.code] = S.moyens.reduce(function (s, m) { return s + num(m.sources[x.code]); }, 0); }); return r; };
+    var vmAct = function (no) { return S.moyens.filter(function (m) { return Number(m.noActivite) === no; }).reduce(function (s, m) { return s + vmTot(m); }, 0); };
+    var catDe = function (code) { return SRC.filter(function (x) { return x.code === code; })[0].categorie; };
+    var vmActCat = function (no, cat) { return S.moyens.filter(function (m) { return Number(m.noActivite) === no; }).reduce(function (s, m) { return s + SRC.filter(function (x) { return x.categorie === cat; }).reduce(function (t, x) { return t + num(m.sources[x.code]); }, 0); }, 0); };
+    var vmGrpCat = function (g, cat) { return S.moyens.filter(function (m) { return GRP[m.rubrique] === g; }).reduce(function (s, m) { return s + SRC.filter(function (x) { return x.categorie === cat; }).reduce(function (t, x) { return t + num(m.sources[x.code]); }, 0); }, 0); };
+    var trimAct = function (i) { return S.activites.reduce(function (s, a) { return s + num(a.trimestres[i]); }, 0); };
+    var calTrim = function (i) { return ["RN", "RE"].reduce(function (s, c) { return s + GROUPES.reduce(function (t, g) { return t + num(CAL[c][g.code][i]); }, 0); }, 0); };
+    var salaires = function () { return S.moyens.filter(function (m) { return GRP[m.rubrique] === "1"; }).reduce(function (s, m) { return s + vmTot(m); }, 0); };
+    var moisActif = function (a, i) { return a.mois.charAt(i) === "1"; };
+    var trimActif = function (a, t) { return a.mois.substr(t * 3, 3).indexOf("1") >= 0; };
+
+    // ------------------------------------------------------------ Contrôles (miroir de la méthode MANQUES)
+    function controles() {
+        var M = [], B = [], W = [];
+        var a = P.annee, md = P.moisDisponibles;
+        if (P.exerciceDejaValide) B.push([1, "L'exercice " + P.exercice + " a déjà une programmation validée : une seule programmation par projet et par exercice."]);
+        if (a > P.nbExercices) B.push([1, "Durée du projet dépassée : " + P.dureeProjet + " mois, soit " + P.nbExercices + " exercice(s) ; l'exercice " + P.exercice + " serait l'année " + a + "."]);
+        if (P.cumulValide + total() > P.coutProjet + 0.005)
+            B.push([3, "Coût total du projet dépassé : programmations validées (" + fmt(P.cumulValide) + ") + cet exercice (" + fmt(total()) + ") = " + fmt(P.cumulValide + total()) + " HTG > " + fmt(P.coutProjet) + " HTG."]);
+        S.activites.forEach(function (x) { if (x.mois.lastIndexOf("1") + 1 > md) B.push([4, "Activité " + x.noActivite + " : mois au-delà de la fin du projet (" + md + " mois disponibles sur l'exercice)."]); });
+        if (P.typeVersion === "AJUSTEMENT" && P.vote) {
+            var ps = parSrc();
+            SRC.forEach(function (x) { if (!eq(ps[x.code], num(P.vote[x.code]))) B.push([7, "Ajustement : " + x.libelle + " programmé " + fmt(ps[x.code]) + " HTG, voté " + fmt(num(P.vote[x.code])) + " HTG."]); });
+        }
+        if (!S.respNom || !S.respPrenom || !S.respTitre || !S.respCourriel || !(S.respTelBureau || S.respCellulaire)) M.push([1, "Responsable : nom, prénom, titre, courriel et au moins un téléphone"]);
+        if (P.typeVersion !== "INITIALE" && !(S.motifVersion || "").trim()) M.push([1, "Motif de la nouvelle version"]);
+        if (!(S.contexte || "").trim()) M.push([2, "Mise en contexte"]);
+        if (a > 1 && !(S.progres || "").trim()) M.push([2, "Progrès à ce jour (projet en cours)"]);
+        if (!(S.objectifExercice || "").trim()) M.push([2, "Objectif spécifique de l'exercice"]);
+        if (!S.activites.length) M.push([3, "Au moins une activité du document définitif"]);
+        S.activites.forEach(function (x) {
+            var n = x.noActivite;
+            if (!(x.description || "").trim() || !(x.resultats || "").trim() || !(x.indicateur || "").trim()) M.push([3, "Activité " + n + " : description, résultats et indicateur (IOV)"]);
+            if (!x.unite || !(num(x.quantite) > 0) || !(num(x.coutUnitaire) > 0)) M.push([3, "Activité " + n + " : unité, quantité et coût unitaire"]);
+            if (x.mois.indexOf("1") < 0) M.push([4, "Activité " + n + " : au moins un mois au chronogramme"]);
+            if (!eq(sum(x.trimestres), cout(x))) M.push([5, "Activité " + n + " : calendrier trimestriel (" + fmt(sum(x.trimestres)) + ") ≠ coût (" + fmt(cout(x)) + ")"]);
+            x.trimestres.forEach(function (v, t) { if (num(v) > 0 && !trimActif(x, t)) M.push([5, "Activité " + n + " : dépense au trimestre " + (t + 1) + " sans mois au chronogramme"]); });
+            if (!eq(vmAct(n), cout(x))) M.push([6, "Activité " + n + " : voies et moyens (" + fmt(vmAct(n)) + ") ≠ coût (" + fmt(cout(x)) + ")"]);
+            var p = actP(n);
+            if (p.cumul + cout(x) > p.total + 0.005) W.push([3, "Activité " + n + " : cumul programmé " + fmt(p.cumul + cout(x)) + " > coût prévu au document définitif " + fmt(p.total)]);
+        });
+        if (!S.moyens.length) M.push([6, "Voies et moyens : au moins une ligne"]);
+        S.moyens.forEach(function (m, i) {
+            if (!GRP[m.rubrique] || !(m.detail || "").trim() || !m.noActivite || !(num(m.quantite) > 0) || !(num(m.coutUnitaire) > 0)) M.push([6, "Ligne " + (i + 1) + " : article, détail, activité, quantité et coût unitaire"]);
+            else if (!eq(vmSrc(m), vmTot(m))) M.push([6, "Ligne " + (i + 1) + " : répartition par source (" + fmt(vmSrc(m)) + ") ≠ total (" + fmt(vmTot(m)) + ")"]);
+            if (m.noActivite && !actS(Number(m.noActivite))) M.push([6, "Ligne " + (i + 1) + " : l'activité " + m.noActivite + " n'est pas programmée"]);
+        });
+        GROUPES.forEach(function (g) { ["RN", "RE"].forEach(function (c) { var t = sum(CAL[c][g.code]), v = vmGrpCat(g.code, c); if (!eq(t, v)) M.push([7, "Calendrier " + c + ", rubrique " + g.code + " : " + fmt(t) + " ≠ voies et moyens " + fmt(v)]); }); });
+        [0, 1, 2, 3].forEach(function (i) { if (!eq(calTrim(i), trimAct(i))) M.push([7, "Trimestre " + (i + 1) + " : ressources (" + fmt(calTrim(i)) + ") ≠ activités (" + fmt(trimAct(i)) + ")"]); });
+        if (PJ.parties.some(function (pp) { var r = role(pp.ordre); return !r || !(r.responsabilites || "").trim(); })) M.push([8, "Rôles et responsabilités de chaque partie prenante"]);
+        if (!(S.comite || "").trim()) M.push([8, "Comité de gestion et rapports hiérarchiques"]);
+        if (!(S.methodesSuivi || "").trim()) M.push([8, "Méthodes de suivi et de contrôle"]);
+        if (!S.agents.some(function (x) { return (x.nom || "").trim() && x.type; })) M.push([8, "Au moins un agent de suivi, vérificateur ou comité"]);
+        if (!S.risques.length || S.risques.some(function (x) { return !(x.description || "").trim() || !x.nature || !(x.strategie || "").trim(); })) M.push([8, "Hypothèses / risques : description, nature et stratégie"]);
+        if (!eq(total(), P.prevuAnnee) && !(S.justificationEcart || "").trim()) M.push([9, "Justification de l'écart avec le document définitif (prévu : " + fmt(P.prevuAnnee) + " HTG)"]);
+        var pjx = P.annexes || [];
+        if (pjx.indexOf("ORGANIGRAMME") < 0) M.push([9, "Pièce jointe : organigramme"]);
+        if (pjx.indexOf("PPM") < 0) M.push([9, "Pièce jointe : plan de passation de marchés"]);
+        if (a > 1 && pjx.indexOf("BILAN") < 0) M.push([9, "Pièce jointe : bilan d'exécution de l'exercice précédent"]);
+        if (total() && salaires() / total() > 0.2) W.push([6, "Salaires = " + pct(salaires(), total()) + " du montant de l'exercice (plafond indicatif : 20 %)"]);
+        return { M: M, B: B, W: W };
+    }
+
+    // ------------------------------------------------------------ Champs liés à l'état
+    var racine = function () { return { S: S, CAL: CAL }; };
+    var getP = function (p) { return p.split(".").reduce(function (o, k) { return o == null ? undefined : o[k]; }, racine()); };
+    var setP = function (p, v) {
+        var ks = p.split("."), o = racine();
+        for (var i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null) o[ks[i]] = /^\d+$/.test(ks[i + 1]) ? [] : {}; o = o[ks[i]]; }
+        o[ks[ks.length - 1]] = v;
+    };
+    var idp = function (p) { return "f-" + p.replace(/\./g, "-"); };
+    var inp = function (p, attrs) { return '<input id="' + idp(p) + '" type="text" class="form-control form-control-sm" data-p="' + p + '" value="' + esc(getP(p)) + '" ' + (attrs || "") + '>'; };
+    var nbr = function (p, attrs) { var v = getP(p); return '<input id="' + idp(p) + '" type="number" min="0" step="any" class="form-control form-control-sm" data-p="' + p + '" data-num value="' + (v == null || v === "" ? "" : v) + '" ' + (attrs || "") + '>'; };
+    var ta = function (p, rows) { return '<textarea id="' + idp(p) + '" class="form-control form-control-sm" data-p="' + p + '" rows="' + (rows || 3) + '">' + esc(getP(p)) + '</textarea>'; };
+    var sel = function (p, opts) {
+        var v = getP(p);
+        return '<select id="' + idp(p) + '" class="custom-select custom-select-sm" data-p="' + p + '"><option value="">—</option>'
+            + opts.map(function (o) { return '<option value="' + esc(o.key) + '"' + (String(o.key) === String(v == null ? "" : v) ? " selected" : "") + '>' + esc(o.value) + '</option>'; }).join("") + '</select>';
+    };
+    var champ = function (label, html, req, large) { return '<div class="form-group col-md-' + (large ? 12 : 6) + '"><label class="small font-weight-bold ' + (req ? "req" : "") + '">' + label + '</label>' + html + '</div>'; };
+    var ro = function (label, v) { return '<dt class="col-sm-4">' + label + '</dt><dd class="col-sm-8">' + esc(v) + '</dd>'; };
+    var btnSuppr = function (k, i) { return '<button type="button" class="btn btn-sm btn-outline-danger" data-del="' + k + '.' + i + '" aria-label="Supprimer la ligne"><i class="fas fa-times"></i></button>'; };
+
+    // ------------------------------------------------------------ Onglets
+    function vIdentification() {
+        return '<div class="sec"><h6>Projet inscrit à la Banque de projets <span class="pr-chip pr-chip-src">document définitif ' + esc(PJ.code) + '</span></h6>'
+            + '<dl class="row small mb-0">' + ro("Titre du projet", PJ.titre) + ro("Tutelle", PJ.tutelle)
+            + ro("Durée du projet", P.dureeProjet + " mois (" + P.nbExercices + " exercice(s) à partir de " + (P.premierExercice || P.exercice) + ")")
+            + ro("Coût total du projet", fmt(P.coutProjet) + " HTG")
+            + ro("Exercice fiscal", P.exercice + " (1er octobre – 30 septembre) · année " + P.annee + " sur " + P.nbExercices + (P.moisDisponibles < 12 ? " · " + P.moisDisponibles + " mois restants" : ""))
+            + ro("Déjà programmé et validé", fmt(P.cumulValide) + " HTG · solde programmable : " + fmt(P.coutProjet - P.cumulValide - total()) + " HTG")
+            + '</dl></div>'
+            + '<div class="sec"><h6>Codes</h6><div class="form-row">' + champ("Code externe (bailleur)", inp("S.codeExterne", 'maxlength="60"'))
+            + champ("Code interne (PIP)", '<input class="form-control form-control-sm" readonly value="Saisi par la DIP au vote du budget">') + '</div></div>'
+            + '<div class="sec"><h6>Responsable du projet <span class="pr-chip pr-chip-auto">pré-rempli depuis le profil</span></h6><div class="form-row">'
+            + champ("Nom", inp("S.respNom", 'maxlength="100"'), true) + champ("Prénom", inp("S.respPrenom", 'maxlength="100"'), true)
+            + champ("Titre", inp("S.respTitre", 'maxlength="200"'), true) + champ("Courriel", inp("S.respCourriel", 'maxlength="150"'), true)
+            + champ("Téléphone du bureau", inp("S.respTelBureau", 'maxlength="50"')) + champ("Cellulaire", inp("S.respCellulaire", 'maxlength="50"'))
+            + '</div></div>'
+            + (P.typeVersion !== "INITIALE" ? '<div class="sec"><h6 class="req">Motif de la nouvelle version (' + (P.typeVersion === "AJUSTEMENT" ? "ajustement au budget voté" : "modification rectificative") + ')</h6>' + ta("S.motifVersion", 2) + '</div>' : "");
+    }
+
+    function vContexte() {
+        return '<div class="sec"><h6 class="req">2. Mise en contexte</h6><p class="aide">Bref résumé du projet, y compris l\'historique et les progrès à ce jour.</p>' + ta("S.contexte", 4)
+            + '<div class="form-row mt-2">' + champ("Progrès à ce jour", ta("S.progres", 3), P.annee > 1) + champ("Obstacles rencontrés durant l'exécution", ta("S.obstacles", 3)) + '</div></div>'
+            + '<div class="sec"><h6>3. Objectifs</h6><label class="small font-weight-bold">Objectif général (programme / sous-programme) <span class="pr-chip pr-chip-src">document définitif</span></label>'
+            + '<div class="bg-light rounded p-2 small pr-texte mb-2">' + esc(PJ.objectifGeneral || "—") + '</div>'
+            + '<label class="small font-weight-bold req">Objectif spécifique pour l\'exercice ' + P.exercice + '</label>' + ta("S.objectifExercice", 2)
+            + '<p class="aide mt-1">Doit s\'harmoniser avec l\'objectif du document définitif.</p></div>';
+    }
+
+    function vActivites() {
+        var lignes = PJ.activites.map(function (pa) {
+            var x = actS(pa.no), i = S.activites.indexOf(x);
+            var prevu = '<div class="aide">Prévu année ' + P.annee + ' : ' + fmt(pa.prevu) + ' HTG · coût total ' + fmt(pa.total) + ' · déjà validé ' + fmt(pa.cumul) + '</div>';
+            if (!x) return '<tr><td><input type="checkbox" data-act="' + pa.no + '" aria-label="Programmer l\'activité ' + pa.no + '"></td><td colspan="9"><strong>' + pa.no + '. ' + esc(pa.titre) + '</strong>' + prevu + '</td></tr>';
+            var b = "S.activites." + i + ".";
+            return '<tr><td><input type="checkbox" checked data-act="' + pa.no + '" aria-label="Retirer l\'activité ' + pa.no + '"></td>'
+                + '<td style="min-width:16rem"><strong>' + pa.no + '. ' + esc(pa.titre) + '</strong>' + prevu + ta(b + "description", 2) + '</td>'
+                + '<td style="min-width:12rem">' + ta(b + "resultats", 3) + '</td><td style="min-width:12rem">' + ta(b + "indicateur", 3) + '</td>'
+                + '<td>' + inp(b + "unite", 'style="width:6rem" maxlength="100"') + '</td><td>' + nbr(b + "quantite") + '</td><td>' + nbr(b + "coutUnitaire") + '</td>'
+                + '<td class="calc">' + fmt(cout(x)) + '</td><td class="calc">' + fmt(vmActCat(pa.no, "RN")) + '</td><td class="calc">' + fmt(vmActCat(pa.no, "RE")) + '</td></tr>';
+        }).join("");
+        return '<div class="sec"><h6>4. Activités et résultats attendus pour l\'exercice ' + P.exercice + '</h6>'
+            + '<p class="aide">Seules les activités du document définitif peuvent être programmées : cochez celles de l\'exercice. Les ressources nationales (RN) et externes (RE) sont calculées à partir des voies et moyens (onglet 6).</p>'
+            + '<div class="table-responsive"><table class="table table-sm table-bordered pr-table"><thead class="thead-light"><tr><th></th><th>Activité · description</th><th class="req">Résultats attendus</th><th class="req">Indicateur (IOV)</th><th>Unité</th><th class="num">Quantité</th><th class="num">Coût unitaire</th><th class="num">Total</th><th class="num">RN</th><th class="num">RE</th></tr></thead>'
+            + '<tbody>' + lignes + '<tr class="pr-total"><td></td><td colspan="6">Coût total de la tranche annuelle</td><td class="calc">' + fmt(total()) + '</td>'
+            + '<td class="calc">' + fmt(S.activites.reduce(function (s, a) { return s + vmActCat(a.noActivite, "RN"); }, 0)) + '</td><td class="calc">' + fmt(S.activites.reduce(function (s, a) { return s + vmActCat(a.noActivite, "RE"); }, 0)) + '</td></tr></tbody></table></div></div>';
+    }
+
+    function vChronogramme() {
+        var md = P.moisDisponibles;
+        var lignes = S.activites.map(function (x, i) {
+            return '<tr><td class="sticky-col">' + x.noActivite + '. ' + esc(actP(x.noActivite).titre) + '</td>' + MOIS.map(function (m, k) {
+                if (k >= md) return '<td class="off" title="Au-delà de la fin du projet">' + (moisActif(x, k) ? "!" : "") + '</td>';
+                return '<td class="' + (moisActif(x, k) ? "on" : "") + '"><input type="checkbox" ' + (moisActif(x, k) ? "checked" : "") + ' data-mois="' + i + '.' + k + '" aria-label="' + esc(m) + '"></td>';
+            }).join("") + '</tr>';
+        }).join("");
+        return '<div class="sec"><h6>5. Calendrier des activités (diagramme de Gantt)</h6><p class="aide">Exercice ' + P.exercice + ', d\'octobre à septembre.'
+            + (md < 12 ? ' <strong>Le projet se termine après ' + md + ' mois sur cet exercice</strong> : les mois suivants sont fermés.' : '') + '</p>'
+            + '<div class="table-responsive"><table class="table table-sm table-bordered pr-table gantt"><thead class="thead-light"><tr><th class="sticky-col">Activité</th>'
+            + TRIM.map(function (t) { return '<th colspan="3" class="text-center">' + esc(t) + '</th>'; }).join("") + '</tr><tr><th class="sticky-col"></th>'
+            + MOIS.map(function (m) { return '<th>' + esc(m) + '</th>'; }).join("") + '</tr></thead><tbody>'
+            + (lignes || '<tr><td colspan="13" class="pr-vide">Aucune activité programmée (onglet 3).</td></tr>') + '</tbody></table></div></div>';
+    }
+
+    function vCalendrier() {
+        var lignes = S.activites.map(function (x, i) {
+            return '<tr><td>' + x.noActivite + '. ' + esc(actP(x.noActivite).titre) + '</td>' + [0, 1, 2, 3].map(function (t) {
+                return '<td class="' + (!trimActif(x, t) && num(x.trimestres[t]) > 0 ? "ecart" : "") + '">' + nbr("S.activites." + i + ".trimestres." + t) + '</td>';
+            }).join("") + '<td class="calc ' + (eq(sum(x.trimestres), cout(x)) ? "" : "ecart") + '">' + fmt(sum(x.trimestres)) + '</td><td class="calc">' + fmt(cout(x)) + '</td></tr>';
+        }).join("");
+        return '<div class="sec"><h6>Coût du projet par activité et par trimestre (HTG)</h6><p class="aide">Une dépense n\'est possible qu\'à un trimestre où l\'activité figure au chronogramme (case rouge sinon). Le total de chaque ligne doit égaler le coût de l\'activité.</p>'
+            + '<div class="table-responsive"><table class="table table-sm table-bordered pr-table"><thead class="thead-light"><tr><th>Activité</th>' + TRIM.map(function (t) { return '<th class="num">' + esc(t) + '</th>'; }).join("") + '<th class="num">Total</th><th class="num">Coût activité</th></tr></thead><tbody>'
+            + lignes + '<tr class="pr-total"><td>Coût total d\'exécution des activités</td>' + [0, 1, 2, 3].map(function (t) { return '<td class="calc">' + fmt(trimAct(t)) + '</td>'; }).join("")
+            + '<td class="calc">' + fmt(trimAct(0) + trimAct(1) + trimAct(2) + trimAct(3)) + '</td><td class="calc">' + fmt(total()) + '</td></tr></tbody></table></div></div>';
+    }
+
+    function vMoyens() {
+        var opts = function (v) {
+            return '<option value="">—</option>' + GROUPES.map(function (g) {
+                return '<optgroup label="' + esc(g.code + " - " + g.libelle) + '">' + REF.rubriques.filter(function (r) { return r.groupe === g.code; }).map(function (r) {
+                    return '<option value="' + esc(r.code) + '"' + (r.code === v ? " selected" : "") + '>' + esc(r.codeAffiche + " - " + r.libelle) + '</option>';
+                }).join("") + '</optgroup>';
+            }).join("");
+        };
+        var ps = parSrc();
+        var lignes = S.moyens.map(function (m, i) {
+            var b = "S.moyens." + i + ".";
+            return '<tr><td><select class="custom-select custom-select-sm rubsel" data-p="' + b + 'rubrique" aria-label="Article budgétaire">' + opts(m.rubrique) + '</select></td>'
+                + '<td style="min-width:12rem">' + inp(b + "detail", 'maxlength="500"') + '</td>'
+                + '<td><select class="custom-select custom-select-sm" data-p="' + b + 'noActivite" data-num aria-label="Activité"><option value="">—</option>'
+                + S.activites.map(function (x) { return '<option value="' + x.noActivite + '"' + (Number(m.noActivite) === x.noActivite ? " selected" : "") + '>' + x.noActivite + '</option>'; }).join("") + '</select></td>'
+                + '<td>' + inp(b + "unite", 'style="width:6rem" maxlength="100"') + '</td><td>' + nbr(b + "quantite") + '</td><td>' + nbr(b + "coutUnitaire") + '</td><td class="calc">' + fmt(vmTot(m)) + '</td>'
+                + SRC.map(function (x) { return '<td>' + nbr(b + "sources." + x.code) + '</td>'; }).join("")
+                + '<td class="calc ' + (eq(vmSrc(m), vmTot(m)) ? "" : "ecart") + '">' + fmt(vmSrc(m)) + '</td><td>' + btnSuppr("moyens", i) + '</td></tr>';
+        }).join("");
+        return '<div class="sec"><h6>Voies et moyens pour la réalisation des activités (FIOP 47)</h6><p class="aide">Une ligne par article de la nomenclature des dépenses et par activité, avec son coût unitaire et sa répartition par source de financement.</p>'
+            + '<div class="table-responsive"><table class="table table-sm table-bordered pr-table"><thead class="thead-light"><tr><th rowspan="2">Article budgétaire</th><th rowspan="2">Détail</th><th rowspan="2">Act.</th><th rowspan="2">Unité</th><th rowspan="2" class="num">Quantité</th><th rowspan="2" class="num">Coût unitaire</th><th rowspan="2" class="num">Total</th>'
+            + '<th colspan="3" class="text-center">Nationales</th><th colspan="4" class="text-center">Externes</th><th rowspan="2" class="num">Σ sources</th><th rowspan="2"></th></tr><tr>'
+            + SRC.map(function (x) { return '<th class="num">' + esc(x.libelle) + '</th>'; }).join("") + '</tr></thead><tbody>' + lignes
+            + '<tr class="pr-total"><td colspan="6">Total</td><td class="calc">' + fmt(S.moyens.reduce(function (s, m) { return s + vmTot(m); }, 0)) + '</td>'
+            + SRC.map(function (x) { return '<td class="calc">' + fmt(ps[x.code]) + '</td>'; }).join("") + '<td class="calc">' + fmt(SRC.reduce(function (s, x) { return s + ps[x.code]; }, 0)) + '</td><td></td></tr></tbody></table></div>'
+            + '<button type="button" class="btn btn-sm btn-outline-primary" data-add="moyens"><i class="fas fa-plus mr-1"></i> Ajouter une ligne</button></div>';
+    }
+
+    function vSources() {
+        var ps = parSrc(), t = SRC.reduce(function (s, x) { return s + ps[x.code]; }, 0), vote = P.typeVersion === "AJUSTEMENT" ? P.vote : null;
+        var cal = function (c) {
+            return '<div class="table-responsive"><table class="table table-sm table-bordered pr-table"><thead class="thead-light"><tr><th>Rubrique</th>' + TRIM.map(function (x) { return '<th class="num">' + esc(x) + '</th>'; }).join("") + '<th class="num">Total</th><th class="num">Voies et moyens</th></tr></thead><tbody>'
+                + GROUPES.map(function (g) {
+                    var tt = sum(CAL[c][g.code]), v = vmGrpCat(g.code, c);
+                    return '<tr><td>' + esc(g.code + " - " + g.libelle) + '</td>' + [0, 1, 2, 3].map(function (i) { return '<td>' + nbr("CAL." + c + "." + g.code + "." + i) + '</td>'; }).join("")
+                        + '<td class="calc ' + (eq(tt, v) ? "" : "ecart") + '">' + fmt(tt) + '</td><td class="calc">' + fmt(v) + '</td></tr>';
+                }).join("") + '</tbody></table></div>';
+        };
+        return '<div class="sec"><h6>Dépenses prévisionnelles de l\'exercice par source (FIOP 44) <span class="pr-chip pr-chip-auto">calculé</span></h6>'
+            + '<div class="table-responsive"><table class="table table-sm table-bordered pr-table" style="max-width:44rem"><thead class="thead-light"><tr><th>Ressources</th><th>Source</th><th class="num">Prévision</th><th class="num">Poids</th>' + (vote ? '<th class="num">Voté</th><th class="num">Écart</th>' : '') + '</tr></thead><tbody>'
+            + SRC.map(function (x) {
+                return '<tr><td>' + (x.categorie === "RN" ? "Nationales" : "Externes") + '</td><td>' + esc(x.libelle) + '</td><td class="calc">' + fmt(ps[x.code]) + '</td><td class="calc">' + pct(ps[x.code], t) + '</td>'
+                    + (vote ? '<td class="calc">' + fmt(num(vote[x.code])) + '</td><td class="calc ' + (eq(ps[x.code], num(vote[x.code])) ? "" : "ecart") + '">' + fmt(ps[x.code] - num(vote[x.code])) + '</td>' : '') + '</tr>';
+            }).join("") + '<tr class="pr-total"><td colspan="2">Montant total</td><td class="calc">' + fmt(t) + '</td><td></td>' + (vote ? '<td class="calc">' + fmt(SRC.reduce(function (s, x) { return s + num(vote[x.code]); }, 0)) + '</td><td></td>' : '') + '</tr></tbody></table></div>'
+            + '<p class="aide">Ces montants, source par source, sont comparés aux montants votés.' + (vote ? ' <strong>Ajustement : chaque source doit égaler le montant voté.</strong>' : '') + '</p></div>'
+            + '<div class="sec"><h6>Calendrier prévisionnel d\'utilisation des ressources nationales (FIOP 48)</h6>' + cal("RN") + '</div>'
+            + '<div class="sec"><h6>Calendrier prévisionnel d\'utilisation des ressources externes (FIOP 49)</h6>' + cal("RE")
+            + '<h6 class="mt-3">Ressources nationales et externes (FIOP 50) <span class="pr-chip pr-chip-auto">calculé</span></h6>'
+            + '<div class="table-responsive"><table class="table table-sm table-bordered pr-table"><thead class="thead-light"><tr><th></th>' + TRIM.map(function (x) { return '<th class="num">' + esc(x) + '</th>'; }).join("") + '<th class="num">Total</th></tr></thead><tbody>'
+            + '<tr><td>Calendrier des ressources (RN + RE)</td>' + [0, 1, 2, 3].map(function (i) { return '<td class="calc ' + (eq(calTrim(i), trimAct(i)) ? "" : "ecart") + '">' + fmt(calTrim(i)) + '</td>'; }).join("") + '<td class="calc">' + fmt(calTrim(0) + calTrim(1) + calTrim(2) + calTrim(3)) + '</td></tr>'
+            + '<tr><td>Calendrier financier des activités</td>' + [0, 1, 2, 3].map(function (i) { return '<td class="calc">' + fmt(trimAct(i)) + '</td>'; }).join("") + '<td class="calc">' + fmt(trimAct(0) + trimAct(1) + trimAct(2) + trimAct(3)) + '</td></tr>'
+            + '</tbody></table></div></div>';
+    }
+
+    function vGestion() {
+        var roles = PJ.parties.map(function (pp) {
+            var i = S.roles.indexOf(role(pp.ordre));
+            return '<tr><td>' + esc(pp.role) + '</td><td>' + esc(pp.nom) + '</td><td style="min-width:20rem">' + ta("S.roles." + i + ".responsabilites", 2) + '</td></tr>';
+        }).join("");
+        var agents = S.agents.map(function (x, i) {
+            var b = "S.agents." + i + ".";
+            return '<tr><td>' + inp(b + "nom", 'maxlength="300"') + '</td><td>' + inp(b + "fonction", 'maxlength="500"') + '</td><td>' + sel(b + "type", L.typesAgent) + '</td><td>' + btnSuppr("agents", i) + '</td></tr>';
+        }).join("");
+        var risques = S.risques.map(function (x, i) {
+            var b = "S.risques." + i + ".";
+            return '<tr><td style="min-width:14rem">' + ta(b + "description", 2) + '</td><td>' + sel(b + "nature", L.naturesRisque) + '</td><td style="min-width:14rem">' + ta(b + "strategie", 2) + '</td><td>' + btnSuppr("risques", i) + '</td></tr>';
+        }).join("");
+        return '<div class="sec"><h6>6. Gestion de projet</h6><p class="aide">Parties prenantes du document définitif : décrivez le rôle et les responsabilités de chacune pour l\'exercice.</p>'
+            + '<div class="table-responsive"><table class="table table-sm table-bordered pr-table"><thead class="thead-light"><tr><th>Rôle</th><th>Partie prenante</th><th class="req">Rôles et responsabilités</th></tr></thead><tbody>'
+            + (roles || '<tr><td colspan="3" class="pr-vide">Aucune partie prenante au document définitif.</td></tr>') + '</tbody></table></div>'
+            + '<label class="small font-weight-bold req">Comité de gestion et rapports hiérarchiques</label>' + ta("S.comite", 3)
+            + '<p class="aide mt-1">L\'organigramme des rapports hiérarchiques est joint à l\'onglet 9.</p>'
+            + '<label class="small font-weight-bold mt-2">Cadres de référence des contrats prévus (agence d\'exécution, agent de suivi)</label>' + ta("S.cadresReference", 2) + '</div>'
+            + '<div class="sec"><h6>7. Suivi et contrôle</h6><label class="small font-weight-bold req">Méthodes de suivi et de contrôle du projet</label>' + ta("S.methodesSuivi", 3)
+            + '<div class="table-responsive mt-2"><table class="table table-sm table-bordered pr-table"><thead class="thead-light"><tr><th>Agent / organe</th><th>Fonction</th><th>Type</th><th></th></tr></thead><tbody>' + agents + '</tbody></table></div>'
+            + '<button type="button" class="btn btn-sm btn-outline-primary" data-add="agents"><i class="fas fa-plus mr-1"></i> Ajouter</button></div>'
+            + '<div class="sec"><h6>8. Hypothèses / risques</h6><p class="aide">Conditions hors du contrôle du projet (légales, institutionnelles, politiques, sociales, économiques, technologiques) et stratégie pour en limiter l\'impact.</p>'
+            + '<div class="table-responsive"><table class="table table-sm table-bordered pr-table"><thead class="thead-light"><tr><th>Condition / risque</th><th>Nature</th><th>Stratégie d\'atténuation</th><th></th></tr></thead><tbody>' + risques + '</tbody></table></div>'
+            + '<button type="button" class="btn btn-sm btn-outline-primary" data-add="risques"><i class="fas fa-plus mr-1"></i> Ajouter</button></div>';
+    }
+
+    function vEcarts() {
+        var e = total() - P.prevuAnnee;
+        var lignes = PJ.activites.map(function (pa) {
+            var x = actS(pa.no), v = x ? cout(x) : 0, d = v - pa.prevu;
+            if (!v && !pa.prevu) return "";
+            return '<tr><td>' + pa.no + '. ' + esc(pa.titre) + '</td><td class="calc">' + fmt(pa.prevu) + '</td><td class="calc">' + fmt(v) + '</td><td class="calc ' + (eq(d, 0) ? "" : "ecart") + '">' + (d > 0 ? "+" : "") + fmt(d) + '</td></tr>';
+        }).join("");
+        return '<div class="sec"><h6>Écarts avec le document définitif (année ' + P.annee + ')</h6>'
+            + '<div class="table-responsive"><table class="table table-sm table-bordered pr-table" style="max-width:46rem"><thead class="thead-light"><tr><th>Activité</th><th class="num">Prévu au document définitif</th><th class="num">Programmé</th><th class="num">Écart</th></tr></thead><tbody>'
+            + lignes + '<tr class="pr-total"><td>Total</td><td class="calc">' + fmt(P.prevuAnnee) + '</td><td class="calc">' + fmt(total()) + '</td><td class="calc">' + (e > 0 ? "+" : "") + fmt(e) + '</td></tr></tbody></table></div>'
+            + '<label class="small font-weight-bold ' + (eq(e, 0) ? "" : "req") + '">Justification des écarts</label>' + ta("S.justificationEcart", 3)
+            + '<p class="aide mt-1">Obligatoire s\'il y a un écart. Le coût total du projet ne peut pas être modifié ici : la somme des programmations reste plafonnée à ' + fmt(P.coutProjet) + ' HTG.</p></div>';
+    }
+
+    var VUES = { identification: vIdentification, contexte: vContexte, activites: vActivites, chronogramme: vChronogramme, calendrier: vCalendrier, moyens: vMoyens, sources: vSources, gestion: vGestion };
+
+    function aside() {
+        var c = controles(), li = function (a, cls) { return a.map(function (x) { return '<li class="' + cls + '">' + esc(x[1]) + '</li>'; }).join(""); };
+        document.getElementById("controles").innerHTML =
+            '<div class="font-weight-bold mb-1">Contrôles bloquants</div><ul class="pl-3 mb-2">' + (c.B.length ? li(c.B, "text-danger") : '<li class="text-success">Coût total, durée et exercice respectés</li>') + '</ul>'
+            + '<div class="font-weight-bold mb-1">Éléments manquants (' + c.M.length + ')</div><ul class="pl-3 mb-2">' + (c.M.length ? li(c.M.slice(0, 12), "text-muted") + (c.M.length > 12 ? '<li>… et ' + (c.M.length - 12) + ' autres</li>' : "") : '<li class="text-success">Formulaire complet</li>') + '</ul>'
+            + (c.W.length ? '<div class="font-weight-bold mb-1">Avertissements (non bloquants)</div><ul class="pl-3 mb-2">' + li(c.W, "text-warning") + '</ul>' : "")
+            + '<p class="aide mb-0">Calcul en direct ; les pièces jointes ajoutées sont prises en compte à l\'enregistrement.</p>';
+        var dl = function (k, v) { return '<dt class="col-7">' + k + '</dt><dd class="col-5">' + v + '</dd>'; };
+        document.getElementById("synthese").innerHTML = dl("Coût total du projet", fmt(P.coutProjet)) + dl("Validé (autres exercices)", fmt(P.cumulValide))
+            + dl("Cet exercice", fmt(total())) + dl("Solde", fmt(P.coutProjet - P.cumulValide - total())) + dl("Prévu au doc. définitif", fmt(P.prevuAnnee))
+            + dl("Salaires", pct(salaires(), total()));
+    }
+
+    var rendu = false;
+    function render() {
+        if (rendu) return;   // un « change » déclenché pendant le rendu (perte de focus) est ignoré
+        rendu = true;
+        try { rendre(); } finally { rendu = false; }
+    }
+    function rendre() {
+        Object.keys(VUES).forEach(function (k) { document.getElementById("pane-" + k).innerHTML = VUES[k](); });
+        document.getElementById("ecarts").innerHTML = vEcarts();
+        aside();
+    }
+
+    // ------------------------------------------------------------ Événements
+    form.addEventListener("change", function (ev) {
+        var t = ev.target;
+        if (t.dataset.act) {
+            var no = Number(t.dataset.act);
+            if (t.checked) {
+                var pa = actP(no);
+                S.activites.push({ noActivite: no, unite: pa.unite || "", mois: "000000000000", trimestres: [null, null, null, null] });
+                S.activites.sort(function (a, b) { return a.noActivite - b.noActivite; });
+            } else {
+                S.activites = S.activites.filter(function (a) { return a.noActivite !== no; });
+            }
+        } else if (t.dataset.mois) {
+            var ix = t.dataset.mois.split("."), a = S.activites[Number(ix[0])], k = Number(ix[1]);
+            a.mois = a.mois.substr(0, k) + (t.checked ? "1" : "0") + a.mois.substr(k + 1);
+        } else if (t.dataset.p) {
+            setP(t.dataset.p.replace(/^S\./, "S.").replace(/^CAL\./, "CAL."), t.hasAttribute("data-num") ? (t.value === "" ? null : num(t.value)) : t.value);
+        } else {
+            return;
+        }
+        modifie = true;
+        var y = window.scrollY; render(); window.scrollTo(0, y);
+    });
+    form.addEventListener("click", function (ev) {
+        var b = ev.target.closest("button");
+        if (!b) return;
+        if (b.dataset.del) { var d = b.dataset.del.split("."); S[d[0]].splice(Number(d[1]), 1); }
+        else if (b.dataset.add) { var k = b.dataset.add; S[k].push(k === "moyens" ? { sources: {} } : k === "agents" ? { type: "AGENT_SUIVI" } : {}); }
+        else return;
+        modifie = true; render();
+    });
+    // Liens « Reste à compléter » vers les onglets
+    document.addEventListener("click", function (ev) {
+        var a = ev.target.closest("[data-onglet]");
+        if (!a) return;
+        ev.preventDefault();
+        var lien = document.querySelector('#onglets a[data-cle="' + a.dataset.onglet + '"]');
+        if (lien && window.jQuery) window.jQuery(lien).tab("show");
+    });
+    if (window.jQuery) window.jQuery('#onglets a[data-toggle="tab"]').on("shown.bs.tab", function (e) { document.getElementById("Onglet").value = e.target.dataset.cle; });
+
+    form.addEventListener("submit", function () {
+        var etat = JSON.parse(JSON.stringify(S));
+        etat.calendrier = [];
+        ["RN", "RE"].forEach(function (c) { GROUPES.forEach(function (g) { var m = CAL[c][g.code]; if (m.some(function (v) { return num(v) !== 0; })) etat.calendrier.push({ categorie: c, groupe: g.code, montants: m }); }); });
+        etat.moyens.forEach(function (m) { Object.keys(m.sources).forEach(function (k) { if (m.sources[k] == null || m.sources[k] === "") delete m.sources[k]; }); });
+        document.getElementById("Donnees").value = JSON.stringify(etat);
+        modifie = false;
+    });
+    window.addEventListener("beforeunload", function (e) { if (modifie) { e.preventDefault(); e.returnValue = ""; } });
+
+    render();
+})();
+</script>

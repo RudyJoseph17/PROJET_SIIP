@@ -1,0 +1,29 @@
+@* En-tête et brève description, copiés de la programmation (ou de la demande) à l'arrivée au MPCE *@
+@model GrilleAnalyse
+@{
+    var fr = CultureInfo.GetCultureInfo("fr-FR");
+    string M(decimal? v) => v is null ? "—" : v.Value.ToString("N0", fr) + " HTG";
+    string D(DateTime? d) => d?.ToString("dd/MM/yyyy") ?? "—";
+}
+<h5 class="text-center font-weight-bold text-gray-800 mb-3">GRILLE D'ANALYSE — @(Model.EstDecaissement ? "DEMANDE DE DÉCAISSEMENT" : "PLAN D'OPÉRATION ET FIOP (TRANCHE ANNUELLE)")</h5>
+<table class="table table-bordered table-sm pr-table">
+    <tr><th style="width:30%">MINISTÈRE / INSTITUTION</th><td>@Model.Ministere</td></tr>
+    <tr><th>TITRE DU PROJET</th><td class="font-weight-bold">@Model.TitreProjet</td></tr>
+    <tr><th>CODE DU PROJET</th><td>@Model.CodeProjet</td></tr>
+    <tr><th>EXERCICE FISCAL</th><td>@Model.Exercice · @Model.AnneeProjet</td></tr>
+    <tr><th>SOUMIS PAR L'UEP LE</th><td>@D(Model.DateSoumissionUep)</td></tr>
+    <tr><th>REÇU PAR LA DIP LE</th><td>@D(Model.DateReceptionDip)</td></tr>
+</table>
+<h6 class="font-weight-bold text-gray-800">Brève description du projet</h6>
+<table class="table table-bordered table-sm pr-table">
+    <tr><th style="width:30%">Objectif général</th><td class="pr-texte">@Model.ObjectifGeneral</td></tr>
+    <tr><th>Objectif de l'exercice</th><td class="pr-texte">@Model.ObjectifExercice</td></tr>
+    <tr><th>Principales activités de l'exercice</th><td class="pr-texte">@Model.Activites</td></tr>
+    <tr><th>Durée du projet</th><td>@Model.Duree</td></tr>
+    <tr><th>Coût total du projet</th><td>@M(Model.CoutTotal)</td></tr>
+    <tr><th>Déjà programmé et validé (autres exercices)</th><td>@M(Model.MontantCumule)</td></tr>
+    <tr><th>@(Model.EstDecaissement ? "Montant demandé" : "Montant programmé pour l'exercice")</th><td class="font-weight-bold">@M(Model.MontantExercice)</td></tr>
+    <tr><th>Sources de financement</th><td class="pr-texte">@Model.SourcesFinancement</td></tr>
+    <tr><th>Résultats prévus</th><td class="pr-texte">@Model.ResultatsPrevus</td></tr>
+    <tr><th>Documents annexés</th><td class="pr-texte">@Model.DocumentsAnnexes</td></tr>
+</table>

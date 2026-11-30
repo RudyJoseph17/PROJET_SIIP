@@ -1,0 +1,22 @@
+<style>
+    .pr-texte { white-space: pre-line; }
+    .pr-table { font-size: .82rem; }
+    .pr-table th { white-space: nowrap; }
+    .pr-table td.num, .pr-table th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .pr-table tr.pr-groupe td { background: #f3f5f9; font-weight: 700; }
+    .pr-table tr.pr-total td { background: #e8eef8; font-weight: 800; }
+    .pr-table td.pr-on { background: #1f4e8c; }
+    .pr-table td.pr-ecart { background: #fbe7e4; color: #c0392b; font-weight: 700; }
+    .pr-section-titre { font-weight: 800; color: #3a3b45; margin: 1.25rem 0 .5rem; font-size: 1rem; }
+    .pr-section-titre:first-child { margin-top: 0; }
+    .pr-vide { color: #858796; font-style: italic; }
+    .pr-chip { display: inline-block; font-size: .68rem; font-weight: 700; border-radius: 1rem; padding: .05rem .45rem; vertical-align: middle; }
+    .pr-chip-src { background: #e8eef8; color: #1f4e8c; }
+    .pr-chip-auto { background: #eef2f8; color: #5a5c69; }
+    .pr-compteur { font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: .02em; }
+    .pr-jalons li { padding: .15rem 0; }
+    @@media print {
+        #accordionSidebar, .topbar, .sticky-footer, .scroll-to-top, .d-print-none { display: none !important; }
+        .card { box-shadow: none !important; border: 0 !important; }
+    }
+</style>

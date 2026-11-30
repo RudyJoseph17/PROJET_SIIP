@@ -1,0 +1,21 @@
+@model QuestionEditViewModel
+@{
+    ViewData["Title"] = Model.Numero is null ? "Nouveau critère" : $"Critère {Model.Numero}";
+    ViewData["Subtitle"] = DomaineGrille.Libelle(Model.Domaine);
+}
+<partial name="_NavModule" />
+<div class="card shadow mb-4" style="max-width:48rem">
+    <div class="card-body">
+        <form asp-action="Critere" method="post">
+            <input type="hidden" asp-for="Domaine" />
+            <input type="hidden" asp-for="Numero" />
+            <div asp-validation-summary="All" class="text-danger small"></div>
+            <div class="form-group"><label asp-for="Partie"></label><input asp-for="Partie" class="form-control" /></div>
+            <div class="form-group"><label asp-for="Libelle"></label><textarea asp-for="Libelle" class="form-control" rows="3"></textarea></div>
+            <div class="form-group"><label asp-for="Origine"></label><input asp-for="Origine" class="form-control" /></div>
+            <div class="form-group form-check"><input asp-for="Actif" class="form-check-input" /><label asp-for="Actif" class="form-check-label"></label></div>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+        </form>
+    </div>
+</div>

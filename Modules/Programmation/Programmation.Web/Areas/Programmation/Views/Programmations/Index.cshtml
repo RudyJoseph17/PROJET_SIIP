@@ -1,0 +1,134 @@
+@model ListeProgrammationsViewModel
+@{
+    ViewData["Title"] = "Programmation";
+    ViewData["Subtitle"] = "Plan d'opération et tranche annuelle (FIOP 3e partie) des projets inscrits à la Banque de projets";
+    var u = Model.Utilisateur;
+    string M(decimal v) => v.ToString("N0", CultureInfo.GetCultureInfo("fr-FR"));
+    string D(DateTime? v) => v?.ToString("dd/MM/yyyy") ?? "—";
+
+    async Task Tableau(IEnumerable<ProgrammationAnnuelle> liste, bool promoteur)
+    {
+        <div class="table-responsive">
+            <table class="table table-sm table-hover pr-table mb-0">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Code</th><th>Projet</th><th>Exercice</th><th>Version</th><th>Statut</th>
+                        <th class="num">Montant (HTG)</th><th>Budget voté</th><th>Modifiée le</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in liste)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@p.CodeProgrammation</td>
+                            <td>@p.TitreProjet<div class="text-muted small">@p.CodeDossier @(promoteur ? "" : $"· {p.PromoteurNom}")</div></td>
+                            <td>@p.Exercice <span class="text-muted small">(année @p.AnneeProjet)</span></td>
+                            <td>@p.NumVersion<div class="small text-muted">@TypeVersion.Libelle(p.TypeVersion)</div></td>
+                            <td>
+                                <partial name="_StatutBadge" model="p.Statut" />
+                                @if (p.EstModifiable) { <div class="small text-muted">@p.Progression %</div> }
+                            </td>
+                            <td class="num">@M(p.Total)</td>
+                            <td>
+                                @if (p.Statut == StatutProgrammation.ApprouveeDip && !p.AVoteEnVigueur) { <span class="badge badge-light">En attente du vote</span> }
+                                else if (p.Statut == StatutProgrammation.ApprouveeDip && p.Conforme) { <span class="badge badge-success">Voté = programmé</span> }
+                                else if (p.DoitEtreAjustee) { <span class="badge badge-danger"><i class="fas fa-exclamation-triangle mr-1"></i>À ajuster</span> }
+                            </td>
+                            <td class="text-nowrap">@D(p.DateModification)</td>
+                            <td class="text-nowrap text-right">
+                                @if (ReglesProgrammation.PeutModifier(p, u))
+                                {
+                                    <a asp-action="Edit" asp-route-id="@p.IdProgrammation" class="btn btn-sm btn-primary">Saisir</a>
+                                }
+                                <a asp-action="Details" asp-route-id="@p.IdProgrammation" class="btn btn-sm btn-outline-secondary">Ouvrir</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+@section Styles { <partial name="_Styles" /> }
+
+<partial name="_NavModule" />
+
+@foreach (var c in Model.Campagnes)
+{
+    <partial name="_CompteARebours" model="c" />
+}
+@if (Model.Campagnes.Count == 0)
+{
+    <div class="alert alert-secondary small shadow-sm">
+        <i class="fas fa-info-circle mr-1"></i> Aucune campagne de programmation n'est ouverte : les programmations peuvent être préparées
+        mais pas soumises. La campagne et sa date limite sont fixées par le Directeur de la DIP.
+    </div>
+}
+
+@if (Model.AExaminer.Count > 0)
+{
+    <div class="card shadow mb-4 border-left-warning">
+        <div class="card-header py-3">À examiner (UEP) <span class="badge badge-warning">@Model.AExaminer.Count</span></div>
+        <div class="card-body p-0">@{ await Tableau(Model.AExaminer, false); }</div>
+    </div>
+}
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">Mes projets inscrits à la Banque de projets</div>
+    <div class="card-body">
+        @if (Model.MesProjets.Count == 0)
+        {
+            <p class="pr-vide small mb-0">Aucun projet inscrit dont vous êtes le promoteur. Un projet est programmable une fois son dossier validé dans le module Banque de projets.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm pr-table mb-0">
+                    <thead class="thead-light">
+                        <tr><th>Projet</th><th>Durée</th><th class="num">Coût total</th><th class="num">Déjà programmé (validé)</th><th class="num">Solde</th><th>Programmer l'exercice</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var pj in Model.MesProjets)
+                        {
+                            <tr>
+                                <td>@pj.TitreProjet<div class="text-muted small">@pj.CodeDossier @(pj.CodePip is null ? "" : $"· PIP {pj.CodePip}")</div></td>
+                                <td class="text-nowrap">@pj.DureeMois mois<div class="text-muted small">@pj.NbExercices exercice(s)@(pj.PremierExercice is null ? "" : $" dès {pj.PremierExercice}")</div></td>
+                                <td class="num">@M(pj.CoutTotal)</td>
+                                <td class="num">@M(pj.CumulValide)</td>
+                                <td class="num">@M(pj.Solde)</td>
+                                <td>
+                                    <form asp-action="Ouvrir" method="post" class="form-inline flex-nowrap">
+                                        <input type="hidden" name="idDossier" value="@pj.IdDossier" />
+                                        <label class="sr-only" for="ex-@pj.IdDossier">Exercice</label>
+                                        <select id="ex-@pj.IdDossier" name="exercice" class="custom-select custom-select-sm mr-2">
+                                            @foreach (var e in Model.Exercices) { <option>@e</option> }
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-success text-nowrap"><i class="fas fa-plus mr-1"></i> Programmer</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">Mes programmations</div>
+    <div class="card-body @(Model.MesProgrammations.Count == 0 ? "" : "p-0")">
+        @if (Model.MesProgrammations.Count == 0) { <p class="pr-vide small mb-0">Aucune programmation.</p> }
+        else { await Tableau(Model.MesProgrammations, true); }
+    </div>
+</div>
+
+@if (Model.Autres.Count > 0)
+{
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">@(u.EstMpce ? "Toutes les programmations" : "Programmations de mon ministère")</div>
+        <div class="card-body p-0">@{ await Tableau(Model.Autres, false); }</div>
+    </div>
+}
+
+@section Scripts { <partial name="_CompteurScript" /> }

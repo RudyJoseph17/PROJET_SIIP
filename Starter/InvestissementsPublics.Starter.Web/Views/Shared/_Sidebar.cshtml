@@ -95,6 +95,11 @@
                         <h6 class="collapse-header">Banque de projets</h6>
                         <a class="collapse-item" asp-area="BanqueProjet" asp-controller="Referentiels" asp-action="Index">Référentiels (PSDH, budget)</a>
                     }
+                    @if (registeredAreas.Contains("Programmation"))
+                    {
+                        <h6 class="collapse-header">Programmation</h6>
+                        <a class="collapse-item" asp-area="Programmation" asp-controller="Referentiels" asp-action="Index">Critères des grilles</a>
+                    }
                 </div>
             </div>
         </li>

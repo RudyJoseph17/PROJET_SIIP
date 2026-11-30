@@ -1,0 +1,111 @@
+@model SaisieVoteViewModel
+@{
+    var p = Model.Programmation!;
+    var u = ViewData["Utilisateur"] as ContexteUtilisateur;
+    var fr = CultureInfo.GetCultureInfo("fr-FR");
+    string M(decimal v) => v.ToString("N0", fr);
+    var modifiable = u is not null && ReglesVote.PeutSaisir(u) && Model.EnPreparation?.Statut != StatutVote.AApprouver;
+    ViewData["Title"] = $"Montants votés — {p.TitreProjet}";
+    ViewData["Subtitle"] = $"Exercice {p.Exercice} · programmation {p.CodeProgrammation} (version {p.NumVersion}) · {(Model.EnVigueur is null ? "loi de finances initiale" : "loi de finances rectificative")}";
+}
+@section Styles { <partial name="_Styles" /> }
+@section PageActions {
+    <a asp-controller="Programmations" asp-action="Details" asp-route-id="@p.IdProgrammation" class="btn btn-sm btn-outline-secondary shadow-sm"><i class="fas fa-file-alt fa-sm mr-1"></i> Programmation</a>
+}
+
+<partial name="_NavModule" />
+
+@if (Model.EnPreparation?.Commentaire is { } renvoi)
+{
+    <div class="alert alert-warning small"><strong>Renvoyé par le Directeur :</strong> @renvoi</div>
+}
+@if (Model.EnPreparation?.Statut == StatutVote.AApprouver)
+{
+    <div class="alert alert-info small">Saisie transmise au Directeur de la DIP : en attente d'approbation.</div>
+}
+
+<div class="row">
+    <div class="col-xl-8">
+        <form asp-action="Saisir" method="post">
+            <input type="hidden" asp-for="IdProgrammation" />
+            @if (!ViewData.ModelState.IsValid) { <div asp-validation-summary="All" class="alert alert-danger"></div> }
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">@(Model.EnVigueur is null ? "Vote du budget" : "Vote rectificatif (remplacera le vote en vigueur à l'approbation)")</div>
+                <div class="card-body">
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label asp-for="CodePip" class="small font-weight-bold"></label>
+                            <input asp-for="CodePip" class="form-control form-control-sm" disabled="@(!modifiable)" required />
+                        </div>
+                        <div class="form-group col-md-8">
+                            <label asp-for="ReferenceLoi" class="small font-weight-bold"></label>
+                            <input asp-for="ReferenceLoi" class="form-control form-control-sm" disabled="@(!modifiable)" placeholder="Ex. : Loi de finances @p.Exercice" />
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered pr-table">
+                            <thead class="thead-light"><tr><th>Source</th><th class="num">Programmé (validé)</th>@if (Model.EnVigueur is not null) { <th class="num">Voté en vigueur</th> }<th class="num">Montant voté</th></tr></thead>
+                            <tbody>
+                                @foreach (var s in Listes.Sources)
+                                {
+                                    <tr>
+                                        <td>@s.Libelle <span class="text-muted small">(@s.Categorie)</span></td>
+                                        <td class="num">@M(p.Source(s.Code))</td>
+                                        @if (Model.EnVigueur is not null) { <td class="num">@M(Model.EnVigueur.Source(s.Code))</td> }
+                                        <td><input name="Montants[@s.Code]" type="number" min="0" step="any" class="form-control form-control-sm text-right vote" value="@(Model.Montants.GetValueOrDefault(s.Code)?.ToString(CultureInfo.InvariantCulture))" disabled="@(!modifiable)" aria-label="Montant voté @s.Libelle" /></td>
+                                    </tr>
+                                }
+                                <tr class="pr-total"><td>Total</td><td class="num">@M(p.Total)</td>@if (Model.EnVigueur is not null) { <td class="num">@M(Model.EnVigueur.Total)</td> }<td class="num" id="total-vote"></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small text-muted mb-0">Si les montants votés sont égaux, source par source, aux montants programmés, le promoteur pourra formuler la demande de décaissement ;
+                        sinon il recevra une alerte l'invitant à ajuster sa programmation.</p>
+                </div>
+                @if (modifiable)
+                {
+                    <div class="card-footer d-flex flex-wrap justify-content-between">
+                        <div>
+                            <button type="submit" name="commande" value="enregistrer" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Enregistrer</button>
+                            <button type="submit" name="commande" value="soumettre" class="btn btn-success" onclick="return confirm('Transmettre ces montants au Directeur de la DIP pour approbation ?');"><i class="fas fa-paper-plane mr-1"></i> Transmettre au Directeur</button>
+                        </div>
+                        @if (Model.EnPreparation is not null)
+                        {
+                            <button type="submit" name="commande" value="supprimer" class="btn btn-outline-danger" formnovalidate onclick="return confirm('Supprimer cette saisie ?');">Supprimer la saisie</button>
+                        }
+                    </div>
+                }
+            </div>
+        </form>
+    </div>
+    <div class="col-xl-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Historique des votes</div>
+            <ul class="list-group list-group-flush small">
+                @foreach (var v in Model.Historique)
+                {
+                    <li class="list-group-item">
+                        <strong>Vote n° @v.Numero</strong> — @v.LibelleLoi <span class="badge badge-@StatutVote.Couleur(v.Statut)">@StatutVote.Libelle(v.Statut)</span>
+                        <div>@M(v.Total) HTG · PIP @v.CodePip</div>
+                        <div class="text-muted">Saisi par @v.SaisiPar@(v.ApprouvePar is null ? "" : $" · approuvé par {v.ApprouvePar} le {v.DateApprobation:dd/MM/yyyy}")</div>
+                    </li>
+                }
+                @if (Model.Historique.Count == 0) { <li class="list-group-item pr-vide">Aucun vote.</li> }
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+    (function () {
+        var champs = document.querySelectorAll('input.vote');
+        function maj() {
+            var t = 0; champs.forEach(function (c) { t += parseFloat(c.value) || 0; });
+            document.getElementById('total-vote').textContent = Math.round(t).toLocaleString('fr-FR');
+        }
+        champs.forEach(function (c) { c.addEventListener('input', maj); });
+        maj();
+    })();
+    </script>
+}

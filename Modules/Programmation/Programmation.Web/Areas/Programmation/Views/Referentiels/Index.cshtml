@@ -1,0 +1,35 @@
+@model List<QuestionGrille>
+@{
+    ViewData["Title"] = "Critères des grilles d'analyse";
+    ViewData["Subtitle"] = "Programmation (PO + FIOP 3e partie) et demande de décaissement";
+}
+@section Styles { <partial name="_Styles" /> }
+
+<partial name="_NavModule" />
+
+<p class="small text-muted">Les modifications s'appliquent aux grilles générées à partir de maintenant ; les grilles existantes conservent leurs critères.
+    Un critère désactivé n'est plus proposé.</p>
+@foreach (var domaine in new[] { DomaineGrille.Programmation, DomaineGrille.Decaissement })
+{
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <span>@DomaineGrille.Libelle(domaine)</span>
+            <a asp-action="Critere" asp-route-domaine="@domaine" class="btn btn-sm btn-success"><i class="fas fa-plus mr-1"></i> Ajouter un critère</a>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-sm pr-table mb-0">
+                <thead class="thead-light"><tr><th>#</th><th>Partie</th><th>Critère</th><th>Origine</th><th>Actif</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var q in Model.Where(x => x.Domaine == domaine))
+                    {
+                        <tr class="@(q.Actif ? "" : "text-muted")">
+                            <td>@q.Numero</td><td>@q.Partie</td><td>@q.Libelle</td><td class="text-nowrap">@q.Origine</td>
+                            <td>@(q.Actif ? "Oui" : "Non")</td>
+                            <td><a asp-action="Critere" asp-route-domaine="@domaine" asp-route-numero="@q.Numero" class="btn btn-sm btn-outline-primary">Modifier</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

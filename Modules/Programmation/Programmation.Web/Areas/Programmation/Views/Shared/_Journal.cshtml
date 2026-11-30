@@ -1,0 +1,18 @@
+@model JournalViewModel
+@if (Model.Entrees.Count == 0)
+{
+    <p class="pr-vide small mb-0">Aucune action enregistrée.</p>
+}
+else
+{
+    <ul class="list-unstyled small mb-0">
+        @foreach (var h in Model.Entrees.OrderByDescending(x => x.DateAction).ThenByDescending(x => x.IdHistorique))
+        {
+            <li class="mb-2 border-left pl-2">
+                <div><strong>@ActionCircuit.Libelle(h.Action)</strong></div>
+                <div class="text-muted">@h.DateAction.ToString("dd/MM/yyyy HH:mm") · @(h.ActeurNom ?? "—")</div>
+                @if (!string.IsNullOrWhiteSpace(h.Commentaire)) { <div class="pr-texte">@h.Commentaire</div> }
+            </li>
+        }
+    </ul>
+}

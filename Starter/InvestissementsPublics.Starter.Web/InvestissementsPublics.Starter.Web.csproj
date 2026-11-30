@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Modules\BanqueProjet\BanqueProjet.Web\BanqueProjet.Web.csproj" />
+    <ProjectReference Include="..\..\Modules\Programmation\Programmation.Web\Programmation.Web.csproj" />
     <ProjectReference Include="..\..\Modules\IdentificationProjet\IdentificationProjet.Web\IdentificationProjet.Web.csproj" />
     <ProjectReference Include="..\..\Modules\TableauxDeBord\TableauxDeBord.Web\TableauxDeBord.Web.csproj" />
     <ProjectReference Include="..\..\Shared\Shared.Domain\Shared.Domain.csproj" />
