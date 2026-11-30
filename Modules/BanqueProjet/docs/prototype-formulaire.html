@@ -1,0 +1,726 @@
+<title>Dossier de projet SIIP</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Mise en page : bandeau institutionnel, puis 3 colonnes — sommaire des parties | formulaire | circuit et contrôles.
+   Palette reprise de site.css (SB Admin 2 du SIIP) : bleu institutionnel + or. */
+:root {
+  --primary: #1f4e8c; --primary-dark: #163a69; --primary-soft: #e8eef8; --link: #2c5fa8;
+  --accent: #d4a017;
+  --bg: #f3f5f9; --surface: #ffffff; --surface-2: #f7f9fc; --fg: #333a46; --muted: #6b7686; --border: #dde3ec;
+  --success: #1a8754; --success-soft: #e3f4ea; --warning: #a86b00; --warning-soft: #fdf3dc; --danger: #c0392b; --danger-soft: #fbe7e4;
+  --input: #ffffff; --calc: #eef2f8;
+  --font: "Nunito", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --shadow: 0 .15rem 1.2rem rgba(31,45,61,.10);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --primary: #3d72c4; --primary-dark: #20406f; --primary-soft: #1c2a40; --link: #8db4ee;
+  --accent: #e0b23a;
+  --bg: #0f141b; --surface: #171e28; --surface-2: #1c2430; --fg: #dbe2ec; --muted: #9aa6b6; --border: #2a3545;
+  --success: #4cc38a; --success-soft: #15301f; --warning: #e7b14a; --warning-soft: #33280f; --danger: #f07b6e; --danger-soft: #3a1b18;
+  --input: #121821; --calc: #1f2a38; --shadow: 0 .15rem 1.2rem rgba(0,0,0,.35); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --primary: #3d72c4; --primary-dark: #20406f; --primary-soft: #1c2a40; --link: #8db4ee;
+  --accent: #e0b23a;
+  --bg: #0f141b; --surface: #171e28; --surface-2: #1c2430; --fg: #dbe2ec; --muted: #9aa6b6; --border: #2a3545;
+  --success: #4cc38a; --success-soft: #15301f; --warning: #e7b14a; --warning-soft: #33280f; --danger: #f07b6e; --danger-soft: #3a1b18;
+  --input: #121821; --calc: #1f2a38; --shadow: 0 .15rem 1.2rem rgba(0,0,0,.35); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 14.5px; line-height: 1.5; }
+a { color: var(--link); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.bandeau { background: linear-gradient(180deg, var(--primary) 10%, var(--primary-dark) 100%); color: #fff;
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 1.1rem); padding-bottom: 1.1rem; }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1680px; margin: 0 auto; }
+.bandeau .wrap { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; justify-content: space-between; }
+.bandeau .eyebrow { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; opacity: .8; font-weight: 700; }
+.bandeau h1 { margin: .1rem 0 0; font-size: 1.35rem; font-weight: 800; text-wrap: balance; }
+.bandeau .meta { font-size: .85rem; opacity: .9; }
+.bandeau .actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.proto { background: var(--warning-soft); color: var(--warning); border-bottom: 1px solid var(--border); font-size: .85rem; padding-block: .5rem; }
+
+.btn { border: 1px solid transparent; border-radius: .35rem; padding: .4rem .8rem; font-weight: 700; font-size: .85rem; cursor: pointer; background: var(--surface); color: var(--fg); border-color: var(--border); }
+.btn:hover { filter: brightness(.97); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn-accent { background: var(--accent); border-color: var(--accent); color: #1d1600; }
+.btn-light { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.35); color: #fff; }
+.btn-sm { padding: .2rem .55rem; font-size: .78rem; }
+.btn-del { background: transparent; border-color: var(--border); color: var(--danger); padding: .15rem .45rem; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; gap: 1.25rem; padding-block: 1.25rem 3rem; align-items: start; }
+@media (max-width: 1200px) { .layout { grid-template-columns: 220px minmax(0, 1fr); } .aside { grid-column: 1 / -1; } }
+@media (max-width: 820px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.nav { position: sticky; top: calc(env(safe-area-inset-top, 0px) + .75rem); background: var(--surface); border-radius: .5rem; box-shadow: var(--shadow); padding: .5rem; display: flex; flex-direction: column; gap: 2px; }
+.nav button { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .5rem; text-align: left; background: transparent; border: 0; border-radius: .35rem; padding: .55rem .65rem; cursor: pointer; font-weight: 600; color: var(--fg); }
+.nav button small { display: block; color: var(--muted); font-weight: 600; font-size: .72rem; }
+.nav button:hover { background: var(--surface-2); }
+.nav button.active { background: var(--primary-soft); color: var(--link); }
+.nav .ref { margin-top: .4rem; border-top: 1px solid var(--border); padding-top: .5rem; }
+@media (max-width: 820px) { .nav { position: static; flex-direction: row; overflow-x: auto; } .nav button { min-width: 170px; } .nav .ref { margin: 0; border: 0; padding: 0; } }
+
+.pct { font-size: .7rem; font-weight: 800; border-radius: 1rem; padding: .1rem .45rem; background: var(--surface-2); color: var(--muted); font-variant-numeric: tabular-nums; border: 1px solid var(--border); }
+.pct.ok { background: var(--success-soft); color: var(--success); border-color: transparent; }
+
+.card { background: var(--surface); border-radius: .5rem; box-shadow: var(--shadow); margin-bottom: 1.25rem; min-width: 0; }
+.card-h { padding: .8rem 1.1rem; border-bottom: 1px solid var(--border); font-weight: 800; color: var(--link); display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.card-b { padding: 1.1rem; }
+.sec { padding-block: .9rem; border-top: 1px dashed var(--border); }
+.sec:first-child { border-top: 0; padding-top: 0; }
+.sec h3 { margin: 0 0 .35rem; font-size: .98rem; font-weight: 800; color: var(--fg); }
+.help { color: var(--muted); font-size: .82rem; margin: 0 0 .6rem; max-width: 80ch; }
+.req::after { content: " *"; color: var(--danger); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem 1rem; }
+.grid .wide { grid-column: 1 / -1; }
+label.f { display: flex; flex-direction: column; gap: .25rem; font-size: .82rem; font-weight: 700; color: var(--muted); min-width: 0; }
+input[type=text], input[type=number], input[type=date], input[type=email], input[type=tel], select, textarea {
+  width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: .35rem; padding: .42rem .6rem; font-size: .88rem; font-weight: 400; color: var(--fg); }
+textarea { resize: vertical; min-height: 4.5rem; }
+input[readonly] { background: var(--calc); color: var(--muted); }
+.radios { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .88rem; }
+.radios label { display: inline-flex; gap: .35rem; align-items: center; cursor: pointer; }
+
+.chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .7rem; font-weight: 700; border-radius: 1rem; padding: .08rem .5rem; vertical-align: middle; }
+.chip.src { background: var(--primary-soft); color: var(--link); }
+.chip.fiop { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+.chip.dip { background: var(--warning-soft); color: var(--warning); }
+.chip.auto { background: var(--calc); color: var(--muted); }
+
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: .4rem; margin-block: .4rem .6rem; }
+table { border-collapse: collapse; width: 100%; font-size: .82rem; font-variant-numeric: tabular-nums; }
+th, td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: .3rem .4rem; vertical-align: middle; }
+th:last-child, td:last-child { border-right: 0; }
+thead th { background: var(--surface-2); color: var(--muted); font-weight: 800; text-align: left; white-space: nowrap; font-size: .74rem; text-transform: uppercase; letter-spacing: .03em; }
+td input, td select, td textarea { padding: .25rem .35rem; font-size: .8rem; }
+td input[type=number] { min-width: 124px; text-align: right; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td.calc { background: var(--calc); font-weight: 700; text-align: right; white-space: nowrap; }
+tr.grp td { background: var(--surface-2); font-weight: 800; }
+tr.tot td { background: var(--primary-soft); font-weight: 800; }
+td.lib { min-width: 220px; }
+.sticky-col { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+tr.grp .sticky-col { background: var(--surface-2); } tr.tot .sticky-col { background: var(--primary-soft); }
+.gantt input { width: 1.05rem; height: 1.05rem; }
+.gantt td.on { background: var(--primary-soft); }
+
+.alert { border-radius: .4rem; padding: .6rem .8rem; font-size: .84rem; margin-block: .5rem; }
+.alert.ok { background: var(--success-soft); color: var(--success); }
+.alert.warn { background: var(--warning-soft); color: var(--warning); }
+.alert.err { background: var(--danger-soft); color: var(--danger); }
+.checks { display: grid; gap: .35rem; }
+
+.aside .card-b { font-size: .86rem; }
+.statut { display: inline-block; font-weight: 800; font-size: .75rem; border-radius: 1rem; padding: .15rem .6rem; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.4); }
+.frise { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.frise li { display: grid; grid-template-columns: 1.6rem 1fr; gap: .6rem; position: relative; padding-bottom: .85rem; }
+.frise li::before { content: ""; position: absolute; left: .78rem; top: 1.6rem; bottom: 0; width: 2px; background: var(--border); }
+.frise li:last-child::before { display: none; }
+.frise .dot { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 800; background: var(--surface-2); border: 2px solid var(--border); color: var(--muted); }
+.frise li.cur .dot { background: var(--primary); border-color: var(--primary); color: #fff; }
+.frise b { display: block; font-size: .86rem; }
+.frise span { color: var(--muted); font-size: .78rem; }
+.manque { margin: .3rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: .8rem; }
+.manque li { margin-bottom: .15rem; }
+.progress { height: .5rem; background: var(--surface-2); border-radius: 1rem; overflow: hidden; border: 1px solid var(--border); }
+.progress > div { height: 100%; background: var(--success); width: 0; transition: width .3s; }
+@media (prefers-reduced-motion: reduce) { .progress > div { transition: none; } }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: .2rem .75rem; font-size: .82rem; }
+.kv dt { color: var(--muted); font-weight: 700; } .kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.toast { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--surface); padding: .6rem .9rem; border-radius: .4rem; font-size: .85rem; box-shadow: var(--shadow); max-width: 360px; z-index: 20; }
+.map td { vertical-align: top; } .map td:first-child { font-weight: 700; white-space: nowrap; }
+.row-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .3rem; }
+.cl th:first-child { width: 150px; }
+.ro-box { background: var(--calc); border-radius: .35rem; padding: .6rem .75rem; font-size: .86rem; white-space: pre-line; }
+.rubsel { min-width: 280px; }
+.ro-box + .ro-box { margin-top: .5rem; }
+.cl td.ro { background: var(--calc); color: var(--muted); font-size: .8rem; min-width: 200px; white-space: pre-line; }
+</style>
+
+<div class="proto"><div class="wrap">Prototype de formulaire à valider (étape 2) — les valeurs affichées sont un <strong>exemple</strong> tiré du Guide DIP (centre de formation à Fort-Liberté). Les modifications restent dans votre navigateur.</div></div>
+
+<header class="bandeau">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Banque de projets · Dossier de projet (FIOP + Document définitif)</div>
+      <h1 id="h-titre">Dossier de projet</h1>
+      <div class="meta">Dossier <strong>DP-2026-0007</strong> · <span id="h-source"></span> · <span class="statut">Brouillon</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" id="b-reset" type="button">Recharger l'exemple</button>
+      <button class="btn btn-light" id="b-save" type="button">Enregistrer</button>
+      <button class="btn btn-accent" id="b-submit" type="button">Soumettre à l'UEP</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap layout">
+  <nav class="nav" id="nav" aria-label="Parties du dossier"></nav>
+  <main id="main"></main>
+  <aside class="aside" id="aside"></aside>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+"use strict";
+const NY = 10, YRS = Array.from({ length: NY }, (_, i) => i);
+const zeros = () => Array(NY).fill(0);
+const yrs = (o) => { const a = zeros(); Object.entries(o).forEach(([k, v]) => a[+k - 1] = v); return a; };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const num = (v) => { const n = parseFloat(String(v).replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? n : 0; };
+const fmt = (n) => Math.round(n).toLocaleString("fr-FR");
+const pct = (a, b) => b ? (100 * a / b).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %" : "—";
+const sum = (a) => (a || []).reduce((s, x) => s + num(x), 0);
+
+/* ---------- Référentiels ---------- */
+const RUB = [
+  { g: "1", lib: "Dépenses de personnel", items: [["11", "Rémunérations principales"], ["13", "Rémunérations pour heures supplémentaires"], ["1-IP", "Indemnités et primes diverses", true]] },
+  { g: "2", lib: "Services et charges diverses", items: [["20", "Services de base"], ["21", "Publicité, impression, reproduction, reliure"], ["22", "Transport et déplacements"], ["23", "Formation"], ["24", "Locations immobilières et mobilières"], ["25", "Entretien des biens mobiliers et immobiliers"], ["26", "Charges financières"], ["27", "Fêtes et cérémonies"], ["29", "Services et charges divers"]] },
+  { g: "3", lib: "Achats de biens de consommation et petit matériel", items: [["30", "Fournitures et petit matériel"], ["31", "Produits chimiques et fournitures énergétiques"], ["32", "Produits de subsistance"], ["33", "Textiles et habillement"], ["39", "Autres biens de consommation et petit matériel"]] },
+  { g: "4", lib: "Immobilisations corporelles", items: [["40", "Mobilier, matériel et outillage"], ["41", "Matériel de transport"], ["43", "Terrains"], ["44", "Bois, forêts, plantations"], ["45", "Littoral, étangs et lacs"], ["46", "Bâtiments"], ["47", "Voies, réseaux et ouvrages"]] },
+  { g: "5", lib: "Immobilisations incorporelles", items: [["50", "Immobilisations incorporelles"]] },
+  { g: "7", lib: "Subventions, quotes-parts, contributions, allocations et indemnités", items: [["70", "Subventions d'exploitation"], ["71", "Subventions en capital"], ["7-ID", "Indemnisation pour dommages et préjudices", true]] },
+];
+const RUB_LIB = Object.fromEntries(RUB.flatMap(g => g.items.map(([c, l]) => [c, l])));
+const RUB_GRP = Object.fromEntries(RUB.flatMap(g => g.items.map(([c]) => [c, g.g])));
+const PHASES = [["elab", "Élaboration (étude)"], ["plan", "Planification de l'exécution"], ["exec", "Exécution"], ["eval", "Évaluation d'impact"]];
+const SOURCES = { RN: ["Trésor public", "AFC", "Fonds propres"], RE: ["PetroCaribe", "Bilatéral", "Multilatéral", "Privé / ONG"] };
+const TYPES_FIN = ["Public", "Don", "Prêt", "ONG / Privé"];
+const CHANTIERS = ["Refondation territoriale", "Refondation économique", "Refondation sociale", "Refondation institutionnelle"];
+const DEPTS = ["Artibonite", "Centre", "Grand'Anse", "Nippes", "Nord", "Nord-Est", "Nord-Ouest", "Ouest", "Sud", "Sud-Est"];
+const ECHELONS = ["National", "Inter-départemental (régional)", "Départemental", "Arrondissement", "Inter-communal", "Communal", "Section communale"];
+const ROLES_PP = ["Ministère de tutelle", "Supervision", "Exécution", "Bailleur de fonds", "Agence", "Partenaire / autre"];
+const TYPES_ORG = ["Entité publique", "ONG", "Firme", "Autres"];
+const NATURES_AO = ["Travaux", "Biens", "Services", "Consultants"];
+const MODES_AO = ["Appel d'offres ouvert national", "Appel d'offres ouvert international", "Appel d'offres restreint", "Consultation de fournisseurs", "Gré à gré"];
+const CAT_ANNEXES = ["Carte", "Graphique", "Organigramme", "Calendrier de remboursement (prêt)", "Bibliographie", "Document de base", "Autre"];
+// Budgétisation programmatique : référentiel d'exemple, à remplacer par la nomenclature officielle
+const PROG_BUDG = {
+  "P1 — Administration et pilotage du secteur": ["SP 1.1 — Pilotage et coordination", "SP 1.2 — Gestion des ressources"],
+  "P2 — Formation professionnelle et technique": ["SP 2.1 — Infrastructures de formation", "SP 2.2 — Qualité et certification de la formation"],
+  "P3 — Enseignement fondamental": ["SP 3.1 — Accès à l'école fondamentale", "SP 3.2 — Qualité des apprentissages"],
+};
+// Utilisateur connecté (AspNetUsers : Nom, Prenom, Ministere, Email, PhoneNumber)
+const USER = { nom: "Exemple", prenom: "Utilisateur", ministere: "MENFP", courriel: "utilisateur.exemple@menfp.gouv.ht", tel: "+509 0000-0000" };
+// Projets dont les études de projet ont été validées par le MPCE (module Identification projet, vue V_BP_PROJET_VALIDE)
+const FICHES = [
+  { id: 14, code: "FI-2026-0014", titre: "Mise en place d'un centre de formation pour le Travail et l'Emploi à Fort-Liberté",
+    ministere: "Ministère de l'Éducation nationale et de la Formation professionnelle (MENFP)", uep: "UEP du MENFP", valide: "12/11/2026",
+    objectif: "Contribuer à l'insertion professionnelle des jeunes du Nord-Est.", site: { dep: "Nord-Est", arr: "Fort-Liberté", com: "Fort-Liberté", sec: "Dumas", loc: "Chevry" },
+    etudes: {
+      pref: { date: "03/06/2026", conclusions: "Trois options comparées (réhabilitation d'un bâtiment scolaire, construction neuve, centre mobile). La construction neuve à Fort-Liberté est retenue : coût par apprenant le plus faible sur 10 ans et accès routier existant.", decision: "Accepté", reco: "Approfondir l'étude de la demande de main-d'œuvre du parc industriel de Caracol.", docs: ["etude_prefaisabilite_centre_FL.pdf"] },
+      fais: { date: "21/09/2026", conclusions: "Faisabilité technique confirmée (étude géotechnique favorable, terrain de l'État de 5 000 m²). VAN économique positive, TRI de 14 %. Impact environnemental faible, plan de gestion prévu.", decision: "Accepté", reco: "Prévoir les coûts récurrents dans le budget du MENFP à partir de l'année 3.", docs: ["etude_faisabilite_centre_FL.pdf", "annexe_geotechnique.pdf"] },
+    } },
+  { id: 9, code: "FI-2026-0009", titre: "Réhabilitation du marché public de Jacmel",
+    ministere: "Ministère du Commerce et de l'Industrie (MCI)", uep: "UEP du MCI", valide: "30/10/2026",
+    objectif: "Améliorer les conditions de commerce des marchands de Jacmel.", site: { dep: "Sud-Est", arr: "Jacmel", com: "Jacmel", sec: "", loc: "Centre-ville" },
+    etudes: {
+      pref: { date: "15/03/2026", conclusions: "Réhabilitation sur site préférée à la relocalisation.", decision: "Accepté", reco: "", docs: ["prefaisabilite_marche_jacmel.pdf"] },
+      fais: { date: "02/08/2026", conclusions: "Structure récupérable à 70 % ; coût maîtrisé.", decision: "Accepté", reco: "Associer l'association des marchands.", docs: ["faisabilite_marche_jacmel.pdf"] },
+    } },
+];
+const ficheSel = () => FICHES.find(x => String(x.id) === String(S.f.idFiche));
+
+/* ---------- Exemple ---------- */
+function exemple() {
+  return {
+    f: {
+      idFiche: "14",
+      grandChantier: "Refondation sociale", programme: "Renforcer l'Enseignement supérieur et la Formation professionnelle et technique",
+      sousProgramme: "Mettre en place des réseaux régionaux de centres de formation professionnelle et technique", ciblePrioritaire: "oui",
+      progBudg: "P2 — Formation professionnelle et technique", sousProgBudg: "SP 2.1 — Infrastructures de formation",
+      historique: "Le département du Nord-Est ne dispose d'aucun centre public de formation professionnelle. Une étude de besoins a été menée en 2025 avec les mairies et les associations de jeunes.",
+      justification: "Taux de chômage des 16-25 ans élevé dans l'arrondissement ; demande de main-d'œuvre qualifiée liée au parc industriel de Caracol. Le projet s'inscrit dans le plan sectoriel de la formation professionnelle.",
+      objectifGeneral: "Contribuer à l'insertion professionnelle des jeunes du Nord-Est.",
+      populationDescription: "Jeunes de 16 à 25 ans de l'arrondissement de Fort-Liberté.", groupesVulnerables: "Jeunes femmes chefs de ménage, jeunes en situation de handicap.",
+      echelon: "Arrondissement", typeLocalisation: "geo", gps: "19.6656, -71.8394", dureeMois: 24,
+      biensServicesLocaux: "Matériaux de construction et mobilier achetés auprès de fournisseurs haïtiens ; main-d'œuvre locale.",
+      beneficesIndirects: "Dynamisation de l'économie locale, réduction de l'exode des jeunes vers Port-au-Prince.",
+      genre: "Quota de 50 % de places réservées aux femmes ; filières non traditionnelles ouvertes aux femmes ; installations sanitaires séparées.",
+      structExec: "Unité de gestion du projet au sein du MENFP, appuyée par une firme de supervision.",
+      structPost: "", accordsPrealables: "non", lois: "", juridique: "", aucunMarche: false, aucunRecurrent: false,
+      conclusionRappel: "", conclusionMotifs: "",
+    },
+    objectifsSpec: [{ t: "Mettre en fonctionnement un centre de formation de 300 places à Fort-Liberté." }],
+    effets: [
+      { e: "Hausse du taux d'insertion des jeunes formés dans l'arrondissement de Fort-Liberté.", i: "60 % des diplômés en emploi 12 mois après la formation." },
+      { e: "Meilleure adéquation entre l'offre de formation et les besoins des entreprises locales.", i: "" },
+    ],
+    extrants: [
+      { e: "Centre de formation construit et équipé", i: "Bâtiment réceptionné", u: "centre", c: "1" },
+      { e: "Formateurs formés", i: "Nombre de formateurs certifiés", u: "personne", c: "15" },
+    ],
+    population: { gD: 0, gI: 0, fD: 0, fI: 0, hD: 600, hI: 2400, femD: 600, femI: 2600 },
+    sites: [{ dep: "Nord-Est", arr: "Fort-Liberté", com: "Fort-Liberté", sec: "Dumas", loc: "Chevry" }],
+    emplois: [
+      { t: "Maçon", d: "Travaux de fondation du centre (1 mois).", p: "Exécution", h: 3, fe: 2, l: "Fort-Liberté" },
+      { t: "Ouvrier non qualifié", d: "Préparation du site et gros œuvre.", p: "Exécution", h: 25, fe: 10, l: "Fort-Liberté" },
+      { t: "Formateur", d: "Encadrement des filières techniques.", p: "Post-projet", h: 8, fe: 7, l: "Fort-Liberté" },
+    ],
+    activites: [
+      { t: "Mobilisation et implantation de l'équipe", d: "Lancement, recrutement de l'unité de gestion.", r: "Équipe en place", u: "forfait", q: 1, cu: 1500000, g: [1], rub: [{ c: "11", a: yrs({ 1: 1000000 }) }, { c: "22", a: yrs({ 1: 500000 }) }] },
+      { t: "Études techniques", d: "Études géotechniques, plans et devis.", r: "Plans et devis approuvés", u: "forfait", q: 1, cu: 4000000, g: [1], rub: [{ c: "29", a: yrs({ 1: 4000000 }) }] },
+      { t: "Préparation du site", d: "Aménagement d'accès, terrassement.", r: "Site prêt", u: "m²", q: 5000, cu: 500, g: [1], rub: [{ c: "47", a: yrs({ 1: 2500000 }) }] },
+      { t: "Construction du bâtiment", d: "Gros œuvre, installations, finitions.", r: "Bâtiment réceptionné", u: "m²", q: 1500, cu: 20000, g: [1, 2], rub: [{ c: "46", a: yrs({ 1: 18000000, 2: 12000000 }) }] },
+      { t: "Dotation en équipements", d: "Ateliers, mobilier, informatique.", r: "Ateliers équipés", u: "lot", q: 6, cu: 1000000, g: [2], rub: [{ c: "40", a: yrs({ 2: 6000000 }) }] },
+      { t: "Formation des formateurs", d: "Certification de 15 formateurs.", r: "15 formateurs certifiés", u: "personne", q: 15, cu: 133333, g: [2], rub: [{ c: "23", a: yrs({ 2: 2000000 }) }] },
+      { t: "Supervision des travaux", d: "Contrat de suivi et gestion interne.", r: "Rapports de supervision", u: "mois", q: 24, cu: 125000, g: [1, 2], rub: [{ c: "29", a: yrs({ 1: 1500000, 2: 1500000 }) }] },
+    ],
+    rec: { "1": yrs({ 3: 3600000, 4: 3600000, 5: 3600000 }), "2": yrs({ 3: 1200000, 4: 1200000, 5: 1200000 }), "3": yrs({ 3: 600000, 4: 600000, 5: 600000 }) },
+    phasesBudget: { "2": { elab: 2000000, plan: 500000, eval: 0 } },
+    sources: [
+      { cat: "RN", s: "Trésor public", b: "État haïtien", ty: "Public", a: yrs({ 1: 17500000, 2: 11500000 }) },
+      { cat: "RE", s: "Multilatéral", b: "Banque interaméricaine de développement", ty: "Don", a: yrs({ 1: 10000000, 2: 10000000 }) },
+    ],
+    parties: [
+      { r: "Ministère de tutelle", n: "MENFP", d: "Maître d'ouvrage", ty: "Entité publique", po: "Locale", cn: "", ct: "Chargé de projet", ad: "Port-au-Prince", te: "", si: "", co: "" },
+      { r: "Exécution", n: "Firme de construction (à recruter par appel d'offres)", d: "Exécution des travaux", ty: "Firme", po: "Locale", cn: "", ct: "", ad: "", te: "", si: "", co: "" },
+      { r: "Bailleur de fonds", n: "Banque interaméricaine de développement", d: "Cofinancement (don)", ty: "Autres", po: "Internationale", cn: "", ct: "", ad: "", te: "", si: "", co: "" },
+    ],
+    cadre: { og: { iov: "Taux d'insertion des jeunes du Nord-Est", mv: "Enquête emploi IHSI", h: "Stabilité économique régionale" }, os: { iov: "300 apprenants inscrits par an", mv: "Registres du centre", h: "" }, ex: { iov: "", mv: "", h: "" }, in: { iov: "", mv: "", h: "" } },
+    marches: [{ o: "Construction du centre de formation", n: "Travaux", m: "Appel d'offres ouvert national", mt: 30000000, a: "4", dl: "2026-12-01", da: "2027-02-15" }],
+    annexes: [{ cat: "Carte", nom: "carte_localisation_fort-liberte.pdf" }],
+  };
+}
+
+let S;
+const CLE = "siip-dossier-projet-proto-v2";
+try { const raw = localStorage.getItem(CLE); S = raw ? JSON.parse(raw) : exemple(); } catch (e) { S = exemple(); }
+const save = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- Champs génériques ---------- */
+const getP = (p) => p.split(".").reduce((o, k) => o == null ? undefined : o[k], S);
+const setP = (p, v) => { const ks = p.split("."); let o = S; ks.slice(0, -1).forEach((k, i) => { if (o[k] == null) o[k] = /^\d+$/.test(ks[i + 1]) ? [] : {}; o = o[k]; }); o[ks.at(-1)] = v; };
+const id = (p) => "f-" + p.replace(/\./g, "-");
+function inp(p, type = "text", attrs = "") { return `<input id="${id(p)}" type="${type}" data-p="${p}" value="${esc(getP(p))}" ${attrs}>`; }
+function ta(p, rows = 3) { return `<textarea id="${id(p)}" data-p="${p}" rows="${rows}">${esc(getP(p))}</textarea>`; }
+function opts(list, v) { return list.map(o => { const [val, lib] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}" ${String(val) === String(v) ? "selected" : ""}>${esc(lib)}</option>`; }).join(""); }
+function sel(p, list, vide = true) { return `<select id="${id(p)}" data-p="${p}">${vide ? '<option value="">— choisir —</option>' : ""}${opts(list, getP(p))}</select>`; }
+function selRub(p) { const v = getP(p); return `<select class="rubsel" id="${id(p)}" data-p="${p}"><option value="">— rubrique —</option>${RUB.map(g => `<optgroup label="${g.g} - ${esc(g.lib)}">${g.items.map(([c, l, d]) => `<option value="${c}" ${c === v ? "selected" : ""}>${d ? "" : c + " - "}${esc(l)}${d ? " (DIP)" : ""}</option>`).join("")}</optgroup>`).join("")}</select>`; }
+function radios(p, list) { const v = getP(p); return `<div class="radios">${list.map(([val, lib]) => `<label><input type="radio" name="${id(p)}" data-p="${p}" value="${val}" ${val === v ? "checked" : ""}> ${lib}</label>`).join("")}</div>`; }
+function chk(p, lib) { return `<label class="radios"><input type="checkbox" id="${id(p)}" data-p="${p}" data-bool ${getP(p) ? "checked" : ""}> ${lib}</label>`; }
+function fld(lib, html, o = {}) { return `<label class="f ${o.wide ? "wide" : ""}"><span class="${o.req ? "req" : ""}">${lib} ${o.chip || ""}</span>${html}</label>`; }
+const ro = (v) => `<input type="text" readonly value="${esc(v)}">`;
+const SRC = `<span class="chip src" title="Repris du module Identification projet">Identification projet</span>`;
+const USR = `<span class="chip src" title="Repris du profil de l'utilisateur connecté">Utilisateur connecté</span>`;
+const fiop = (n) => `<span class="chip fiop">FIOP ${n}</span>`;
+const AUTO = `<span class="chip auto">Calculé</span>`;
+const yearHead = (extra = "") => YRS.map(i => `<th class="num">Année ${i + 1}</th>`).join("") + extra;
+const addBtn = (list, lib, attrs = "") => `<div class="row-actions"><button type="button" class="btn btn-sm" data-add="${list}" ${attrs}>+ ${lib}</button></div>`;
+const delBtn = (list, i) => `<button type="button" class="btn btn-del" data-del="${list}" data-i="${i}" aria-label="Retirer la ligne">✕</button>`;
+const cnum = (p) => `<input type="number" min="0" step="any" id="${id(p)}" data-p="${p}" data-num value="${num(getP(p)) || ""}">`;
+const n2 = (i) => String(i + 1).padStart(2, "0");
+function dureeTexte(m) { m = num(m); if (!m) return "—"; const a = Math.floor(m / 12), r = m % 12; const t = [a ? `${a} an${a > 1 ? "s" : ""}` : "", r ? `${r} mois` : ""].filter(Boolean).join(" et "); return `${(m / 12).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} année(s) — ${t}`; }
+
+/* ---------- Calculs ---------- */
+function calc() {
+  const C = {};
+  C.actLigne = S.activites.map(a => YRS.map(i => (a.rub || []).reduce((s, l) => s + num(l.a[i]), 0)));
+  C.actY = YRS.map(i => C.actLigne.reduce((s, l) => s + l[i], 0)); C.actT = sum(C.actY);
+  C.rub = {}; S.activites.forEach(a => (a.rub || []).forEach(l => { if (!l.c) return; C.rub[l.c] = C.rub[l.c] || zeros(); YRS.forEach(i => C.rub[l.c][i] += num(l.a[i])); }));
+  C.rubG = Object.fromEntries(RUB.map(g => [g.g, YRS.map(i => g.items.reduce((s, [c]) => s + ((C.rub[c] || [])[i] || 0), 0))]));
+  C.rubY = YRS.map(i => RUB.reduce((s, g) => s + C.rubG[g.g][i], 0)); C.rubT = sum(C.rubY);
+  C.recY = YRS.map(i => RUB.reduce((s, g) => s + num((S.rec[g.g] || [])[i]), 0)); C.recT = sum(C.recY);
+  C.srcY = YRS.map(i => S.sources.reduce((s, x) => s + num(x.a[i]), 0)); C.srcT = sum(C.srcY);
+  C.srcCat = { RN: S.sources.filter(x => x.cat === "RN").reduce((s, x) => s + sum(x.a), 0), RE: S.sources.filter(x => x.cat === "RE").reduce((s, x) => s + sum(x.a), 0) };
+  C.phase = PHASES.map(([k]) => RUB.reduce((s, g) => s + (k === "exec" ? sum(C.rubG[g.g]) : num((S.phasesBudget[g.g] || {})[k])), 0)); C.phaseT = sum(C.phase);
+  const p = S.population; C.popD = num(p.gD) + num(p.fD) + num(p.hD) + num(p.femD); C.popI = num(p.gI) + num(p.fI) + num(p.hI) + num(p.femI);
+  C.emp = { eh: 0, ef: 0, ph: 0, pf: 0 }; S.emplois.forEach(e => { if (e.p === "Exécution") { C.emp.eh += num(e.h); C.emp.ef += num(e.fe); } else { C.emp.ph += num(e.h); C.emp.pf += num(e.fe); } });
+  C.duree = num(S.f.dureeMois); C.nbAnnees = C.duree ? Math.ceil(C.duree / 12) : 0;
+  C.pret = S.sources.some(x => x.ty === "Prêt");
+  return C;
+}
+
+/* ---------- Contrôles par partie (progression) ---------- */
+const filled = (v) => v != null && String(v).trim() !== "";
+function controles(C) {
+  const f = S.f, R = {};
+  R.porteur = [[!!ficheSel(), "Projet validé (module Identification projet)"]];
+  R.resume = [
+    [filled(f.grandChantier) && filled(f.programme) && filled(f.sousProgramme), "1.2 Lien au PSDH complet"], [filled(f.ciblePrioritaire), "1.2 Cible prioritaire du gouvernement"],
+    [filled(f.progBudg) && filled(f.sousProgBudg), "1.3 Programme et sous-programme budgétaires"],
+    [filled(f.historique), "1.4 Historique"], [filled(f.justification), "1.5 Justification et contexte"], [filled(f.objectifGeneral), "1.6 Objectif général"],
+    [S.objectifsSpec.some(o => filled(o.t)), "1.7 Au moins un objectif spécifique"],
+    [S.effets.length > 0 && S.effets.every(x => filled(x.e) && filled(x.i)), "1.8 Chaque effet attendu a son indicateur de résultat"],
+    [S.extrants.some(e => filled(e.e) && filled(e.i)), "1.9 Au moins un extrant avec indicateur"],
+    [C.popD > 0, "1.10 Population visée (bénéficiaires directs)"], [filled(f.echelon), "1.11 Échelon territorial"],
+    [f.typeLocalisation === "intangible" || S.sites.some(s => filled(s.dep) && filled(s.com)), "1.12 Localisation (département et commune)"],
+    [C.duree > 0, "1.13 Durée d'exécution (mois)"],
+    [S.emplois.length > 0, "1.15 Emplois créés"], [filled(f.beneficesIndirects), "1.15 Bénéfices indirects"], [filled(f.genre), "1.16 Prise en compte du genre"],
+  ];
+  const fi = ficheSel();
+  R.etudes = [[!!fi && !!fi.etudes.pref && !!fi.etudes.fais, "Études de préfaisabilité et de faisabilité validées"]];
+  R.activites = [
+    [S.activites.length > 0 && S.activites.every(a => filled(a.t) && filled(a.d) && filled(a.r)), "3.1 Chaque activité a un titre, une description et des résultats"],
+    [S.activites.length > 0 && S.activites.every(a => (a.g || []).length > 0), "3.2 Chaque activité est placée dans le chronogramme"],
+    [!C.nbAnnees || S.activites.every(a => (a.g || []).every(y => y <= C.nbAnnees)), "3.2 Chronogramme dans la durée du projet"],
+  ];
+  R.finances = [
+    [S.activites.length > 0 && C.actLigne.every(l => sum(l) > 0), "4.1 Coût par rubrique saisi pour chaque activité"],
+    [S.activites.every(a => (a.rub || []).every(l => filled(l.c))), "4.1 Rubrique choisie pour chaque ligne de coût"],
+    [!C.nbAnnees || C.actY.every((v, i) => !v || i < C.nbAnnees), "4.1 Dépenses comprises dans la durée du projet"],
+    [C.srcT === C.actT && C.srcT > 0, "4.4 Total des sources = coût total"], [S.sources.every(x => filled(x.s) && filled(x.ty)), "4.4 Source et type pour chaque financement"],
+    [!C.pret || S.annexes.some(a => a.cat.startsWith("Calendrier de remboursement")), "4.4 Calendrier de remboursement joint (prêt)"],
+    [C.recT > 0 || f.aucunRecurrent, "4.3 Coûts récurrents renseignés (ou « aucun »)"],
+  ];
+  R.gestion = [
+    [["Ministère de tutelle", "Exécution"].every(r => S.parties.some(p => p.r === r && filled(p.n))), "5.1 Tutelle et exécution identifiées"],
+    [S.parties.every(p => filled(p.cn) && (filled(p.te) || filled(p.co))), "5.1 Contact (nom + téléphone ou courriel) pour chaque partie"],
+    [filled(f.structExec), "5.2 Structure d'exécution"], [filled(f.structPost), "5.3 Structure post-projet"],
+    [["og", "os", "ex", "in"].every(k => filled(S.cadre[k].iov) && filled(S.cadre[k].mv)), "5.4 Cadre logique : indicateurs et moyens de vérification"],
+  ];
+  R.legal = [[filled(f.lois), "6.1 Lois et décrets"], [filled(f.juridique), "6.2 Aspects juridiques"], [S.marches.length > 0 || f.aucunMarche, "6.3 Plan d'appel d'offres (ou « aucun marché »)"]];
+  R.conclusion = [[filled(f.conclusionRappel), "Rappel des grandes lignes"], [filled(f.conclusionMotifs), "Motifs d'inscription au PIP"]];
+  return R;
+}
+
+/* ---------- Parties du formulaire ---------- */
+const TABS = [
+  ["porteur", "Identification", "Projet et porteur"],
+  ["resume", "Partie 1", "Résumé du projet"],
+  ["etudes", "Partie 2", "Études"],
+  ["activites", "Partie 3", "Activités et chronogramme"],
+  ["finances", "Partie 4", "Calendriers financiers"],
+  ["gestion", "Partie 5", "Gestion et suivi"],
+  ["legal", "Partie 6", "Aspects légaux, appels d'offres"],
+  ["conclusion", "Conclusion", "Conclusion et annexes"],
+];
+let cur = "porteur";
+try { cur = sessionStorage.getItem(CLE + "-tab") || cur; } catch (e) {}
+
+const V = {};
+V.porteur = () => {
+  const fi = ficheSel();
+  return `
+<div class="card"><div class="card-h">Projet et porteur</div><div class="card-b">
+ <div class="sec"><h3 class="req">Projet validé ${SRC}</h3>
+  <p class="help">Seuls les projets dont les études de projet ont été validées par le MPCE dans le module Identification projet sont proposés. Le titre, le ministère et les études sont repris automatiquement et ne sont pas modifiables ici.</p>
+  <div class="grid">
+   ${fld("Projet", `<select id="f-f-idFiche" data-p="f.idFiche"><option value="">— choisir un projet validé —</option>${FICHES.map(x => `<option value="${x.id}" ${String(x.id) === String(S.f.idFiche) ? "selected" : ""}>${x.code} — ${esc(x.titre)}</option>`).join("")}</select>`, { req: 1, wide: 1 })}
+   ${fld("Titre du projet", ro(fi?.titre || ""), { wide: 1 })}
+   ${fld("Ministère / organisme de tutelle", ro(fi?.ministere || ""))}
+   ${fld("Unité d'études et de programmation", ro(fi?.uep || ""))}
+   ${fld("Études de projet validées le", ro(fi?.valide || ""))}
+   ${fld("Date d'inscription à la Banque", ro("Fournie à la validation par la DIP"), { chip: fiop(1) })}
+  </div></div>
+ <div class="sec"><h3>Responsable du projet ${USR}</h3>
+  <p class="help">Le responsable est l'utilisateur connecté qui rédige le dossier ; ses coordonnées proviennent de son profil.</p>
+  <div class="grid">
+   ${fld("Nom", ro(USER.nom))}${fld("Prénom", ro(USER.prenom))}${fld("Ministère", ro(USER.ministere))}${fld("Téléphone", ro(USER.tel))}${fld("Courriel", ro(USER.courriel))}
+  </div>
+  <p class="help" style="margin-top:.6rem">Les codes externe (bailleur) et interne (PIP) et l'exercice seront saisis par l'administrateur dans le module Programmation.</p></div>
+</div></div>`;
+};
+
+V.resume = () => {
+  const p = "population", fi = ficheSel();
+  return `
+<div class="card"><div class="card-h">Partie 1. Résumé du projet</div><div class="card-b">
+ <div class="sec"><h3>1.1 Titre du projet ${SRC}</h3>${ro(fi?.titre || "Choisissez le projet dans l'onglet « Projet et porteur »")}</div>
+ <div class="sec"><h3 class="req">1.2 Lien au Plan stratégique de développement d'Haïti (PSDH) ${fiop("5 à 9")}</h3>
+  <div class="grid">${fld("Grand chantier", sel("f.grandChantier", CHANTIERS), { req: 1 })}${fld("Programme", inp("f.programme"), { req: 1 })}${fld("Sous-programme", inp("f.sousProgramme"), { req: 1 })}
+  ${fld("Cible prioritaire du gouvernement", radios("f.ciblePrioritaire", [["oui", "Oui"], ["non", "Non"]]), { req: 1 })}</div></div>
+ <div class="sec"><h3 class="req">1.3 Lien avec la budgétisation programmatique</h3><p class="help">Programme et sous-programme budgétaires du ministère auxquels le projet est rattaché. <em>Liste d'exemple, à remplacer par la nomenclature officielle.</em></p>
+  <div class="grid">${fld("Programme budgétaire", sel("f.progBudg", Object.keys(PROG_BUDG)), { req: 1 })}${fld("Sous-programme budgétaire", sel("f.sousProgBudg", PROG_BUDG[S.f.progBudg] || []), { req: 1 })}</div></div>
+ <div class="sec"><h3 class="req">1.4 Historique</h3><p class="help">Antécédents, situation actuelle, expériences antérieures, démarches de préparation et participation des agences impliquées.</p>${ta("f.historique", 4)}</div>
+ <div class="sec"><h3 class="req">1.5 Justification et contexte ${fiop(10)}</h3><p class="help">Relation entre l'objectif du projet et le problème à résoudre ; cohérence avec les plans sectoriels, locaux, régionaux, nationaux et les autres projets du milieu ; données quantitatives.</p>${ta("f.justification", 5)}</div>
+ <div class="sec"><h3 class="req">1.6 Objectif général ${SRC}</h3><p class="help">Se rapporte à l'objectif du programme et du sous-programme auquel le projet se rattache.</p>${ta("f.objectifGeneral", 2)}</div>
+ <div class="sec"><h3 class="req">1.7 Objectifs spécifiques</h3><p class="help">Résultat concret et immédiat qui justifie la production des extrants.</p>
+  <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Objectif spécifique</th><th></th></tr></thead><tbody>
+  ${S.objectifsSpec.map((o, i) => `<tr><td class="num">${i + 1}</td><td>${inp(`objectifsSpec.${i}.t`)}</td><td>${delBtn("objectifsSpec", i)}</td></tr>`).join("")}
+  </tbody></table></div>${addBtn("objectifsSpec", "Ajouter un objectif spécifique")}</div>
+ <div class="sec"><h3 class="req">1.8 Effets attendus et indicateurs de résultats ${fiop("25, 26")}</h3><p class="help">Résultats à moyen terme sur le plan du développement. Chaque effet a son indicateur de résultat.</p>
+  <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Effet attendu</th><th>Indicateur de résultat</th><th></th></tr></thead><tbody>
+  ${S.effets.map((x, i) => `<tr><td class="num">${i + 1}</td><td class="lib">${ta(`effets.${i}.e`, 2)}</td><td class="lib">${ta(`effets.${i}.i`, 2)}</td><td>${delBtn("effets", i)}</td></tr>`).join("")}
+  </tbody></table></div>${addBtn("effets", "Ajouter un effet et son indicateur")}</div>
+ <div class="sec"><h3 class="req">1.9 Extrants ${fiop(27)}</h3><p class="help">Résultats concrets immédiats de la mise en œuvre des intrants, mesurables.</p>
+  <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Extrant</th><th>Indicateur de mesure</th><th>Unité</th><th>Cible</th><th></th></tr></thead><tbody>
+  ${S.extrants.map((e, i) => `<tr><td class="num">${i + 1}</td><td class="lib">${inp(`extrants.${i}.e`)}</td><td class="lib">${inp(`extrants.${i}.i`)}</td><td>${inp(`extrants.${i}.u`)}</td><td>${inp(`extrants.${i}.c`)}</td><td>${delBtn("extrants", i)}</td></tr>`).join("")}
+  </tbody></table></div>${addBtn("extrants", "Ajouter un extrant")}</div>
+ <div class="sec"><h3 class="req">1.10 Population visée ${fiop(11)}</h3>
+  <div class="tbl-wrap"><table><thead><tr><th>Population cible</th><th class="num">Bénéficiaires directs</th><th class="num">Bénéficiaires indirects</th><th class="num">Total</th></tr></thead><tbody>
+  ${[["Enfants garçons", "gD", "gI"], ["Enfants filles", "fD", "fI"], ["Hommes", "hD", "hI"], ["Femmes", "femD", "femI"]].map(([l, d, ind]) => `<tr><td>${l}</td><td>${cnum(`${p}.${d}`)}</td><td>${cnum(`${p}.${ind}`)}</td><td class="calc" data-c="pop-${d}"></td></tr>`).join("")}
+  <tr class="tot"><td>Total</td><td class="num" data-c="popD"></td><td class="num" data-c="popI"></td><td class="num" data-c="popT"></td></tr></tbody></table></div>
+  <div class="grid">${fld("Description des groupes visés", ta("f.populationDescription", 2))}${fld("Groupes vulnérables bénéficiaires", ta("f.groupesVulnerables", 2))}</div></div>
+ <div class="sec"><h3 class="req">1.11 Échelon territorial ${fiop(20)}</h3>${radios("f.echelon", ECHELONS.map(e => [e, e]))}</div>
+ <div class="sec"><h3 class="req">1.12 Type de localisation ${fiop("21, 22")} ${SRC}</h3>
+  ${radios("f.typeLocalisation", [["geo", "Géographique"], ["intangible", "Intangible (sans localisation physique)"]])}
+  ${S.f.typeLocalisation === "intangible" ? "" : `
+  <p class="help">Le premier site est repris de la fiche d'identification. Dans l'application, les listes sont en cascade (10 départements, 42 arrondissements, 145 communes, 571 sections communales).</p>
+  <div class="tbl-wrap"><table><thead><tr><th>Département</th><th>Arrondissement</th><th>Commune</th><th>Section communale</th><th>Habitation / localité / quartier</th><th></th></tr></thead><tbody>
+  ${S.sites.map((s, i) => `<tr><td>${sel(`sites.${i}.dep`, DEPTS)}</td><td>${inp(`sites.${i}.arr`)}</td><td>${inp(`sites.${i}.com`)}</td><td>${inp(`sites.${i}.sec`)}</td><td>${inp(`sites.${i}.loc`)}</td><td>${delBtn("sites", i)}</td></tr>`).join("")}
+  </tbody></table></div>${addBtn("sites", "Ajouter un site")}
+  <div class="grid" style="margin-top:.6rem">${fld("Localisation géoréférencée (GPS : latitude, longitude)", inp("f.gps", "text", 'placeholder="19.6656, -71.8394"'), { chip: fiop(21) })}</div>`}</div>
+ <div class="sec"><h3 class="req">1.13 Durée d'exécution ${fiop(23)}</h3>
+  <div class="grid">${fld("Durée totale (en mois)", inp("f.dureeMois", "number", 'min="1" step="1" data-num'), { req: 1 })}${fld("Équivalent en années", `<input type="text" readonly data-c="duree">`, { chip: AUTO })}</div></div>
+ <div class="sec"><h3>1.14 Coût total d'exécution (gourdes) ${fiop(24)} ${AUTO}</h3><p class="help">Repris automatiquement des coûts des activités (partie 4).</p>
+  <div class="tbl-wrap"><table><thead><tr>${yearHead('<th class="num">Total</th>')}</tr></thead><tbody><tr>${YRS.map(i => `<td class="calc" data-c="actY-${i}"></td>`).join("")}<td class="calc" data-c="actT"></td></tr></tbody></table></div></div>
+ <div class="sec"><h3 class="req">1.15 Bénéfices du projet ${fiop(11)}</h3>
+  <p class="help"><strong>Bénéfices directs.</strong> Emplois à créer pendant l'exécution et durant la phase d'opération (post-projet).</p>
+  <div class="tbl-wrap"><table><thead><tr><th>Type d'emploi</th><th>Description</th><th>Période</th><th class="num">Hommes</th><th class="num">Femmes</th><th>Localisation</th><th></th></tr></thead><tbody>
+  ${S.emplois.map((e, i) => `<tr><td>${inp(`emplois.${i}.t`)}</td><td class="lib">${inp(`emplois.${i}.d`)}</td><td>${sel(`emplois.${i}.p`, ["Exécution", "Post-projet"], false)}</td><td>${cnum(`emplois.${i}.h`)}</td><td>${cnum(`emplois.${i}.fe`)}</td><td>${inp(`emplois.${i}.l`)}</td><td>${delBtn("emplois", i)}</td></tr>`).join("")}
+  <tr class="tot"><td colspan="3">Pendant l'exécution / après (post-projet)</td><td class="num" data-c="empH"></td><td class="num" data-c="empF"></td><td colspan="2"></td></tr>
+  </tbody></table></div>${addBtn("emplois", "Ajouter un type d'emploi")}
+  <div class="grid" style="margin-top:.6rem">${fld("Utilisation de biens et services achetés en Haïti", ta("f.biensServicesLocaux", 2))}${fld("Bénéfices indirects (social, économique, culturel, environnemental)", ta("f.beneficesIndirects", 2), { req: 1 })}</div></div>
+ <div class="sec"><h3 class="req">1.16 Prise en compte du genre</h3><p class="help">Comment la parité homme / femme est intégrée durant tout le cycle du projet.</p>${ta("f.genre", 3)}</div>
+</div></div>`;
+};
+
+V.etudes = () => {
+  const fi = ficheSel();
+  if (!fi) return `<div class="card"><div class="card-h">Partie 2. Résumé des études</div><div class="card-b"><div class="alert warn">Choisissez d'abord le projet validé dans l'onglet « Projet et porteur ».</div></div></div>`;
+  const bloc = (n, titre, e) => `
+ <div class="sec"><h3>${n} ${titre} ${SRC}</h3>
+  <p class="help">Validée par le MPCE le ${e.date}. Contenu reporté du module Identification projet, non modifiable ici.</p>
+  <div class="ro-box"><strong>Résumé des conclusions</strong>\n${esc(e.conclusions)}</div>
+  <div class="ro-box"><strong>Avis du MPCE : ${esc(e.decision)}</strong>${e.reco ? "\nRecommandations : " + esc(e.reco) : ""}</div>
+  <div class="ro-box"><strong>Documents</strong>\n${e.docs.map(esc).join("\n")}</div></div>`;
+  return `<div class="card"><div class="card-h">Partie 2. Résumé des études de préfaisabilité / faisabilité</div><div class="card-b">
+  ${bloc("2.1", "Étude de préfaisabilité", fi.etudes.pref)}${bloc("2.2", "Étude de faisabilité", fi.etudes.fais)}</div></div>`;
+};
+
+V.activites = () => `
+<div class="card"><div class="card-h">Partie 3. Calendrier d'exécution du projet</div><div class="card-b">
+ <div class="sec"><h3 class="req">3.1 Activités et résultats attendus ${fiop(33)}</h3>
+  <p class="help">Chaque activité est saisie une seule fois ici ; elle alimente le chronogramme (3.2), les coûts par rubrique (4.1) et le cadre logique. Le coût total provient de la partie 4 ; un écart avec quantité × coût unitaire est signalé en orange.</p>
+  <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Activité</th><th>Description (tâches)</th><th>Résultats attendus (IOV)</th><th>Unité</th><th class="num">Quantité</th><th class="num">Coût unitaire</th><th class="num">Qté × CU</th><th class="num">Coût total (4.1)</th><th></th></tr></thead><tbody>
+  ${S.activites.map((a, i) => `<tr><td class="num">${n2(i)}</td><td class="lib">${inp(`activites.${i}.t`)}</td><td class="lib">${ta(`activites.${i}.d`, 2)}</td><td class="lib">${ta(`activites.${i}.r`, 2)}</td><td>${inp(`activites.${i}.u`)}</td><td>${cnum(`activites.${i}.q`)}</td><td>${cnum(`activites.${i}.cu`)}</td><td class="calc" data-c="act-qcu-${i}"></td><td class="calc" data-c="act-t-${i}"></td><td>${delBtn("activites", i)}</td></tr>`).join("")}
+  <tr class="tot"><td colspan="8">Total général</td><td class="num" data-c="actT"></td><td></td></tr>
+  </tbody></table></div>${addBtn("activites", "Ajouter une activité")}</div>
+ <div class="sec"><h3 class="req">3.2 Chronogramme (diagramme de Gantt) ${fiop(32)}</h3><p class="help">Cochez les années d'exécution de chaque activité. Durée du projet : <strong data-c="duree"></strong>.</p>
+  <div class="tbl-wrap"><table class="gantt"><thead><tr><th>#</th><th class="sticky-col">Activité</th>${yearHead()}</tr></thead><tbody>
+  ${S.activites.map((a, i) => `<tr><td class="num">${n2(i)}</td><td class="sticky-col lib">${esc(a.t) || "<em>(sans titre)</em>"}</td>${YRS.map(y => { const on = (a.g || []).includes(y + 1); return `<td class="${on ? "on" : ""}" style="text-align:center"><input type="checkbox" data-gantt="${i}" value="${y + 1}" ${on ? "checked" : ""} aria-label="Activité ${i + 1}, année ${y + 1}"></td>`; }).join("")}</tr>`).join("")}
+  </tbody></table></div></div>
+</div></div>`;
+
+function synthRubriques() {
+  let h = `<div class="tbl-wrap"><table><thead><tr><th>Code</th><th class="sticky-col">Rubrique budgétaire</th>${yearHead('<th class="num">Total</th><th class="num">Poids</th>')}</tr></thead><tbody>`;
+  RUB.forEach(g => {
+    h += `<tr class="grp"><td>${g.g}</td><td class="sticky-col">${g.lib}</td>${YRS.map(i => `<td class="num" data-c="rub-g-${g.g}-${i}"></td>`).join("")}<td class="num" data-c="rub-g-${g.g}"></td><td class="num" data-c="rub-gp-${g.g}"></td></tr>`;
+    g.items.forEach(([c, l, d]) => { h += `<tr data-rubrow="${c}"><td>${d ? '<span class="chip dip">DIP</span>' : c}</td><td class="sticky-col lib">${l}</td>${YRS.map(i => `<td class="calc" data-c="rub-r-${c}-${i}"></td>`).join("")}<td class="calc" data-c="rub-r-${c}"></td><td class="calc" data-c="rub-rp-${c}"></td></tr>`; });
+  });
+  return h + `<tr class="tot"><td></td><td class="sticky-col">Total général</td>${YRS.map(i => `<td class="num" data-c="actY-${i}"></td>`).join("")}<td class="num" data-c="actT"></td><td class="num">100 %</td></tr></tbody></table></div>`;
+}
+
+V.finances = () => `
+<div class="card"><div class="card-h">Partie 4. Calendriers financiers du projet (gourdes, années 1 à 10)</div><div class="card-b">
+ <div class="checks" id="coherence"></div>
+ <div class="sec"><h3 class="req">4.1 Coût de chaque activité par rubrique de dépenses ${fiop("31, 34")}</h3>
+  <p class="help">Pour chaque activité de la partie 3, ajoutez les rubriques budgétaires concernées et leurs montants par année. Nomenclature de la FIOP, complétée de deux postes du Guide DIP (DIP).</p>
+  ${S.activites.map((a, i) => `
+  <div class="tbl-wrap"><table><thead><tr><th colspan="${NY + 3}" style="text-transform:none;font-size:.82rem;color:var(--link)">${n2(i)} — ${esc(a.t) || "(activité sans titre)"}</th></tr>
+   <tr><th class="sticky-col">Rubrique</th>${yearHead('<th class="num">Total</th><th></th>')}</tr></thead><tbody>
+   ${(a.rub || []).map((l, j) => `<tr><td class="sticky-col">${selRub(`activites.${i}.rub.${j}.c`)}</td>${YRS.map(y => `<td>${cnum(`activites.${i}.rub.${j}.a.${y}`)}</td>`).join("")}<td class="calc" data-c="al-${i}-${j}"></td><td>${delBtn(`activites.${i}.rub`, j)}</td></tr>`).join("")}
+   <tr class="tot"><td class="sticky-col">Total de l'activité</td>${YRS.map(y => `<td class="num" data-c="act-${i}-${y}"></td>`).join("")}<td class="num" data-c="act-t-${i}"></td><td></td></tr>
+  </tbody></table></div>${addBtn(`activites.${i}.rub`, "Ajouter une rubrique à cette activité")}`).join("")}
+ </div>
+ <div class="sec"><h3>4.2 Tableaux de synthèse ${AUTO}</h3>
+  <p class="help"><strong>a) Par activité</strong> ${fiop(31)}</p>
+  <div class="tbl-wrap"><table><thead><tr><th>#</th><th class="sticky-col">Activité</th>${yearHead('<th class="num">Total</th><th class="num">Poids</th>')}</tr></thead><tbody>
+  ${S.activites.map((a, i) => `<tr><td class="num">${n2(i)}</td><td class="sticky-col lib">${esc(a.t) || "<em>(sans titre)</em>"}</td>${YRS.map(y => `<td class="calc" data-c="act-${i}-${y}"></td>`).join("")}<td class="calc" data-c="act-t-${i}"></td><td class="calc" data-c="act-p-${i}"></td></tr>`).join("")}
+  <tr class="tot"><td></td><td class="sticky-col">Coût total d'exécution des activités</td>${YRS.map(i => `<td class="num" data-c="actY-${i}"></td>`).join("")}<td class="num" data-c="actT"></td><td class="num">100 %</td></tr>
+  </tbody></table></div>
+  <p class="help" style="margin-top:.8rem"><strong>b) Par rubrique de dépenses</strong> ${fiop(34)} — seules les rubriques utilisées sont affichées.</p>
+  ${synthRubriques()}</div>
+ <div class="sec"><h3>4.3 Coûts récurrents post-projet (fonctionnement et entretien) ${fiop(35)}</h3><p class="help">Budget de fonctionnement après livraison. Tenir compte de la durée du projet.</p>
+  ${chk("f.aucunRecurrent", "Le projet n'entraîne aucun coût récurrent")}
+  <div class="tbl-wrap"><table><thead><tr><th>Code</th><th class="sticky-col">Rubrique</th>${yearHead('<th class="num">Total</th><th class="num">Poids</th>')}</tr></thead><tbody>
+  ${RUB.map(g => `<tr><td>${g.g}</td><td class="sticky-col lib">${g.lib}</td>${YRS.map(i => `<td>${cnum(`rec.${g.g}.${i}`)}</td>`).join("")}<td class="calc" data-c="rec-g-${g.g}"></td><td class="calc" data-c="rec-gp-${g.g}"></td></tr>`).join("")}
+  <tr class="tot"><td></td><td class="sticky-col">Total par année</td>${YRS.map(i => `<td class="num" data-c="recY-${i}"></td>`).join("")}<td class="num" data-c="recT"></td><td class="num">100 %</td></tr>
+  </tbody></table></div></div>
+ <div class="sec"><h3 class="req">4.4 Sources et types de financement ${fiop(29)}</h3><p class="help">Ressources nationales (RN) et externes (RE). Un prêt exige de joindre un calendrier de remboursement (annexes).</p>
+  <div class="tbl-wrap"><table><thead><tr><th>Ressources</th><th>Source</th><th>Bailleur / pays</th><th>Type</th>${yearHead('<th class="num">Total</th><th class="num">Poids</th><th></th>')}</tr></thead><tbody>
+  ${S.sources.map((s, i) => `<tr><td>${sel(`sources.${i}.cat`, [["RN", "Nationales (RN)"], ["RE", "Externes (RE)"]], false)}</td><td>${sel(`sources.${i}.s`, SOURCES[s.cat] || [])}</td><td class="lib">${inp(`sources.${i}.b`)}</td><td>${sel(`sources.${i}.ty`, TYPES_FIN)}</td>${YRS.map(y => `<td>${cnum(`sources.${i}.a.${y}`)}</td>`).join("")}<td class="calc" data-c="src-t-${i}"></td><td class="calc" data-c="src-p-${i}"></td><td>${delBtn("sources", i)}</td></tr>`).join("")}
+  <tr class="grp"><td colspan="4">Total ressources nationales (RN)</td>${YRS.map(() => "<td></td>").join("")}<td class="num" data-c="srcRN"></td><td class="num" data-c="srcRNp"></td><td></td></tr>
+  <tr class="grp"><td colspan="4">Total ressources externes (RE)</td>${YRS.map(() => "<td></td>").join("")}<td class="num" data-c="srcRE"></td><td class="num" data-c="srcREp"></td><td></td></tr>
+  <tr class="tot"><td colspan="4">Total</td>${YRS.map(i => `<td class="num" data-c="srcY-${i}"></td>`).join("")}<td class="num" data-c="srcT"></td><td class="num">100 %</td><td></td></tr>
+  </tbody></table></div>${addBtn("sources", "Ajouter une source de financement")}</div>
+ <div class="sec"><h3>4.5 Intrants : budget du projet par phases ${fiop(28)}</h3><p class="help">Voies et moyens par phase du cycle de projet. La colonne Exécution est reprise de la synthèse 4.2 ; saisir les autres phases.</p>
+  <div class="tbl-wrap"><table><thead><tr><th class="sticky-col">Voies et moyens</th>${PHASES.map(([, l]) => `<th class="num">${l}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>
+  ${RUB.map(g => `<tr><td class="sticky-col lib">${g.g}- ${g.lib}</td>${PHASES.map(([k]) => k === "exec" ? `<td class="calc" data-c="rub-g-${g.g}"></td>` : `<td>${cnum(`phasesBudget.${g.g}.${k}`)}</td>`).join("")}<td class="calc" data-c="ph-r-${g.g}"></td></tr>`).join("")}
+  <tr class="tot"><td class="sticky-col">Total par phase</td>${PHASES.map((_, j) => `<td class="num" data-c="ph-${j}"></td>`).join("")}<td class="num" data-c="phT"></td></tr>
+  </tbody></table></div></div>
+</div></div>`;
+
+V.gestion = () => {
+  const lignesCL = [["og", "Objectif général", S.f.objectifGeneral], ["os", "Objectif spécifique", S.objectifsSpec.map(o => o.t).filter(Boolean).join("\n")], ["ex", "Extrants", S.extrants.map(e => e.e).filter(Boolean).join("\n")], ["in", "Intrants", "Ressources humaines, physiques et financières : " + fmt(calc().actT) + " HTG (voir partie 4)"]];
+  return `
+<div class="card"><div class="card-h">Partie 5. Stratégie de gestion et de suivi du projet</div><div class="card-b">
+ <div class="sec"><h3 class="req">5.1 Parties prenantes ${fiop("13 à 19")}</h3><p class="help">Regroupe en un seul tableau le ministère de tutelle, la supervision, l'exécution, les bailleurs, les agences et les autres partenaires.</p>
+  <div class="tbl-wrap"><table><thead><tr><th>Rôle</th><th>Nom de l'organisation</th><th>Description du rôle</th><th>Type</th><th>Portée</th><th>Contact : nom</th><th>Titre</th><th>Adresse</th><th>Téléphone</th><th>Site internet</th><th>Courriel</th><th></th></tr></thead><tbody>
+  ${S.parties.map((x, i) => `<tr><td>${sel(`parties.${i}.r`, ROLES_PP)}</td><td class="lib">${inp(`parties.${i}.n`)}</td><td class="lib">${inp(`parties.${i}.d`)}</td><td>${sel(`parties.${i}.ty`, TYPES_ORG)}</td><td>${sel(`parties.${i}.po`, ["Locale", "Internationale"])}</td><td>${inp(`parties.${i}.cn`)}</td><td>${inp(`parties.${i}.ct`)}</td><td>${inp(`parties.${i}.ad`)}</td><td>${inp(`parties.${i}.te`, "tel")}</td><td>${inp(`parties.${i}.si`)}</td><td>${inp(`parties.${i}.co`, "email")}</td><td>${delBtn("parties", i)}</td></tr>`).join("")}
+  </tbody></table></div>${addBtn("parties", "Ajouter une partie prenante")}</div>
+ <div class="sec"><h3 class="req">5.2 Structure organisationnelle pendant l'exécution</h3><p class="help">Organisation envisagée pour toutes les entités impliquées dans la gestion. L'organigramme peut être joint en annexe.</p>${ta("f.structExec", 3)}</div>
+ <div class="sec"><h3 class="req">5.3 Structure organisationnelle post-projet</h3><p class="help">Organisation pendant l'exploitation (gestion financière, fonctionnement, entretien) et rôle de chaque entité.</p>${ta("f.structPost", 3)}</div>
+ <div class="sec"><h3 class="req">5.4 Cadre logique</h3><p class="help">Le résumé narratif est repris des parties 1 et 4 ; compléter les indicateurs objectivement vérifiables, les moyens de vérification et les risques / hypothèses.</p>
+  <div class="tbl-wrap"><table class="cl"><thead><tr><th>Niveau</th><th>Résumé narratif</th><th>Indicateurs objectivement vérifiables</th><th>Moyens de vérification</th><th>Risques et hypothèses</th></tr></thead><tbody>
+  ${lignesCL.map(([k, l, r]) => `<tr><th>${l}</th><td class="ro">${esc(r) || "—"}</td><td>${ta(`cadre.${k}.iov`, 3)}</td><td>${ta(`cadre.${k}.mv`, 3)}</td><td>${ta(`cadre.${k}.h`, 3)}</td></tr>`).join("")}
+  </tbody></table></div></div>
+</div></div>`;
+};
+
+V.legal = () => `
+<div class="card"><div class="card-h">Partie 6. Aspects légaux et plan d'appel d'offres</div><div class="card-b">
+ <div class="sec"><h3 class="req">6.1 Lois et décrets relatifs au projet ${fiop(12)}</h3>
+  ${fld("Des accords légaux préalables conditionnent-ils la réalisation du projet ?", radios("f.accordsPrealables", [["oui", "Oui"], ["non", "Non"]]))}
+  <p class="help" style="margin-top:.6rem">Lois, décrets, arrêtés, communiqués ou autres dispositions nécessaires ou pouvant influencer l'implantation du projet.</p>${ta("f.lois", 3)}</div>
+ <div class="sec"><h3 class="req">6.2 Aspects juridiques des organismes de tutelle et d'exécution</h3><p class="help">Réglementations, procédures et conventions entre les organismes intéressés, l'assistance technique et l'État.</p>${ta("f.juridique", 3)}</div>
+ <div class="sec"><h3 class="req">6.3 Plan d'appel d'offres</h3><p class="help">Contrats de construction, de prestation de services et achats de biens.</p>
+  ${chk("f.aucunMarche", "Aucun marché n'est prévu")}
+  <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Objet du marché</th><th>Nature</th><th>Mode de passation</th><th class="num">Montant estimé (HTG)</th><th>Activité liée</th><th>Lancement prévu</th><th>Attribution prévue</th><th></th></tr></thead><tbody>
+  ${S.marches.map((m, i) => `<tr><td class="num">${i + 1}</td><td class="lib">${inp(`marches.${i}.o`)}</td><td>${sel(`marches.${i}.n`, NATURES_AO)}</td><td>${sel(`marches.${i}.m`, MODES_AO)}</td><td>${cnum(`marches.${i}.mt`)}</td><td>${sel(`marches.${i}.a`, S.activites.map((a, j) => [String(j + 1), `${n2(j)} ${a.t}`]))}</td><td>${inp(`marches.${i}.dl`, "date")}</td><td>${inp(`marches.${i}.da`, "date")}</td><td>${delBtn("marches", i)}</td></tr>`).join("")}
+  </tbody></table></div>${addBtn("marches", "Ajouter un marché")}</div>
+</div></div>`;
+
+V.conclusion = () => `
+<div class="card"><div class="card-h">Conclusion et annexes</div><div class="card-b">
+ <div class="sec"><h3 class="req">Rappel des grandes lignes du projet</h3>${ta("f.conclusionRappel", 3)}</div>
+ <div class="sec"><h3 class="req">Motifs de mise en œuvre</h3><p class="help">Convaincre de la nécessité d'intégrer ce projet dans le Programme d'investissement public (PIP).</p>${ta("f.conclusionMotifs", 3)}</div>
+ <div class="sec"><h3>Annexes</h3><p class="help">Appendice, annexes, cartes, graphiques, bibliographie, références des documents de base, organigrammes, calendrier de remboursement. Dans l'application : 10 fichiers au maximum, 20 Mo chacun (pdf, Word, Excel, PowerPoint, jpg, png).</p>
+  <div class="tbl-wrap"><table><thead><tr><th>Catégorie</th><th>Fichier</th><th></th></tr></thead><tbody>
+  ${S.annexes.map((a, i) => `<tr><td>${sel(`annexes.${i}.cat`, CAT_ANNEXES, false)}</td><td>${inp(`annexes.${i}.nom`, "text", 'placeholder="nom du fichier"')}</td><td>${delBtn("annexes", i)}</td></tr>`).join("")}
+  </tbody></table></div>${addBtn("annexes", "Joindre un fichier")}</div>
+</div></div>`;
+
+V.correspondance = () => {
+  const rows = [
+    ["Couverture", "Ministère, UEP, exercice, titre, directeur du projet, visa", "Identification du porteur", "Projet et porteur : titre et ministère repris de la fiche validée, responsable = utilisateur connecté ; exercice → module Programmation ; visa → circuit"],
+    ["1-2", "Date d'inscription, dernière mise à jour", "—", "Date d'inscription fournie à la validation DIP ; mise à jour automatique"],
+    ["3-4", "Codes externe (bailleur) et interne (PIP)", "—", "Module Programmation (administrateur)"],
+    ["5-9", "Grand chantier, programme, sous-programme, projets PSDH, cible prioritaire", "1.2 Lien au PSDH", "1.2 (sans projet-maître)"],
+    ["—", "—", "—", "1.3 Budgétisation programmatique (ajout)"],
+    ["10", "Justification", "1.4 Justification et contexte", "1.5"],
+    ["—", "—", "1.3 Historique", "1.4"],
+    ["25-26", "Effets attendus, indicateurs de résultats", "1.7 Effets attendus", "1.8 (un indicateur par effet)"],
+    ["27", "Extrants", "1.5, 1.6, 1.8 Objectifs, extrants", "1.6, 1.7, 1.9"],
+    ["11", "Population visée, emplois créés (pendant / après, H / F)", "1.9 Population visée, 1.14 Bénéfices", "1.10 et 1.15 (tableau unique des emplois)"],
+    ["20-22", "Échelon territorial, GPS, localisation géographique", "1.10 Échelon, 1.11 Type de localisation", "1.11 et 1.12"],
+    ["23", "Durée totale", "1.12 Durée d'exécution", "1.13 en mois, convertie en années"],
+    ["30", "Phase actuelle du projet", "—", "Retirée"],
+    ["24", "Coût total", "1.13 Coût total par année", "1.14 (calculé)"],
+    ["—", "—", "Partie 2 Études", "Partie 2, reportée du module Identification projet"],
+    ["31-34", "Calendrier par activité, chronogramme, résultats par activité, dépenses par rubrique", "3.1, 3.2, 4.1, 4.2", "3.1, 3.2 ; 4.1 coût de chaque activité par rubrique ; 4.2 synthèses"],
+    ["35", "Coûts récurrents", "4.3 Post-projet", "4.3"],
+    ["29", "Sources de financement, PTI", "4.4 Par source et type", "4.4 (années 1 à 10)"],
+    ["28", "Intrants : budget par phases", "—", "4.5"],
+    ["13-19", "Aspects institutionnels, tutelle, supervision, exécution, bailleurs, agences", "5.1 Parties prenantes", "5.1 (tableau unique, par rôle)"],
+    ["12", "Aspects légaux, accords préalables", "6.1, 6.2", "6.1, 6.2"],
+    ["—", "—", "5.2 à 5.4, 6.3, conclusion, annexes", "Idem"],
+  ];
+  return `
+<div class="card"><div class="card-h">Correspondance FIOP ↔ Guide DIP</div><div class="card-b">
+ <p class="help">Comment chaque rubrique des deux documents est reprise dans le formulaire unique.</p>
+ <div class="tbl-wrap"><table class="map"><thead><tr><th>FIOP n°</th><th>FIOP</th><th>Guide DIP</th><th>Formulaire</th></tr></thead><tbody>
+ ${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+</div></div>`;
+};
+
+/* ---------- Rendu ---------- */
+const main = document.getElementById("main"), nav = document.getElementById("nav"), aside = document.getElementById("aside");
+function renderNav(R) {
+  nav.innerHTML = TABS.map(([k, n, l]) => { const r = R[k], ok = r.filter(x => x[0]).length, p = Math.round(100 * ok / r.length);
+    return `<button type="button" data-tab="${k}" class="${cur === k ? "active" : ""}"><span>${l}<small>${n}</small></span><span class="pct ${p === 100 ? "ok" : ""}">${p} %</span></button>`; }).join("")
+    + `<div class="ref"><button type="button" data-tab="correspondance" class="${cur === "correspondance" ? "active" : ""}"><span>Correspondance FIOP ↔ DIP<small>Référence</small></span><span></span></button></div>`;
+}
+function renderMain() { if (!V[cur]) cur = "porteur"; main.innerHTML = V[cur](); refresh(); }
+function renderAside(R, C) {
+  const all = Object.values(R).flat(), ok = all.filter(x => x[0]).length, p = Math.round(100 * ok / all.length);
+  const manque = TABS.flatMap(([k]) => R[k].filter(x => !x[0]).map(x => [k, x[1]]));
+  const b = document.getElementById("b-submit"); b.disabled = p < 100; b.title = p < 100 ? "Le dossier doit être complet à 100 % pour être soumis" : "";
+  aside.innerHTML = `
+<div class="card"><div class="card-h">Progression <span class="pct ${p === 100 ? "ok" : ""}">${p} %</span></div><div class="card-b">
+ <div class="progress" aria-label="Progression ${p} %"><div style="width:${p}%"></div></div>
+ ${manque.length ? `<p class="help" style="margin:.6rem 0 0">Reste à compléter avant la soumission (${manque.length}) :</p><ul class="manque">${manque.slice(0, 12).map(([k, t]) => `<li><a href="#${k}" data-tab="${k}">${t}</a></li>`).join("")}${manque.length > 12 ? `<li>… et ${manque.length - 12} autres</li>` : ""}</ul>` : `<div class="alert ok">Dossier complet : il peut être soumis à l'UEP.</div>`}
+</div></div>
+<div class="card"><div class="card-h">Synthèse financière (HTG)</div><div class="card-b"><dl class="kv">
+ <dt>Coût total d'exécution</dt><dd>${fmt(C.actT)}</dd><dt>Financement (4.4)</dt><dd>${fmt(C.srcT)}</dd>
+ <dt>dont RN / RE</dt><dd>${pct(C.srcCat.RN, C.srcT)} / ${pct(C.srcCat.RE, C.srcT)}</dd><dt>Coûts récurrents (4.3)</dt><dd>${fmt(C.recT)}</dd><dt>Durée</dt><dd>${C.duree ? C.duree + " mois" : "—"}</dd></dl></div></div>
+<div class="card"><div class="card-h">Circuit de validation</div><div class="card-b">
+ <p class="help">Identique au module Identification projet.</p>
+ <ol class="frise">
+  <li class="cur"><div class="dot">1</div><div><b>Rédaction</b><span>Promoteur : brouillon, puis soumission à 100 %</span></div></li>
+  <li><div class="dot">2</div><div><b>Examen UEP</b><span>UEP du ministère : approuver et transmettre, demander un complément ou rejeter</span></div></li>
+  <li><div class="dot">3</div><div><b>Avis du MPCE (DIP)</b><span>Analyste → Chef de Service → Directeur (« Vu et approuvé ») : accepté, à corriger ou rejeté</span></div></li>
+  <li><div class="dot">4</div><div><b>Validé</b><span>Projet inscrit à la Banque de projets ; date d'inscription fournie</span></div></li>
+ </ol>
+ <p class="help" style="margin:0">Commentaire obligatoire pour un complément, un rejet ou un renvoi. Dossier non modifiable pendant l'examen.</p>
+</div></div>`;
+}
+function setC(k, v, isTxt) { main.querySelectorAll(`[data-c="${k}"]`).forEach(el => { const t = isTxt ? v : fmt(v); if (el.tagName === "INPUT") el.value = t; else el.textContent = t; }); }
+function refresh() {
+  const C = calc(), R = controles(C), fi = ficheSel();
+  const p = S.population; [["gD", "gI"], ["fD", "fI"], ["hD", "hI"], ["femD", "femI"]].forEach(([d, i]) => setC("pop-" + d, num(p[d]) + num(p[i])));
+  setC("popD", C.popD); setC("popI", C.popI); setC("popT", C.popD + C.popI);
+  setC("empH", `${fmt(C.emp.eh)} / ${fmt(C.emp.ph)}`, 1); setC("empF", `${fmt(C.emp.ef)} / ${fmt(C.emp.pf)}`, 1);
+  setC("duree", C.duree ? `${C.duree} mois = ${dureeTexte(C.duree)}` : "—", 1);
+  S.activites.forEach((a, i) => {
+    const t = sum(C.actLigne[i]); setC("act-t-" + i, t); setC("act-p-" + i, pct(t, C.actT), 1); YRS.forEach(y => setC(`act-${i}-${y}`, C.actLigne[i][y]));
+    (a.rub || []).forEach((l, j) => setC(`al-${i}-${j}`, sum(l.a)));
+    const q = num(a.q) * num(a.cu); setC("act-qcu-" + i, q); main.querySelectorAll(`[data-c="act-qcu-${i}"]`).forEach(el => el.style.color = Math.abs(q - t) > 1 && t ? "var(--warning)" : "");
+  });
+  YRS.forEach(i => { setC("actY-" + i, C.actY[i]); setC("recY-" + i, C.recY[i]); setC("srcY-" + i, C.srcY[i]); });
+  setC("actT", C.actT); setC("recT", C.recT); setC("srcT", C.srcT);
+  RUB.forEach(g => { const gt = sum(C.rubG[g.g]); setC("rub-g-" + g.g, gt); setC("rub-gp-" + g.g, pct(gt, C.actT), 1); YRS.forEach(i => setC(`rub-g-${g.g}-${i}`, C.rubG[g.g][i]));
+    g.items.forEach(([c]) => { const arr = C.rub[c] || zeros(), t = sum(arr); YRS.forEach(i => setC(`rub-r-${c}-${i}`, arr[i])); setC("rub-r-" + c, t); setC("rub-rp-" + c, pct(t, C.actT), 1);
+      main.querySelectorAll(`[data-rubrow="${c}"]`).forEach(tr => tr.hidden = !t); });
+    const rt = sum(S.rec[g.g] || []); setC("rec-g-" + g.g, rt); setC("rec-gp-" + g.g, pct(rt, C.recT), 1);
+    setC("ph-r-" + g.g, PHASES.reduce((s, [k]) => s + (k === "exec" ? gt : num((S.phasesBudget[g.g] || {})[k])), 0)); });
+  PHASES.forEach((_, j) => setC("ph-" + j, C.phase[j])); setC("phT", C.phaseT);
+  S.sources.forEach((s, i) => { const t = sum(s.a); setC("src-t-" + i, t); setC("src-p-" + i, pct(t, C.srcT), 1); });
+  setC("srcRN", C.srcCat.RN); setC("srcRE", C.srcCat.RE); setC("srcRNp", pct(C.srcCat.RN, C.srcT), 1); setC("srcREp", pct(C.srcCat.RE, C.srcT), 1);
+  const coh = document.getElementById("coherence");
+  if (coh) {
+    const L = [[C.srcT === C.actT && C.actT > 0, `Total des sources (${fmt(C.srcT)}) ${C.srcT === C.actT ? "=" : "≠"} coût total des activités (${fmt(C.actT)})`]];
+    YRS.forEach(i => { if (C.srcY[i] !== C.actY[i]) L.push([false, `Année ${i + 1} : financement ${fmt(C.srcY[i])} ≠ dépenses ${fmt(C.actY[i])}`]); });
+    if (C.nbAnnees && C.actY.some((v, i) => v > 0 && i >= C.nbAnnees)) L.push([false, `Des dépenses sont prévues au-delà de la durée du projet (${C.nbAnnees} an(s))`]);
+    if (C.pret && !S.annexes.some(a => a.cat.startsWith("Calendrier"))) L.push([false, "Financement par prêt : joindre le calendrier de remboursement (Conclusion et annexes)"]);
+    coh.innerHTML = L.map(([ok, t]) => `<div class="alert ${ok ? "ok" : "err"}">${ok ? "✓" : "✕"} ${t}</div>`).join("");
+  }
+  document.getElementById("h-titre").textContent = fi?.titre || "Dossier de projet";
+  document.getElementById("h-source").textContent = fi ? `projet ${fi.code}, études de projet validées le ${fi.valide}` : "aucun projet choisi";
+  renderNav(R); renderAside(R, C);
+}
+
+/* ---------- Événements ---------- */
+function appliquerFiche() {
+  const fi = ficheSel(); if (!fi) return;
+  S.f.objectifGeneral = fi.objectif; S.sites = [Object.assign({}, fi.site)];
+}
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.dataset.p) { setP(t.dataset.p, t.dataset.bool !== undefined ? t.checked : t.dataset.num !== undefined ? num(t.value) : t.value); }
+  else if (t.dataset.gantt !== undefined) { const a = S.activites[+t.dataset.gantt], y = +t.value; a.g = t.checked ? [...new Set([...(a.g || []), y])].sort((x, z) => x - z) : (a.g || []).filter(x => x !== y); t.parentElement.classList.toggle("on", t.checked); }
+  else return;
+  save(); refresh();
+});
+document.addEventListener("change", (e) => {
+  const p = e.target.dataset.p || "";
+  if (p === "f.idFiche") { appliquerFiche(); save(); }
+  if (p === "f.progBudg") { S.f.sousProgBudg = ""; save(); }
+  if (["f.idFiche", "f.typeLocalisation", "f.progBudg"].includes(p) || /^sources\.\d+\.cat$/.test(p) || /^activites\.\d+\.t$/.test(p)) renderMain();
+});
+const NOUV = {
+  objectifsSpec: () => ({ t: "" }), effets: () => ({ e: "", i: "" }), extrants: () => ({ e: "", i: "", u: "", c: "" }), sites: () => ({ dep: "", arr: "", com: "", sec: "", loc: "" }),
+  emplois: () => ({ t: "", d: "", p: "Exécution", h: 0, fe: 0, l: "" }), activites: () => ({ t: "", d: "", r: "", u: "", q: 0, cu: 0, g: [], rub: [{ c: "", a: zeros() }] }),
+  sources: () => ({ cat: "RN", s: "", b: "", ty: "", a: zeros() }), parties: () => ({ r: "", n: "", d: "", ty: "", po: "", cn: "", ct: "", ad: "", te: "", si: "", co: "" }),
+  marches: () => ({ o: "", n: "", m: "", mt: 0, a: "", dl: "", da: "" }), annexes: () => ({ cat: "Autre", nom: "" }), rub: () => ({ c: "", a: zeros() }),
+};
+let toastT;
+function toast(m) { const el = document.getElementById("toast"); el.textContent = m; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3800); }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button, a[data-tab]"); if (!b) return;
+  if (b.dataset.tab) { e.preventDefault(); cur = b.dataset.tab; try { sessionStorage.setItem(CLE + "-tab", cur); } catch (x) {} renderMain(); main.scrollIntoView({ block: "start" }); return; }
+  if (b.dataset.add) { const list = getP(b.dataset.add); list.push(NOUV[b.dataset.add.split(".").at(-1)]()); save(); renderMain(); return; }
+  if (b.dataset.del) { getP(b.dataset.del).splice(+b.dataset.i, 1); save(); renderMain(); return; }
+  if (b.id === "b-save") { save(); toast("Brouillon enregistré."); }
+  if (b.id === "b-reset") { S = exemple(); save(); renderMain(); toast("Exemple rechargé."); }
+  if (b.id === "b-submit" && !b.disabled) toast("Prototype : dans l'application, le dossier passe au statut « Soumis à l'UEP » et n'est plus modifiable.");
+});
+renderMain();
+})();
+</script>

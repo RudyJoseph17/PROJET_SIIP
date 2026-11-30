@@ -1,0 +1,119 @@
+@model ReferentielsViewModel
+@{
+    ViewData["Title"] = "Référentiels de la Banque de projets";
+    ViewData["Subtitle"] = "Administration : PSDH, budgétisation programmatique, questions de la grille d'analyse";
+    var onglet = ViewData["Onglet"] as string ?? DomaineReferentiel.Psdh;
+    var onglets = new[] { (DomaineReferentiel.Psdh, "PSDH"), (DomaineReferentiel.Budget, "Budgétisation programmatique"), ("QUESTIONS", "Questions de la grille"), ("RUBRIQUES", "Nomenclature budgétaire") };
+
+    async Task Arbre(int? parent, int profondeur)
+    {
+        foreach (var e in Model.Enfants(parent))
+        {
+            var sous = DomaineReferentiel.Niveaux(Model.Domaine).SkipWhile(n => n != e.Niveau).Skip(1).FirstOrDefault();
+            <tr class="@(e.Actif ? "" : "text-muted")">
+                <td style="padding-left:@(0.75 + profondeur * 1.5)rem">
+                    <span class="badge badge-light mr-1">@NiveauReferentiel.Libelle(e.Niveau)</span>
+                    @if (!string.IsNullOrWhiteSpace(e.Code)) { <strong>@e.Code</strong> } @e.Libelle
+                    @if (!e.Actif) { <span class="badge badge-secondary ml-1">désactivé</span> }
+                </td>
+                @if (Model.Domaine == DomaineReferentiel.Budget) { <td class="small">@e.Ministere</td> }
+                <td class="text-center">@e.NbUtilisations</td>
+                <td class="text-right text-nowrap">
+                    @if (sous is not null)
+                    {
+                        <a asp-action="Edit" asp-route-domaine="@Model.Domaine" asp-route-niveau="@sous" asp-route-parent="@e.IdReferentiel" class="btn btn-sm btn-outline-success" title="Ajouter un @NiveauReferentiel.Libelle(sous).ToLower()"><i class="fas fa-plus fa-sm"></i></a>
+                    }
+                    <a asp-action="Edit" asp-route-id="@e.IdReferentiel" class="btn btn-sm btn-outline-primary" title="Modifier"><i class="fas fa-edit fa-sm"></i></a>
+                    <form asp-action="Supprimer" asp-route-id="@e.IdReferentiel" method="post" class="d-inline" data-confirm="Supprimer « @e.Libelle » ?">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer"><i class="fas fa-trash-alt fa-sm"></i></button>
+                    </form>
+                </td>
+            </tr>
+            await Arbre(e.IdReferentiel, profondeur + 1);
+        }
+    }
+}
+
+<partial name="_NavModule" />
+
+<ul class="nav nav-pills mb-3">
+    @foreach (var (cle, lib) in onglets)
+    {
+        <li class="nav-item"><a class="nav-link @(onglet == cle ? "active" : "")" asp-action="Index" asp-route-onglet="@cle">@lib</a></li>
+    }
+</ul>
+
+@if (onglet is DomaineReferentiel.Psdh or DomaineReferentiel.Budget)
+{
+    var premier = DomaineReferentiel.Niveaux(onglet)[0];
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <span>@DomaineReferentiel.Libelle(onglet)</span>
+            <a asp-action="Edit" asp-route-domaine="@onglet" asp-route-niveau="@premier" class="btn btn-sm btn-primary"><i class="fas fa-plus fa-sm mr-1"></i> @NiveauReferentiel.Libelle(premier)</a>
+        </div>
+        <div class="card-body">
+            <p class="small text-muted">
+                @(onglet == DomaineReferentiel.Psdh
+                    ? "Grand chantier > programme > sous-programme : choisis par le promoteur à la section 1.2 du dossier."
+                    : "Programme > sous-programme budgétaires : choisis à la section 1.3 du dossier. Un programme rattaché à un ministère n'est proposé qu'aux dossiers de ce ministère.")
+                Un élément utilisé par un dossier ne peut pas être supprimé : désactivez-le.
+            </p>
+            @if (Model.Elements.Count == 0)
+            {
+                <p class="text-muted mb-0">Aucun élément. Commencez par ajouter un @NiveauReferentiel.Libelle(premier).ToLower().</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm mb-0">
+                        <thead class="thead-light"><tr><th>Élément</th>@if (onglet == DomaineReferentiel.Budget) { <th>Ministère</th> }<th class="text-center">Dossiers</th><th></th></tr></thead>
+                        <tbody>@{ await Arbre(null, 0); }</tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+}
+else if (onglet == "QUESTIONS")
+{
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <span>Critères de la grille d'analyse (modèle DIP / DDP)</span>
+            <a asp-action="Question" class="btn btn-sm btn-primary"><i class="fas fa-plus fa-sm mr-1"></i> Question</a>
+        </div>
+        <div class="card-body">
+            <p class="small text-muted">Les questions actives sont copiées dans chaque nouvelle grille. Les grilles déjà générées conservent leurs questions d'origine.</p>
+            <table class="table table-bordered table-sm mb-0">
+                <thead class="thead-light"><tr><th>N°</th><th>Partie</th><th>Question</th><th>État</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var q in Model.Questions)
+                    {
+                        <tr class="@(q.Actif ? "" : "text-muted")">
+                            <td>@q.Numero</td><td class="small">@q.Partie</td><td>@q.Libelle</td>
+                            <td>@(q.Actif ? "Active" : "Désactivée")</td>
+                            <td class="text-right"><a asp-action="Question" asp-route-numero="@q.Numero" class="btn btn-sm btn-outline-primary"><i class="fas fa-edit fa-sm"></i></a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">Nomenclature budgétaire (lecture seule)</div>
+        <div class="card-body">
+            <p class="small text-muted">Rubriques de la FIOP (rubrique 34), complétées de deux postes du Guide DIP sans code FIOP. Modifiable par script (07_donnees.sql).</p>
+            <table class="table table-bordered table-sm mb-0">
+                <thead class="thead-light"><tr><th>Code</th><th>Rubrique</th><th>Source</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Rubriques)
+                    {
+                        <tr class="@(r.EstGroupe ? "font-weight-bold table-light" : "")"><td>@r.CodeAffiche</td><td class="@(r.EstGroupe ? "" : "pl-4")">@r.Libelle</td><td>@r.SourceDoc</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

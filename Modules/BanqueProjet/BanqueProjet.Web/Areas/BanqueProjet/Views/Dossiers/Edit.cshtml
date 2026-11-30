@@ -1,0 +1,172 @@
+@*
+    Saisie du dossier de projet (formulaire validé : FIOP + Document définitif DIP).
+    Les parties 1 et 3 à 6 sont construites par le script de la page à partir de l'état JSON ;
+    à l'envoi, tout le dossier est transmis dans le champ caché « Donnees » (contrôlé par le serveur
+    puis par PKG_BP_DOSSIER). Le projet, le responsable et les études sont repris automatiquement.
+*@
+@model DossierEditViewModel
+@{
+    var d = Model.Dossier!;
+    var r = Model.Responsable!;
+    ViewData["Title"] = d.TitreProjet ?? d.CodeDossier;
+    ViewData["Subtitle"] = $"Dossier de projet {d.CodeDossier} · {StatutDossier.Libelle(d.Statut)}";
+    ViewData["LiensOnglets"] = true;
+    string D(DateTime? v) => v?.ToString("dd/MM/yyyy") ?? "—";
+    var demande = d.Statut is StatutDossier.ComplementUep or StatutDossier.ComplementDip
+        ? d.Journal.LastOrDefault(h => h.NouveauStatut == d.Statut) : null;
+    var onglets = new[]
+    {
+        ("porteur", "Projet et porteur"), ("resume", "1. Résumé"), ("etudes", "2. Études"), ("activites", "3. Activités"),
+        ("finances", "4. Finances"), ("gestion", "5. Gestion"), ("legal", "6. Aspects légaux"), ("conclusion", "Conclusion"), ("pieces", $"Pièces jointes ({d.NbAnnexes})"),
+    };
+    var ongletActif = onglets.Any(o => o.Item1 == Model.Onglet) ? Model.Onglet! : "porteur";
+}
+@section Styles {
+    <partial name="_Styles" />
+    <style>
+        #form-dossier .tab-content { min-height: 20rem; }
+        #form-dossier td input, #form-dossier td select, #form-dossier td textarea { font-size: .8rem; padding: .2rem .35rem; height: auto; }
+        #form-dossier td input[type=number] { min-width: 7.5rem; text-align: right; }
+        #form-dossier td select { min-width: 9rem; }
+        #form-dossier td.calc { background: #eef2f8; font-weight: 700; text-align: right; white-space: nowrap; }
+        #form-dossier .sticky-col { position: sticky; left: 0; background: #fff; z-index: 1; min-width: 14rem; }
+        #form-dossier tr.bp-total .sticky-col, #form-dossier tr.bp-groupe .sticky-col { background: inherit; }
+        #form-dossier .gantt td { text-align: center; }
+        #form-dossier .gantt td.on { background: #dce6f5; }
+        #form-dossier .rubsel { min-width: 17rem; }
+        #form-dossier .sec { padding: 1rem 0; border-top: 1px dashed #e3e6f0; }
+        #form-dossier .sec:first-child { border-top: 0; padding-top: 0; }
+        #form-dossier .sec h6 { font-weight: 800; color: #3a3b45; }
+        #form-dossier .aide { font-size: .8rem; color: #858796; }
+        #form-dossier .act-cout { border: 1px solid #e3e6f0; border-radius: .35rem; padding: .5rem; margin-bottom: .75rem; }
+        .bp-synthese dd { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: .2rem; }
+    </style>
+}
+@section PageActions {
+    <a asp-action="Details" asp-route-id="@d.IdDossier" class="btn btn-sm btn-outline-secondary shadow-sm"><i class="fas fa-eye fa-sm mr-1"></i> Aperçu et suivi</a>
+}
+
+<partial name="_NavModule" />
+
+@if (demande is not null)
+{
+    <div class="alert alert-warning shadow-sm">
+        <i class="fas fa-comment-dots mr-2"></i><strong>@ActionDossier.Libelle(demande.Action)</strong>
+        (@demande.ActeurNom, le @demande.DateAction.ToString("dd/MM/yyyy")) :
+        <div class="mt-1 bp-texte">@demande.Commentaire</div>
+    </div>
+}
+
+<div class="row">
+    <div class="col-xl-9 col-lg-8">
+        <form asp-action="Edit" asp-route-id="@d.IdDossier" method="post" enctype="multipart/form-data" id="form-dossier" novalidate>
+            <input type="hidden" asp-for="Donnees" id="Donnees" value="" />
+            <input type="hidden" asp-for="Onglet" id="Onglet" value="@ongletActif" />
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+            }
+
+            <div class="card shadow mb-4">
+                <div class="card-header py-2">
+                    <ul class="nav nav-tabs card-header-tabs flex-nowrap overflow-auto" role="tablist" id="onglets">
+                        @foreach (var (cle, lib) in onglets)
+                        {
+                            <li class="nav-item"><a class="nav-link text-nowrap @(cle == ongletActif ? "active" : "")" data-toggle="tab" href="#pane-@cle" role="tab" data-cle="@cle">@lib</a></li>
+                        }
+                    </ul>
+                </div>
+                <div class="card-body tab-content">
+
+                    @* ------------------------------------------------ Projet et porteur *@
+                    <div class="tab-pane fade @(ongletActif == "porteur" ? "show active" : "")" id="pane-porteur" role="tabpanel">
+                        <div class="sec">
+                            <h6>Projet validé <span class="bp-chip bp-chip-src">Identification projet</span></h6>
+                            <p class="aide">Le titre et le ministère de tutelle sont repris du projet validé dans le module Identification projet ; ils ne sont pas modifiables ici.</p>
+                            <dl class="row small mb-0">
+                                <dt class="col-sm-4">Projet</dt><dd class="col-sm-8">@d.CodeFiche</dd>
+                                <dt class="col-sm-4">Titre du projet</dt><dd class="col-sm-8 font-weight-bold">@d.TitreProjet</dd>
+                                <dt class="col-sm-4">Ministère / organisme de tutelle</dt><dd class="col-sm-8">@(d.MinistereInstitution ?? d.Ministere)</dd>
+                                <dt class="col-sm-4">Études de projet validées le</dt><dd class="col-sm-8">@D(d.DateValidationProjet)</dd>
+                                <dt class="col-sm-4">Date d'inscription <span class="bp-chip bp-chip-fiop">FIOP 1</span></dt><dd class="col-sm-8">Fournie à la validation du dossier par la DIP</dd>
+                            </dl>
+                        </div>
+                        <div class="sec">
+                            <h6>Responsable du projet <span class="bp-chip bp-chip-src">Utilisateur connecté</span></h6>
+                            <p class="aide">Le responsable est l'utilisateur qui a ouvert le dossier ; ses coordonnées proviennent de son profil.</p>
+                            <dl class="row small mb-0">
+                                <dt class="col-sm-4">Nom et prénom</dt><dd class="col-sm-8">@r.Prenom @r.Nom</dd>
+                                <dt class="col-sm-4">Ministère</dt><dd class="col-sm-8">@r.Ministere</dd>
+                                <dt class="col-sm-4">Téléphone</dt><dd class="col-sm-8">@(r.Telephone ?? "—")</dd>
+                                <dt class="col-sm-4">Courriel</dt><dd class="col-sm-8">@(r.Courriel ?? "—")</dd>
+                            </dl>
+                            <p class="aide mt-2 mb-0">Les codes externe (bailleur) et interne (PIP) et l'exercice sont saisis par l'administrateur dans le module Programmation.</p>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade @(ongletActif == "resume" ? "show active" : "")" id="pane-resume" role="tabpanel"></div>
+
+                    @* ------------------------------------------------ Partie 2 : études *@
+                    <div class="tab-pane fade @(ongletActif == "etudes" ? "show active" : "")" id="pane-etudes" role="tabpanel">
+                        <p class="aide">Description des études validées dans le module Identification projet, reportée telle quelle (non modifiable ici).</p>
+                        <div class="sec">
+                            <h6>2.1 Étude de préfaisabilité <span class="small text-muted">(validée le @D(d.DateValidationPrefaisabilite))</span></h6>
+                            @if (string.IsNullOrWhiteSpace(d.DescriptionPrefaisabilite)) { <p class="bp-vide small">Aucune description saisie dans le module Identification projet.</p> }
+                            else { <div class="bg-light rounded p-2 bp-texte small">@d.DescriptionPrefaisabilite</div> }
+                        </div>
+                        <div class="sec">
+                            <h6>2.2 Étude de faisabilité <span class="small text-muted">(validée le @D(d.DateValidationFaisabilite))</span></h6>
+                            @if (string.IsNullOrWhiteSpace(d.DescriptionFaisabilite)) { <p class="bp-vide small">Aucune description saisie dans le module Identification projet.</p> }
+                            else { <div class="bg-light rounded p-2 bp-texte small">@d.DescriptionFaisabilite</div> }
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade @(ongletActif == "activites" ? "show active" : "")" id="pane-activites" role="tabpanel"></div>
+                    <div class="tab-pane fade @(ongletActif == "finances" ? "show active" : "")" id="pane-finances" role="tabpanel"></div>
+                    <div class="tab-pane fade @(ongletActif == "gestion" ? "show active" : "")" id="pane-gestion" role="tabpanel"></div>
+                    <div class="tab-pane fade @(ongletActif == "legal" ? "show active" : "")" id="pane-legal" role="tabpanel"></div>
+
+                    @* ------------------------------------------------ Conclusion *@
+                    <div class="tab-pane fade @(ongletActif == "conclusion" ? "show active" : "")" id="pane-conclusion" role="tabpanel">
+                        <div id="conclusion-champs"></div>
+                    </div>
+
+                    @* ------------------------------------------------ Pièces jointes *@
+                    <div class="tab-pane fade @(ongletActif == "pieces" ? "show active" : "")" id="pane-pieces" role="tabpanel">
+                        <h6 class="font-weight-bold">Pièces jointes du projet</h6>
+                        <partial name="_PiecesJointes" model="new PiecesJointesViewModel { Dossier = d, Modifiable = true, DansFormulaire = true }" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow mb-4">
+                <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
+                    <span class="small text-muted mb-2 mb-md-0">Enregistrez régulièrement. La soumission exige un dossier complet à 100 %.</span>
+                    <div>
+                        <button type="submit" name="commande" value="enregistrer" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Enregistrer</button>
+                        <button type="submit" name="commande" value="soumettre" class="btn btn-success"
+                                onclick="return confirm('Enregistrer et soumettre le dossier à l\'UEP ? Il ne sera plus modifiable sauf demande de correction.');">
+                            <i class="fas fa-paper-plane mr-1"></i> Enregistrer et soumettre
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-xl-3 col-lg-4">
+        <partial name="_Progression" model="d" />
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Synthèse financière (HTG)</div>
+            <div class="card-body small"><dl class="row mb-0 bp-synthese" id="synthese"></dl></div>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="bp-etat">@Html.Raw(Model.EtatJson)</script>
+<script type="application/json" id="bp-ref">@Html.Raw(Model.ReferentielsJson)</script>
+<script type="application/json" id="bp-lieux">@Html.Raw(Model.LieuxJson)</script>
+
+@section Scripts {
+    <partial name="_EditScript" />
+}

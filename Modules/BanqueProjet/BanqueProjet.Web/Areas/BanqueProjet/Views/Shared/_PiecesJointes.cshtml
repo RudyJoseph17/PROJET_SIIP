@@ -1,0 +1,90 @@
+@*
+    Pièces jointes du dossier. Deux usages :
+      - DansFormulaire = true  : dans le formulaire de saisie (les fichiers partent avec « Enregistrer ») ;
+      - DansFormulaire = false : sur la fiche du dossier (formulaires autonomes Dossiers/AjouterPieces et SupprimerPiece).
+    L'ajout et le retrait ne sont possibles que lorsque le dossier est modifiable par son promoteur.
+*@
+@model PiecesJointesViewModel
+@{
+    var d = Model.Dossier;
+    var peutAjouter = Model.Modifiable && d.NbAnnexes < LimitesAnnexes.NombreMax;
+    string Taille(long o) => o < 1024 * 1024 ? $"{Math.Max(1, o / 1024)} Ko" : $"{o / 1048576.0:0.#} Mo";
+
+    async Task Champs()
+    {
+        <div class="form-row">
+            <div class="form-group col-md-5">
+                <label for="CategorieAnnexes" class="small font-weight-bold">Catégorie</label>
+                <select id="CategorieAnnexes" name="CategorieAnnexes" class="custom-select custom-select-sm">
+                    @foreach (var c in Listes.CategoriesAnnexe) { <option value="@c.Key">@c.Value</option> }
+                </select>
+            </div>
+            <div class="form-group col-md-7">
+                <label for="NouvellesAnnexes" class="small font-weight-bold">Fichiers à joindre</label>
+                <input id="NouvellesAnnexes" name="NouvellesAnnexes" type="file" multiple class="form-control-file" accept="@LimitesAnnexes.Accept" />
+            </div>
+            <div class="form-group col-12 mb-2">
+                <input id="DescriptionAnnexes" name="DescriptionAnnexes" class="form-control form-control-sm" maxlength="300" placeholder="Description (facultatif), ex. : étude d'impact environnemental, plans de la toiture…" />
+            </div>
+        </div>
+    }
+}
+<p class="small text-muted mb-2">
+    Études, plans et devis, cartes, photos, organigrammes, conventions, lettres d'engagement, calendrier de remboursement, etc.
+    @LimitesAnnexes.NombreMax fichiers au maximum, 20 Mo chacun (pdf, Word, Excel, PowerPoint, jpg, png). <span class="badge badge-secondary">@d.NbAnnexes / @LimitesAnnexes.NombreMax</span>
+</p>
+@if (d.Annexes.Count == 0)
+{
+    <p class="small text-muted font-italic">Aucune pièce jointe.</p>
+}
+else
+{
+    <ul class="list-group mb-3">
+        @foreach (var a in d.Annexes)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-start small">
+                <div class="mr-2">
+                    <span class="badge badge-light">@Listes.Libelle(Listes.CategoriesAnnexe, a.Categorie)</span>
+                    <a asp-controller="Dossiers" asp-action="Annexe" asp-route-id="@d.IdDossier" asp-route-idAnnexe="@a.IdAnnexe" class="font-weight-bold">@a.NomFichier</a>
+                    <span class="text-muted">(@Taille(a.Taille))</span>
+                    @if (!string.IsNullOrWhiteSpace(a.Description)) { <div>@a.Description</div> }
+                    <div class="text-muted">Ajouté le @a.DateAjout.ToString("dd/MM/yyyy") par @a.AjoutePar</div>
+                </div>
+                @if (Model.Modifiable)
+                {
+                    if (Model.DansFormulaire)
+                    {
+                        <button type="submit" name="commande" value="supprimer-annexe-@a.IdAnnexe" class="btn btn-sm btn-outline-danger"
+                                onclick="return confirm('Retirer cette pièce jointe ?');" aria-label="Retirer la pièce jointe"><i class="fas fa-trash-alt"></i></button>
+                    }
+                    else
+                    {
+                        <form asp-controller="Dossiers" asp-action="SupprimerPiece" asp-route-id="@d.IdDossier" method="post" data-confirm="Retirer cette pièce jointe ?">
+                            <input type="hidden" name="idAnnexe" value="@a.IdAnnexe" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Retirer la pièce jointe"><i class="fas fa-trash-alt"></i></button>
+                        </form>
+                    }
+                }
+            </li>
+        }
+    </ul>
+}
+@if (peutAjouter)
+{
+    if (Model.DansFormulaire)
+    {
+        await Champs();
+        <p class="small text-muted mb-0">Les fichiers sont ajoutés à l'enregistrement du dossier.</p>
+    }
+    else
+    {
+        <form asp-controller="Dossiers" asp-action="AjouterPieces" asp-route-id="@d.IdDossier" method="post" enctype="multipart/form-data">
+            @{ await Champs(); }
+            <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-paperclip mr-1"></i> Joindre</button>
+        </form>
+    }
+}
+else if (Model.Modifiable)
+{
+    <p class="small text-warning mb-0">Nombre maximal de pièces jointes atteint : retirez-en une pour en ajouter.</p>
+}

@@ -1,0 +1,65 @@
+@*
+    Résumé exécutif : titre, durée, activités (chronogramme et coûts) et cadre logique.
+*@
+@model DocumentViewModel
+@{
+    Layout = "_LayoutImpression";
+    var d = Model.Dossier;
+    var fr = CultureInfo.GetCultureInfo("fr-FR");
+    string F(decimal v) => v.ToString("N0", fr);
+    string Fn(decimal v) => v == 0 ? "" : v.ToString("N0", fr);
+    var annees = Enumerable.Range(1, Model.AnneesAffichees).ToList();
+    ViewData["Title"] = "Résumé exécutif du projet";
+    ViewData["Subtitle"] = $"Dossier {d.CodeDossier} · projet {d.CodeFiche} · {StatutDossier.Libelle(d.Statut)}";
+    var rn = d.Sources.Where(s => s.Categorie == "RN").Sum(s => s.Total);
+    var re = d.Sources.Where(s => s.Categorie == "RE").Sum(s => s.Total);
+}
+
+<h2 class="h4 font-weight-bold text-gray-900 mb-3">@d.TitreProjet</h2>
+
+<div class="row mb-3">
+    <div class="col-sm-6 col-lg-3 mb-2"><div class="border rounded p-2 h-100"><div class="small text-muted">Coût total d'exécution</div><div class="h5 font-weight-bold mb-0">@F(d.CoutTotal) <small>HTG</small></div></div></div>
+    <div class="col-sm-6 col-lg-3 mb-2"><div class="border rounded p-2 h-100"><div class="small text-muted">Durée</div><div class="h5 font-weight-bold mb-0">@(d.DureeMois is null ? "—" : $"{d.DureeMois} mois")</div><div class="small">@d.Duree</div></div></div>
+    <div class="col-sm-6 col-lg-3 mb-2"><div class="border rounded p-2 h-100"><div class="small text-muted">Financement national / externe</div><div class="h5 font-weight-bold mb-0">@(d.FinancementTotal == 0 ? "—" : $"{rn * 100 / d.FinancementTotal:0} % / {re * 100 / d.FinancementTotal:0} %")</div></div></div>
+    <div class="col-sm-6 col-lg-3 mb-2"><div class="border rounded p-2 h-100"><div class="small text-muted">Bénéficiaires directs</div><div class="h5 font-weight-bold mb-0">@F(d.TotalDirects)</div></div></div>
+</div>
+
+<table class="table table-bordered table-sm bp-table">
+    <tr><th style="width:25%">Ministère / organisme de tutelle</th><td>@(d.MinistereInstitution ?? d.Ministere)</td></tr>
+    <tr><th>Responsable du projet</th><td>@Model.Responsable.Prenom @Model.Responsable.Nom@(string.IsNullOrWhiteSpace(Model.Responsable.Courriel) ? "" : " · " + Model.Responsable.Courriel)</td></tr>
+    <tr><th>PSDH</th><td>@string.Join(" > ", new[] { d.GrandChantier, d.ProgrammePsdh, d.SousProgrammePsdh }.Where(x => !string.IsNullOrWhiteSpace(x)))</td></tr>
+    <tr><th>Budgétisation programmatique</th><td>@string.Join(" > ", new[] { d.ProgrammeBudg, d.SousProgrammeBudg }.Where(x => !string.IsNullOrWhiteSpace(x)))</td></tr>
+    <tr><th>Localisation</th><td>@(d.TypeLocalisation == "INTANGIBLE" ? "Intangible" : string.Join(" ; ", d.Sites.Select(s => s.Libelle)))</td></tr>
+    <tr><th>Objectif général</th><td class="bp-texte">@d.ObjectifGeneral</td></tr>
+</table>
+
+<h5 class="bp-section-titre">Activités : chronogramme et coûts (gourdes)</h5>
+<div class="table-responsive">
+    <table class="table table-bordered table-sm bp-table">
+        <thead class="thead-light">
+            <tr><th rowspan="2">#</th><th rowspan="2">Activité</th><th colspan="@annees.Count" class="text-center">Chronogramme et coût par année</th><th rowspan="2" class="num">Coût total</th></tr>
+            <tr>@foreach (var a in annees) { <th class="num">Année @a</th> }</tr>
+        </thead>
+        <tbody>
+            @foreach (var a in d.Activites)
+            {
+                var t = d.CoutActiviteParAnnee(a.Ordre);
+                var ans = a.ListeAnnees;
+                <tr>
+                    <td>@a.Ordre.ToString("00")</td>
+                    <td>@a.Titre<div class="small text-muted">@a.Resultats</div></td>
+                    @foreach (var y in annees)
+                    {
+                        <td class="num" style="@(ans.Contains(y) ? "background:#dce6f5" : "")">@Fn(t[y - 1])</td>
+                    }
+                    <td class="num font-weight-bold">@F(t.Sum())</td>
+                </tr>
+            }
+            <tr class="bp-total"><td colspan="2">Total</td>@foreach (var y in annees) { <td class="num">@F(d.CoutParAnnee[y - 1])</td> }<td class="num">@F(d.CoutTotal)</td></tr>
+        </tbody>
+    </table>
+</div>
+<p class="small text-muted">Les cellules colorées indiquent les années d'exécution prévues au chronogramme.</p>
+
+<h5 class="bp-section-titre">Cadre logique</h5>
+<partial name="_CadreLogique" model="d" />

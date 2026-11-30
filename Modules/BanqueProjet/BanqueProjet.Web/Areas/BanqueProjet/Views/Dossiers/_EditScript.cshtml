@@ -1,0 +1,444 @@
+@* Script du formulaire de saisie du dossier (repris du prototype validé). Aucun « arobase » dans ce fichier : syntaxe Razor. *@
+<script>
+(function () {
+    "use strict";
+    var NY = 10, YRS = []; for (var y = 0; y < NY; y++) YRS.push(y);
+    var lire = function (id) { return JSON.parse(document.getElementById(id).textContent || "{}"); };
+    var S = lire("bp-etat"), REF = lire("bp-ref"), LIEUX = lire("bp-lieux"), L = REF.listes;
+    var form = document.getElementById("form-dossier");
+    var modifie = false;
+
+    // ------------------------------------------------------------ Utilitaires
+    var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    var num = function (v) { var n = parseFloat(String(v == null ? "" : v).replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? n : 0; };
+    var fmt = function (n) { return Math.round(n).toLocaleString("fr-FR"); };
+    var pct = function (a, b) { return b ? (100 * a / b).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %" : "—"; };
+    var sum = function (a) { return (a || []).reduce(function (s, x) { return s + num(x); }, 0); };
+    var zeros = function () { return YRS.map(function () { return null; }); };
+    var n2 = function (i) { return String(i + 1).padStart(2, "0"); };
+    var lib = function (liste, code) { var x = (liste || []).filter(function (kv) { return kv.key === code; })[0]; return x ? x.value : (code || ""); };
+
+    // ------------------------------------------------------------ État
+    ["objectifs", "effets", "extrants", "sites", "emplois", "activites", "recurrents", "phases", "sources", "parties", "cadre", "marches"]
+        .forEach(function (k) { if (!Array.isArray(S[k])) S[k] = []; });
+    S.population = S.population || {};
+    S.typeLocalisation = S.typeLocalisation || "GEO";
+    var fixer = function (m) { var r = zeros(); (m || []).slice(0, NY).forEach(function (v, i) { r[i] = v; }); return r; };
+    S.activites.forEach(function (a) { a.annees = a.annees || []; a.couts = (a.couts || []).map(function (c) { return { rubrique: c.rubrique || "", montants: fixer(c.montants) }; }); });
+    S.sources.forEach(function (s) { s.montants = fixer(s.montants); });
+    var REC = {}, PH = {};
+    S.recurrents.forEach(function (r) { REC[r.groupe] = fixer(r.montants); });
+    S.phases.forEach(function (p) { PH[p.groupe] = { elaboration: p.elaboration, planification: p.planification, evaluation: p.evaluation }; });
+    var GROUPES = REF.rubriques.filter(function (r) { return !r.groupe; });
+    GROUPES.forEach(function (g) { REC[g.code] = REC[g.code] || zeros(); PH[g.code] = PH[g.code] || {}; });
+    L.niveauxCadre.forEach(function (n) { if (!S.cadre.some(function (c) { return c.niveau === n.key; })) S.cadre.push({ niveau: n.key }); });
+    if (S.objectifsSpec) delete S.objectifsSpec;
+    if (S.effets.length === 0) S.effets.push({});
+
+    // ------------------------------------------------------------ Champs liés à l'état
+    var racine = function () { return { S: S, REC: REC, PH: PH }; };
+    var getP = function (p) { return p.split(".").reduce(function (o, k) { return o == null ? undefined : o[k]; }, racine()); };
+    var setP = function (p, v) {
+        var ks = p.split("."), o = racine();
+        for (var i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null) o[ks[i]] = /^\d+$/.test(ks[i + 1]) ? [] : {}; o = o[ks[i]]; }
+        o[ks[ks.length - 1]] = v;
+    };
+    var idp = function (p) { return "f-" + p.replace(/\./g, "-"); };
+    var inp = function (p, type, attrs) { return '<input id="' + idp(p) + '" type="' + (type || "text") + '" class="form-control form-control-sm" data-p="' + p + '" value="' + esc(getP(p)) + '" ' + (attrs || "") + '>'; };
+    var nbr = function (p, attrs) { var v = getP(p); return '<input id="' + idp(p) + '" type="number" min="0" step="any" class="form-control form-control-sm" data-p="' + p + '" data-num value="' + (v == null || v === "" ? "" : v) + '" ' + (attrs || "") + '>'; };
+    var ta = function (p, rows, attrs) { return '<textarea id="' + idp(p) + '" class="form-control form-control-sm" data-p="' + p + '" rows="' + (rows || 3) + '" ' + (attrs || "") + '>' + esc(getP(p)) + '</textarea>'; };
+    var sel = function (p, opts, vide, attrs) {
+        var v = getP(p);
+        return '<select id="' + idp(p) + '" class="custom-select custom-select-sm" data-p="' + p + '" ' + (attrs || "") + '>' + (vide === false ? "" : '<option value="">— choisir —</option>')
+            + opts.map(function (o) { return '<option value="' + esc(o.key) + '"' + (String(o.key) === String(v == null ? "" : v) ? " selected" : "") + '>' + esc(o.value) + '</option>'; }).join("") + '</select>';
+    };
+    var radios = function (p, opts) {
+        var v = getP(p);
+        return '<div>' + opts.map(function (o, i) {
+            return '<div class="custom-control custom-radio custom-control-inline"><input type="radio" class="custom-control-input" id="' + idp(p) + '-' + i + '" name="' + idp(p) + '" data-p="' + p + '" value="' + esc(o.key) + '"' + (o.key === v ? " checked" : "") + '><label class="custom-control-label" for="' + idp(p) + '-' + i + '">' + esc(o.value) + '</label></div>';
+        }).join("") + '</div>';
+    };
+    var chk = function (p, libelle) { return '<div class="custom-control custom-checkbox mb-2"><input type="checkbox" class="custom-control-input" id="' + idp(p) + '" data-p="' + p + '" data-bool' + (getP(p) ? " checked" : "") + '><label class="custom-control-label" for="' + idp(p) + '">' + libelle + '</label></div>'; };
+    var fld = function (libelle, html, o) { o = o || {}; return '<div class="form-group ' + (o.col || "col-md-6") + '"><label class="small font-weight-bold mb-1">' + libelle + (o.req ? ' <span class="text-danger">*</span>' : "") + ' ' + (o.chip || "") + '</label>' + html + '</div>'; };
+    var fiop = function (n) { return '<span class="bp-chip bp-chip-fiop">FIOP ' + n + '</span>'; };
+    var SRC = '<span class="bp-chip bp-chip-src">Identification projet</span>';
+    var AUTO = '<span class="bp-chip bp-chip-fiop">Calculé</span>';
+    var req = '<span class="text-danger">*</span>';
+    var titre = function (t, chips) { return '<h6>' + t + ' ' + req + ' ' + (chips || "") + '</h6>'; };
+    var aide = function (t) { return '<p class="aide">' + t + '</p>'; };
+    var anneesTh = function (extra) { return YRS.map(function (i) { return '<th class="num">Année ' + (i + 1) + '</th>'; }).join("") + (extra || ""); };
+    var ajout = function (liste, libelle) { return '<button type="button" class="btn btn-sm btn-outline-primary" data-add="' + liste + '"><i class="fas fa-plus fa-sm mr-1"></i>' + libelle + '</button>'; };
+    var retrait = function (liste, i) { return '<button type="button" class="btn btn-sm btn-outline-danger" data-del="' + liste + '" data-i="' + i + '" aria-label="Retirer la ligne"><i class="fas fa-times"></i></button>'; };
+    var tableau = function (tete, corps, cls) { return '<div class="table-responsive"><table class="table table-bordered table-sm bp-table ' + (cls || "") + '"><thead class="thead-light"><tr>' + tete + '</tr></thead><tbody>' + corps + '</tbody></table></div>'; };
+
+    // Référentiels
+    var refs = function (liste, niveau, parent) { return (liste || []).filter(function (r) { return r.niveau === niveau && (parent === undefined || r.parent === parent); }).map(function (r) { return { key: r.id, value: r.libelle }; }); };
+    var lieux = function (parent) { return (LIEUX[String(parent || 0)] || []).map(function (l) { return { key: l[0], value: l[1] }; }); };
+    var optRubriques = function (p) {
+        var v = getP(p);
+        return '<select id="' + idp(p) + '" class="custom-select custom-select-sm rubsel" data-p="' + p + '"><option value="">— rubrique —</option>'
+            + GROUPES.map(function (g) {
+                return '<optgroup label="' + esc(g.code + " - " + g.libelle) + '">' + REF.rubriques.filter(function (r) { return r.groupe === g.code; }).map(function (r) {
+                    return '<option value="' + esc(r.code) + '"' + (r.code === v ? " selected" : "") + '>' + esc(r.codeAffiche + " - " + r.libelle) + '</option>';
+                }).join("") + '</optgroup>';
+            }).join("") + '</select>';
+    };
+
+    // ------------------------------------------------------------ Calculs
+    var nbAnnees = function () { var m = num(S.dureeMois); return m > 0 ? Math.ceil(m / 12) : 0; };
+    var dureeTexte = function (m) {
+        m = Math.round(num(m)); if (!m) return "—";
+        var a = Math.floor(m / 12), r = m % 12, t = [];
+        if (a) t.push(a === 1 ? "1 an" : a + " ans"); if (r) t.push(r + " mois");
+        return (m / 12).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " année(s) — " + t.join(" et ");
+    };
+    function calc() {
+        var C = {};
+        C.act = S.activites.map(function (a) { return YRS.map(function (y) { return a.couts.reduce(function (s, c) { return s + num(c.montants[y]); }, 0); }); });
+        C.actY = YRS.map(function (y) { return C.act.reduce(function (s, l) { return s + l[y]; }, 0); });
+        C.total = sum(C.actY);
+        C.rub = {};
+        S.activites.forEach(function (a) { a.couts.forEach(function (c) { if (!c.rubrique) return; C.rub[c.rubrique] = C.rub[c.rubrique] || YRS.map(function () { return 0; }); YRS.forEach(function (y) { C.rub[c.rubrique][y] += num(c.montants[y]); }); }); });
+        C.grp = {};
+        GROUPES.forEach(function (g) { C.grp[g.code] = YRS.map(function (y) { return REF.rubriques.filter(function (r) { return r.groupe === g.code; }).reduce(function (s, r) { return s + ((C.rub[r.code] || [])[y] || 0); }, 0); }); });
+        C.recY = YRS.map(function (y) { return GROUPES.reduce(function (s, g) { return s + num(REC[g.code][y]); }, 0); }); C.recT = sum(C.recY);
+        C.srcY = YRS.map(function (y) { return S.sources.reduce(function (s, x) { return s + num(x.montants[y]); }, 0); }); C.srcT = sum(C.srcY);
+        C.rn = S.sources.filter(function (x) { return x.categorie === "RN"; }).reduce(function (s, x) { return s + sum(x.montants); }, 0);
+        C.re = S.sources.filter(function (x) { return x.categorie === "RE"; }).reduce(function (s, x) { return s + sum(x.montants); }, 0);
+        var p = S.population;
+        C.popD = num(p.garconsDirects) + num(p.fillesDirects) + num(p.hommesDirects) + num(p.femmesDirects);
+        C.popI = num(p.garconsIndirects) + num(p.fillesIndirects) + num(p.hommesIndirects) + num(p.femmesIndirects);
+        C.emp = { eh: 0, ef: 0, ph: 0, pf: 0 };
+        S.emplois.forEach(function (e) { if (e.periode === "POST_PROJET") { C.emp.ph += num(e.hommes); C.emp.pf += num(e.femmes); } else { C.emp.eh += num(e.hommes); C.emp.ef += num(e.femmes); } });
+        return C;
+    }
+
+    // ------------------------------------------------------------ Partie 1
+    function vueResume() {
+        var p = "S.population";
+        var psdh = REF.psdh, bud = REF.budget;
+        var h = '';
+        h += '<div class="sec">' + titre("1.1 Titre du projet", SRC) + '<p class="font-weight-bold mb-0">' + esc(document.querySelector("h1") ? document.querySelector("h1").textContent : "") + '</p>' + aide("Repris du projet validé (module Identification projet).") + '</div>';
+        h += '<div class="sec">' + titre("1.2 Lien au Plan stratégique de développement d'Haïti (PSDH)", fiop("5 à 9")) + '<div class="form-row">'
+            + fld("Grand chantier", sel("S.idGrandChantier", refs(psdh, "GRAND_CHANTIER"), true, 'data-rerender="resume" data-enfants="S.idProgrammePsdh,S.idSousProgrammePsdh"'), { req: 1 })
+            + fld("Programme", sel("S.idProgrammePsdh", S.idGrandChantier ? refs(psdh, "PROGRAMME", num(S.idGrandChantier)) : [], true, 'data-rerender="resume" data-enfants="S.idSousProgrammePsdh"'), { req: 1 })
+            + fld("Sous-programme", sel("S.idSousProgrammePsdh", S.idProgrammePsdh ? refs(psdh, "SOUS_PROGRAMME", num(S.idProgrammePsdh)) : []), { req: 1 })
+            + fld("Cible prioritaire du gouvernement", radios("S.ciblePrioritaire", [{ key: "OUI", value: "Oui" }, { key: "NON", value: "Non" }]), { req: 1, chip: fiop(9) })
+            + '</div></div>';
+        h += '<div class="sec">' + titre("1.3 Lien avec la budgétisation programmatique") + aide("Programme et sous-programme budgétaires auxquels le projet est rattaché (référentiel géré par l'administrateur).")
+            + '<div class="form-row">'
+            + fld("Programme budgétaire", sel("S.idProgrammeBudg", refs(bud, "PROGRAMME"), true, 'data-rerender="resume" data-enfants="S.idSousProgrammeBudg"'), { req: 1 })
+            + fld("Sous-programme budgétaire", sel("S.idSousProgrammeBudg", S.idProgrammeBudg ? refs(bud, "SOUS_PROGRAMME", num(S.idProgrammeBudg)) : []), { req: 1 })
+            + '</div>' + (bud.length === 0 ? '<div class="alert alert-warning small mb-0">Le référentiel de la budgétisation programmatique est vide : demandez à l\'administrateur de le compléter.</div>' : "") + '</div>';
+        h += '<div class="sec">' + titre("1.4 Historique") + aide("Antécédents, situation actuelle, expériences antérieures, démarches de préparation et participation des agences impliquées.") + ta("S.historique", 4) + '</div>';
+        h += '<div class="sec">' + titre("1.5 Justification et contexte", fiop(10)) + aide("Relation entre l'objectif du projet et le problème à résoudre ; cohérence avec les plans sectoriels, locaux, régionaux, nationaux et les autres projets ; données quantitatives.") + ta("S.justification", 5) + '</div>';
+        h += '<div class="sec">' + titre("1.6 Objectif général", SRC) + aide("Se rapporte à l'objectif du programme et du sous-programme auquel le projet se rattache.") + ta("S.objectifGeneral", 2) + '</div>';
+        h += '<div class="sec">' + titre("1.7 Objectifs spécifiques") + aide("Résultat concret et immédiat qui justifie la production des extrants.")
+            + tableau('<th>#</th><th>Objectif spécifique</th><th></th>', S.objectifs.map(function (o, i) { return '<tr><td>' + (i + 1) + '</td><td>' + ta("S.objectifs." + i + ".texte", 2, 'maxlength="4000"') + '</td><td>' + retrait("objectifs", i) + '</td></tr>'; }).join(""))
+            + ajout("objectifs", "Ajouter un objectif spécifique") + '</div>';
+        h += '<div class="sec">' + titre("1.8 Effets attendus et indicateurs de résultats", fiop("25, 26")) + aide("Résultats à moyen terme sur le plan du développement. Chaque effet a son indicateur de résultat.")
+            + tableau('<th>#</th><th>Effet attendu</th><th>Indicateur de résultat</th><th></th>', S.effets.map(function (e, i) { return '<tr><td>' + (i + 1) + '</td><td>' + ta("S.effets." + i + ".effet", 2, 'maxlength="4000"') + '</td><td>' + ta("S.effets." + i + ".indicateur", 2, 'maxlength="4000"') + '</td><td>' + retrait("effets", i) + '</td></tr>'; }).join(""))
+            + ajout("effets", "Ajouter un effet et son indicateur") + '</div>';
+        h += '<div class="sec">' + titre("1.9 Extrants", fiop(27)) + aide("Résultats concrets immédiats de la mise en œuvre des intrants, mesurables.")
+            + tableau('<th>#</th><th>Extrant</th><th>Indicateur de mesure</th><th>Unité</th><th>Cible</th><th></th>', S.extrants.map(function (e, i) {
+                return '<tr><td>' + (i + 1) + '</td><td>' + inp("S.extrants." + i + ".extrant", "text", 'maxlength="1000"') + '</td><td>' + inp("S.extrants." + i + ".indicateur", "text", 'maxlength="1000"') + '</td><td>' + inp("S.extrants." + i + ".unite", "text", 'maxlength="100"') + '</td><td>' + inp("S.extrants." + i + ".cible", "text", 'maxlength="100"') + '</td><td>' + retrait("extrants", i) + '</td></tr>';
+            }).join("")) + ajout("extrants", "Ajouter un extrant") + '</div>';
+        h += '<div class="sec">' + titre("1.10 Population visée", fiop(11))
+            + tableau('<th>Population cible</th><th class="num">Bénéficiaires directs</th><th class="num">Bénéficiaires indirects</th><th class="num">Total</th>',
+                [["Enfants garçons", "garcons"], ["Enfants filles", "filles"], ["Hommes", "hommes"], ["Femmes", "femmes"]].map(function (x) {
+                    return '<tr><td>' + x[0] + '</td><td>' + nbr(p + "." + x[1] + "Directs", 'step="1"') + '</td><td>' + nbr(p + "." + x[1] + "Indirects", 'step="1"') + '</td><td class="calc" data-c="pop-' + x[1] + '"></td></tr>';
+                }).join("") + '<tr class="bp-total"><td>Total</td><td class="num" data-c="popD"></td><td class="num" data-c="popI"></td><td class="num" data-c="popT"></td></tr>')
+            + '<div class="form-row">' + fld("Description des groupes visés", ta("S.populationDescription", 2)) + fld("Groupes vulnérables bénéficiaires", ta("S.groupesVulnerables", 2)) + '</div></div>';
+        h += '<div class="sec">' + titre("1.11 Échelon territorial", fiop(20)) + radios("S.echelon", L.echelons) + '</div>';
+        h += '<div class="sec">' + titre("1.12 Type de localisation", fiop("21, 22") + " " + SRC)
+            + radios("S.typeLocalisation", [{ key: "GEO", value: "Géographique" }, { key: "INTANGIBLE", value: "Intangible (sans localisation physique)" }]).replace(/data-p="S.typeLocalisation"/g, 'data-p="S.typeLocalisation" data-rerender="resume"');
+        if (S.typeLocalisation !== "INTANGIBLE") {
+            h += tableau('<th>Département</th><th>Arrondissement</th><th>Commune</th><th>Section communale</th><th>Habitation / localité / quartier</th><th></th>', S.sites.map(function (s, i) {
+                var b = "S.sites." + i + ".";
+                return '<tr><td>' + sel(b + "idDepartement", lieux(0), true, 'data-rerender="resume" data-enfants="' + b + 'idArrondissement,' + b + 'idCommune,' + b + 'idSection"')
+                    + '</td><td>' + sel(b + "idArrondissement", s.idDepartement ? lieux(s.idDepartement) : [], true, 'data-rerender="resume" data-enfants="' + b + 'idCommune,' + b + 'idSection"')
+                    + '</td><td>' + sel(b + "idCommune", s.idArrondissement ? lieux(s.idArrondissement) : [], true, 'data-rerender="resume" data-enfants="' + b + 'idSection"')
+                    + '</td><td>' + sel(b + "idSection", s.idCommune ? lieux(s.idCommune) : [])
+                    + '</td><td>' + inp(b + "localite", "text", 'maxlength="200"') + '</td><td>' + retrait("sites", i) + '</td></tr>';
+            }).join("")) + ajout("sites", "Ajouter un site")
+                + '<div class="form-row mt-2">' + fld("Localisation géoréférencée (GPS : latitude, longitude)", inp("S.gps", "text", 'maxlength="100" placeholder="19.6656, -71.8394"'), { chip: fiop(21) }) + '</div>';
+        }
+        h += '</div>';
+        h += '<div class="sec">' + titre("1.13 Durée d'exécution", fiop(23)) + '<div class="form-row">'
+            + fld("Durée totale (en mois)", nbr("S.dureeMois", 'min="1" max="120" step="1"'), { req: 1, col: "col-md-4" })
+            + fld("Équivalent en années", '<input type="text" readonly class="form-control form-control-sm" data-c="duree">', { chip: AUTO, col: "col-md-8" }) + '</div></div>';
+        h += '<div class="sec"><h6>1.14 Coût total d\'exécution (gourdes) ' + fiop(24) + ' ' + AUTO + '</h6>' + aide("Calculé à partir des coûts des activités (partie 4).")
+            + tableau(anneesTh('<th class="num">Total</th>'), '<tr>' + YRS.map(function (y) { return '<td class="calc" data-c="actY-' + y + '"></td>'; }).join("") + '<td class="calc" data-c="actT"></td></tr>') + '</div>';
+        h += '<div class="sec">' + titre("1.15 Bénéfices du projet", fiop(11)) + aide("<strong>Bénéfices directs.</strong> Emplois à créer pendant l'exécution et durant la phase d'opération (post-projet).")
+            + tableau('<th>Type d\'emploi</th><th>Description</th><th>Période</th><th class="num">Hommes</th><th class="num">Femmes</th><th>Localisation</th><th></th>', S.emplois.map(function (e, i) {
+                var b = "S.emplois." + i + ".";
+                return '<tr><td>' + inp(b + "typeEmploi", "text", 'maxlength="200"') + '</td><td>' + inp(b + "description", "text", 'maxlength="1000"') + '</td><td>' + sel(b + "periode", L.periodes, false) + '</td><td>' + nbr(b + "hommes", 'step="1"') + '</td><td>' + nbr(b + "femmes", 'step="1"') + '</td><td>' + inp(b + "localisation", "text", 'maxlength="200"') + '</td><td>' + retrait("emplois", i) + '</td></tr>';
+            }).join("") + '<tr class="bp-total"><td colspan="3">Pendant l\'exécution / après (post-projet)</td><td class="num" data-c="empH"></td><td class="num" data-c="empF"></td><td colspan="2"></td></tr>')
+            + ajout("emplois", "Ajouter un type d'emploi")
+            + '<div class="form-row mt-2">' + fld("Utilisation de biens et services achetés en Haïti", ta("S.biensServicesLocaux", 2)) + fld("Bénéfices indirects (social, économique, culturel, environnemental)", ta("S.beneficesIndirects", 2), { req: 1 }) + '</div></div>';
+        h += '<div class="sec">' + titre("1.16 Prise en compte du genre") + aide("Comment la parité homme / femme est intégrée durant tout le cycle du projet.") + ta("S.genre", 3) + '</div>';
+        return h;
+    }
+
+    // ------------------------------------------------------------ Partie 3
+    function vueActivites() {
+        var h = '<div class="sec">' + titre("3.1 Activités et résultats attendus", fiop(33))
+            + aide("Chaque activité est saisie une seule fois : elle alimente le chronogramme, les coûts (partie 4) et les marchés. Un écart entre quantité × coût unitaire et le coût de la partie 4 est signalé en orange.")
+            + tableau('<th>#</th><th>Activité</th><th>Description (tâches)</th><th>Résultats attendus (IOV)</th><th>Unité</th><th class="num">Quantité</th><th class="num">Coût unitaire</th><th class="num">Qté × CU</th><th class="num">Coût (4.1)</th><th></th>',
+                S.activites.map(function (a, i) {
+                    var b = "S.activites." + i + ".";
+                    return '<tr><td>' + n2(i) + '</td><td style="min-width:12rem">' + ta(b + "titre", 2, 'maxlength="500" data-rerender-change="1"') + '</td><td style="min-width:14rem">' + ta(b + "description", 2, 'maxlength="4000"') + '</td><td style="min-width:14rem">' + ta(b + "resultats", 2, 'maxlength="4000"')
+                        + '</td><td>' + inp(b + "unite", "text", 'maxlength="100" style="min-width:5rem"') + '</td><td>' + nbr(b + "quantite") + '</td><td>' + nbr(b + "coutUnitaire") + '</td><td class="calc" data-c="qcu-' + i + '"></td><td class="calc" data-c="act-' + i + '"></td><td>' + retrait("activites", i) + '</td></tr>';
+                }).join("") + '<tr class="bp-total"><td colspan="8">Total général</td><td class="num" data-c="actT"></td><td></td></tr>')
+            + ajout("activites", "Ajouter une activité") + '</div>';
+        h += '<div class="sec">' + titre("3.2 Chronogramme (diagramme de Gantt)", fiop(32)) + aide('Cochez les années d\'exécution de chaque activité. Durée du projet : <strong data-c="duree"></strong>.')
+            + tableau('<th>#</th><th class="sticky-col">Activité</th>' + YRS.map(function (y) { return '<th class="text-center">Année ' + (y + 1) + '</th>'; }).join(""),
+                S.activites.map(function (a, i) {
+                    return '<tr><td>' + n2(i) + '</td><td class="sticky-col">' + (esc(a.titre) || "<em>(sans titre)</em>") + '</td>' + YRS.map(function (y) {
+                        var on = a.annees.indexOf(y + 1) >= 0;
+                        return '<td class="' + (on ? "on" : "") + '"><input type="checkbox" data-gantt="' + i + '" value="' + (y + 1) + '"' + (on ? " checked" : "") + ' aria-label="Activité ' + (i + 1) + ', année ' + (y + 1) + '"></td>';
+                    }).join("") + '</tr>';
+                }).join(""), "gantt") + '</div>';
+        return h;
+    }
+
+    // ------------------------------------------------------------ Partie 4
+    function vueFinances() {
+        var h = '<div id="coherence"></div>';
+        h += '<div class="sec">' + titre("4.1 Coût de chaque activité par rubrique de dépenses", fiop("31, 34")) + aide("Pour chaque activité de la partie 3, ajoutez les rubriques budgétaires concernées et leurs montants par année (gourdes).");
+        if (S.activites.length === 0) h += '<div class="alert alert-info small">Ajoutez d\'abord les activités dans la partie 3.</div>';
+        S.activites.forEach(function (a, i) {
+            h += '<div class="act-cout"><div class="font-weight-bold text-primary small mb-1">' + n2(i) + ' — ' + (esc(a.titre) || "(activité sans titre)") + '</div>'
+                + tableau('<th class="sticky-col">Rubrique</th>' + anneesTh('<th class="num">Total</th><th></th>'),
+                    a.couts.map(function (c, j) {
+                        var b = "S.activites." + i + ".couts." + j + ".";
+                        return '<tr><td class="sticky-col">' + optRubriques(b + "rubrique") + '</td>' + YRS.map(function (y) { return '<td>' + nbr(b + "montants." + y) + '</td>'; }).join("") + '<td class="calc" data-c="ligne-' + i + '-' + j + '"></td><td>' + retrait("activites." + i + ".couts", j) + '</td></tr>';
+                    }).join("") + '<tr class="bp-total"><td class="sticky-col">Total de l\'activité</td>' + YRS.map(function (y) { return '<td class="num" data-c="act-' + i + '-' + y + '"></td>'; }).join("") + '<td class="num" data-c="act-' + i + '"></td><td></td></tr>')
+                + ajout("activites." + i + ".couts", "Ajouter une rubrique à cette activité") + '</div>';
+        });
+        h += '</div>';
+        h += '<div class="sec"><h6>4.2 Tableaux de synthèse ' + AUTO + '</h6><p class="small font-weight-bold mb-1">a) Par activité ' + fiop(31) + '</p>'
+            + tableau('<th>#</th><th class="sticky-col">Activité</th>' + anneesTh('<th class="num">Total</th><th class="num">Poids</th>'),
+                S.activites.map(function (a, i) { return '<tr><td>' + n2(i) + '</td><td class="sticky-col">' + (esc(a.titre) || "<em>(sans titre)</em>") + '</td>' + YRS.map(function (y) { return '<td class="calc" data-c="act-' + i + '-' + y + '"></td>'; }).join("") + '<td class="calc" data-c="act-' + i + '"></td><td class="calc" data-c="actp-' + i + '"></td></tr>'; }).join("")
+                + '<tr class="bp-total"><td></td><td class="sticky-col">Coût total d\'exécution</td>' + YRS.map(function (y) { return '<td class="num" data-c="actY-' + y + '"></td>'; }).join("") + '<td class="num" data-c="actT"></td><td class="num">100 %</td></tr>')
+            + '<p class="small font-weight-bold mb-1 mt-3">b) Par rubrique de dépenses ' + fiop(34) + ' — seules les rubriques utilisées sont affichées</p>'
+            + tableau('<th>Code</th><th class="sticky-col">Rubrique budgétaire</th>' + anneesTh('<th class="num">Total</th><th class="num">Poids</th>'),
+                GROUPES.map(function (g) {
+                    return '<tr class="bp-groupe" data-grp="' + g.code + '"><td>' + g.code + '</td><td class="sticky-col">' + esc(g.libelle) + '</td>' + YRS.map(function (y) { return '<td class="num" data-c="grp-' + g.code + '-' + y + '"></td>'; }).join("") + '<td class="num" data-c="grp-' + g.code + '"></td><td class="num" data-c="grpp-' + g.code + '"></td></tr>'
+                        + REF.rubriques.filter(function (r) { return r.groupe === g.code; }).map(function (r) {
+                            return '<tr data-rub="' + esc(r.code) + '"><td>' + esc(r.codeAffiche) + '</td><td class="sticky-col">' + esc(r.libelle) + '</td>' + YRS.map(function (y) { return '<td class="calc" data-c="rub-' + r.code + '-' + y + '"></td>'; }).join("") + '<td class="calc" data-c="rub-' + r.code + '"></td><td class="calc" data-c="rubp-' + r.code + '"></td></tr>';
+                        }).join("");
+                }).join("") + '<tr class="bp-total"><td></td><td class="sticky-col">Total général</td>' + YRS.map(function (y) { return '<td class="num" data-c="actY-' + y + '"></td>'; }).join("") + '<td class="num" data-c="actT"></td><td class="num">100 %</td></tr>')
+            + '</div>';
+        h += '<div class="sec"><h6>4.3 Coûts récurrents post-projet (fonctionnement et entretien) ' + req + ' ' + fiop(35) + '</h6>' + aide("Budget de fonctionnement après la livraison, par grande rubrique.")
+            + chk("S.aucunRecurrent", "Le projet n'entraîne aucun coût récurrent")
+            + tableau('<th>Code</th><th class="sticky-col">Rubrique</th>' + anneesTh('<th class="num">Total</th>'),
+                GROUPES.map(function (g) { return '<tr><td>' + g.code + '</td><td class="sticky-col">' + esc(g.libelle) + '</td>' + YRS.map(function (y) { return '<td>' + nbr("REC." + g.code + "." + y) + '</td>'; }).join("") + '<td class="calc" data-c="rec-' + g.code + '"></td></tr>'; }).join("")
+                + '<tr class="bp-total"><td></td><td class="sticky-col">Total par année</td>' + YRS.map(function (y) { return '<td class="num" data-c="recY-' + y + '"></td>'; }).join("") + '<td class="num" data-c="recT"></td></tr>') + '</div>';
+        h += '<div class="sec">' + titre("4.4 Sources et types de financement", fiop(29)) + aide("Ressources nationales (RN) et externes (RE). Le total doit être égal au coût total, année par année. Pour un prêt, le calendrier de remboursement peut être joint dans l\'onglet Pièces jointes.")
+            + tableau('<th>Ressources</th><th>Source</th><th>Bailleur / pays</th><th>Type</th>' + anneesTh('<th class="num">Total</th><th class="num">Poids</th><th></th>'),
+                S.sources.map(function (s, i) {
+                    var b = "S.sources." + i + ".";
+                    return '<tr><td>' + sel(b + "categorie", L.categories, false, 'data-rerender="finances" data-enfants="' + b + 'source"') + '</td><td>' + sel(b + "source", s.categorie === "RE" ? L.sourcesRE : L.sourcesRN) + '</td><td>' + inp(b + "bailleur", "text", 'maxlength="300" style="min-width:10rem"') + '</td><td>' + sel(b + "typeFinancement", L.typesFinancement) + '</td>'
+                        + YRS.map(function (y) { return '<td>' + nbr(b + "montants." + y) + '</td>'; }).join("") + '<td class="calc" data-c="src-' + i + '"></td><td class="calc" data-c="srcp-' + i + '"></td><td>' + retrait("sources", i) + '</td></tr>';
+                }).join("")
+                + '<tr class="bp-groupe"><td colspan="4">Total ressources nationales (RN)</td>' + YRS.map(function () { return '<td></td>'; }).join("") + '<td class="num" data-c="rn"></td><td class="num" data-c="rnp"></td><td></td></tr>'
+                + '<tr class="bp-groupe"><td colspan="4">Total ressources externes (RE)</td>' + YRS.map(function () { return '<td></td>'; }).join("") + '<td class="num" data-c="re"></td><td class="num" data-c="rep"></td><td></td></tr>'
+                + '<tr class="bp-total"><td colspan="4">Total</td>' + YRS.map(function (y) { return '<td class="num" data-c="srcY-' + y + '"></td>'; }).join("") + '<td class="num" data-c="srcT"></td><td class="num">100 %</td><td></td></tr>')
+            + ajout("sources", "Ajouter une source de financement") + '</div>';
+        h += '<div class="sec"><h6>4.5 Intrants : budget du projet par phases ' + fiop(28) + '</h6>' + aide("Voies et moyens par phase du cycle de projet. La colonne Exécution est reprise de la synthèse 4.2.")
+            + tableau('<th class="sticky-col">Voies et moyens</th>' + L.phases.map(function (p) { return '<th class="num">' + esc(p.value) + '</th>'; }).join("") + '<th class="num">Total</th>',
+                GROUPES.map(function (g) {
+                    return '<tr><td class="sticky-col">' + esc(g.code + "- " + g.libelle) + '</td>' + L.phases.map(function (p) { return p.key === "execution" ? '<td class="calc" data-c="grp-' + g.code + '"></td>' : '<td>' + nbr("PH." + g.code + "." + p.key) + '</td>'; }).join("") + '<td class="calc" data-c="ph-' + g.code + '"></td></tr>';
+                }).join("") + '<tr class="bp-total"><td class="sticky-col">Total par phase</td>' + L.phases.map(function (p) { return '<td class="num" data-c="phase-' + p.key + '"></td>'; }).join("") + '<td class="num" data-c="phT"></td></tr>') + '</div>';
+        return h;
+    }
+
+    // ------------------------------------------------------------ Partie 5
+    function vueGestion() {
+        var narratif = {
+            OG: S.objectifGeneral || "",
+            OS: S.objectifs.map(function (o) { return o.texte; }).filter(Boolean).map(function (t) { return "• " + t; }).join("\n"),
+            EX: S.extrants.map(function (e) { return e.extrant; }).filter(Boolean).map(function (t) { return "• " + t; }).join("\n"),
+            IN: "Ressources humaines, physiques et financières : " + fmt(calc().total) + " gourdes (partie 4)"
+        };
+        var h = '<div class="sec">' + titre("5.1 Parties prenantes", fiop("13 à 19")) + aide("Un seul tableau pour le ministère de tutelle, la supervision, l'exécution, les bailleurs, les agences et les autres partenaires. La tutelle et l'exécution sont obligatoires.")
+            + tableau('<th>Rôle</th><th>Organisation</th><th>Description du rôle</th><th>Type</th><th>Portée</th><th>Contact : nom</th><th>Titre</th><th>Adresse</th><th>Téléphone</th><th>Site internet</th><th>Courriel</th><th></th>',
+                S.parties.map(function (x, i) {
+                    var b = "S.parties." + i + ".";
+                    return '<tr><td>' + sel(b + "role", L.roles) + '</td><td>' + inp(b + "nom", "text", 'maxlength="300" style="min-width:10rem"') + '</td><td>' + inp(b + "descriptionRole", "text", 'maxlength="1000" style="min-width:10rem"') + '</td><td>' + sel(b + "typeOrganisation", L.typesOrganisation) + '</td><td>' + sel(b + "portee", L.portees)
+                        + '</td><td>' + inp(b + "contactNom", "text", 'maxlength="200"') + '</td><td>' + inp(b + "contactTitre", "text", 'maxlength="200"') + '</td><td>' + inp(b + "adresse", "text", 'maxlength="300"') + '</td><td>' + inp(b + "telephone", "tel", 'maxlength="50"') + '</td><td>' + inp(b + "siteWeb", "text", 'maxlength="200"') + '</td><td>' + inp(b + "courriel", "email", 'maxlength="150"') + '</td><td>' + retrait("parties", i) + '</td></tr>';
+                }).join("")) + ajout("parties", "Ajouter une partie prenante") + '</div>';
+        h += '<div class="sec">' + titre("5.2 Structure organisationnelle pendant l'exécution") + aide("Organisation envisagée pour toutes les entités impliquées dans la gestion. L'organigramme peut être joint en annexe.") + ta("S.structureExecution", 3) + '</div>';
+        h += '<div class="sec">' + titre("5.3 Structure organisationnelle post-projet") + aide("Organisation pendant l'exploitation (gestion financière, fonctionnement, entretien) et rôle de chaque entité.") + ta("S.structurePostProjet", 3) + '</div>';
+        h += '<div class="sec">' + titre("5.4 Cadre logique") + aide("Le résumé narratif est repris des parties 1 et 4. Complétez les indicateurs objectivement vérifiables et les moyens de vérification (obligatoires), ainsi que les risques et hypothèses.")
+            + tableau('<th>Niveau</th><th>Résumé narratif</th><th>Indicateurs objectivement vérifiables</th><th>Moyens de vérification</th><th>Risques et hypothèses</th>',
+                S.cadre.map(function (c, i) {
+                    var b = "S.cadre." + i + ".";
+                    return '<tr><th>' + esc(lib(L.niveauxCadre, c.niveau)) + '</th><td class="small bg-light bp-texte" style="min-width:12rem">' + (esc(narratif[c.niveau]) || "—") + '</td><td>' + ta(b + "indicateurs", 3, 'maxlength="4000"') + '</td><td>' + ta(b + "moyensVerification", 3, 'maxlength="4000"') + '</td><td>' + ta(b + "hypotheses", 3, 'maxlength="4000"') + '</td></tr>';
+                }).join("")) + '</div>';
+        return h;
+    }
+
+    // ------------------------------------------------------------ Partie 6 et conclusion
+    function vueLegal() {
+        var acts = S.activites.map(function (a, j) { return { key: j + 1, value: n2(j) + " " + (a.titre || "") }; });
+        return '<div class="sec">' + titre("6.1 Lois et décrets relatifs au projet", fiop(12))
+            + '<p class="small mb-1">Des accords légaux préalables conditionnent-ils la réalisation du projet ? ' + req + '</p>' + radios("S.accordsPrealables", [{ key: "OUI", value: "Oui" }, { key: "NON", value: "Non" }])
+            + aide("Lois, décrets, arrêtés, communiqués ou autres dispositions nécessaires ou pouvant influencer l'implantation du projet.") + ta("S.loisDecrets", 3) + '</div>'
+            + '<div class="sec">' + titre("6.2 Aspects juridiques des organismes de tutelle et d'exécution") + aide("Réglementations, procédures et conventions entre les organismes intéressés, l'assistance technique et l'État.") + ta("S.aspectsJuridiques", 3) + '</div>'
+            + '<div class="sec">' + titre("6.3 Plan d'appel d'offres") + aide("Contrats de construction, de prestation de services et achats de biens.") + chk("S.aucunMarche", "Aucun marché n'est prévu")
+            + tableau('<th>#</th><th>Objet du marché</th><th>Nature</th><th>Mode de passation</th><th class="num">Montant estimé (HTG)</th><th>Activité liée</th><th>Lancement prévu</th><th>Attribution prévue</th><th></th>',
+                S.marches.map(function (m, i) {
+                    var b = "S.marches." + i + ".";
+                    return '<tr><td>' + (i + 1) + '</td><td>' + inp(b + "objet", "text", 'maxlength="500" style="min-width:12rem"') + '</td><td>' + sel(b + "nature", L.naturesMarche) + '</td><td>' + sel(b + "modePassation", L.modesPassation) + '</td><td>' + nbr(b + "montant") + '</td><td>' + sel(b + "noActivite", acts, true, 'data-num') + '</td><td>' + inp(b + "dateLancement", "date") + '</td><td>' + inp(b + "dateAttribution", "date") + '</td><td>' + retrait("marches", i) + '</td></tr>';
+                }).join("")) + ajout("marches", "Ajouter un marché") + '</div>';
+    }
+    function vueConclusion() {
+        return '<div class="sec">' + titre("Rappel des grandes lignes du projet") + ta("S.conclusionRappel", 3) + '</div>'
+            + '<div class="sec">' + titre("Motifs de mise en œuvre") + aide("Convaincre de la nécessité d'intégrer ce projet dans le Programme d'investissement public (PIP).") + ta("S.conclusionMotifs", 3) + '</div>';
+    }
+
+    var VUES = { resume: vueResume, activites: vueActivites, finances: vueFinances, gestion: vueGestion, legal: vueLegal, conclusion: vueConclusion };
+    function rendre(cle) {
+        var cible = cle === "conclusion" ? document.getElementById("conclusion-champs") : document.getElementById("pane-" + cle);
+        if (cible) cible.innerHTML = VUES[cle]();
+    }
+    function toutRendre() { Object.keys(VUES).forEach(rendre); rafraichir(); }
+
+    // ------------------------------------------------------------ Valeurs calculées
+    function setC(k, v, texte) {
+        document.querySelectorAll('[data-c="' + k + '"]').forEach(function (el) {
+            var t = texte ? v : fmt(v);
+            if (el.tagName === "INPUT") el.value = t; else el.textContent = t;
+        });
+    }
+    function rafraichir() {
+        var C = calc(), p = S.population;
+        ["garcons", "filles", "hommes", "femmes"].forEach(function (x) { setC("pop-" + x, num(p[x + "Directs"]) + num(p[x + "Indirects"])); });
+        setC("popD", C.popD); setC("popI", C.popI); setC("popT", C.popD + C.popI);
+        setC("empH", fmt(C.emp.eh) + " / " + fmt(C.emp.ph), 1); setC("empF", fmt(C.emp.ef) + " / " + fmt(C.emp.pf), 1);
+        setC("duree", S.dureeMois ? Math.round(num(S.dureeMois)) + " mois = " + dureeTexte(S.dureeMois) : "—", 1);
+        S.activites.forEach(function (a, i) {
+            var t = sum(C.act[i]); setC("act-" + i, t); setC("actp-" + i, pct(t, C.total), 1);
+            YRS.forEach(function (y) { setC("act-" + i + "-" + y, C.act[i][y]); });
+            a.couts.forEach(function (c, j) { setC("ligne-" + i + "-" + j, sum(c.montants)); });
+            var q = num(a.quantite) * num(a.coutUnitaire); setC("qcu-" + i, q);
+            document.querySelectorAll('[data-c="qcu-' + i + '"]').forEach(function (el) { el.style.color = (q && t && Math.abs(q - t) > 1) ? "#a86b00" : ""; });
+        });
+        YRS.forEach(function (y) { setC("actY-" + y, C.actY[y]); setC("recY-" + y, C.recY[y]); setC("srcY-" + y, C.srcY[y]); });
+        setC("actT", C.total); setC("recT", C.recT); setC("srcT", C.srcT);
+        var phT = 0, phases = { elaboration: 0, planification: 0, execution: 0, evaluation: 0 };
+        GROUPES.forEach(function (g) {
+            var gt = sum(C.grp[g.code]);
+            setC("grp-" + g.code, gt); setC("grpp-" + g.code, pct(gt, C.total), 1);
+            YRS.forEach(function (y) { setC("grp-" + g.code + "-" + y, C.grp[g.code][y]); });
+            document.querySelectorAll('[data-grp="' + g.code + '"]').forEach(function (tr) { tr.hidden = !gt; });
+            REF.rubriques.filter(function (r) { return r.groupe === g.code; }).forEach(function (r) {
+                var arr = C.rub[r.code] || [], t = sum(arr);
+                YRS.forEach(function (y) { setC("rub-" + r.code + "-" + y, arr[y] || 0); });
+                setC("rub-" + r.code, t); setC("rubp-" + r.code, pct(t, C.total), 1);
+                document.querySelectorAll('[data-rub="' + r.code + '"]').forEach(function (tr) { tr.hidden = !t; });
+            });
+            setC("rec-" + g.code, sum(REC[g.code]));
+            var ph = PH[g.code] || {}, lignePh = num(ph.elaboration) + num(ph.planification) + gt + num(ph.evaluation);
+            phases.elaboration += num(ph.elaboration); phases.planification += num(ph.planification); phases.execution += gt; phases.evaluation += num(ph.evaluation);
+            setC("ph-" + g.code, lignePh); phT += lignePh;
+        });
+        Object.keys(phases).forEach(function (k) { setC("phase-" + k, phases[k]); }); setC("phT", phT);
+        S.sources.forEach(function (s, i) { var t = sum(s.montants); setC("src-" + i, t); setC("srcp-" + i, pct(t, C.srcT), 1); });
+        setC("rn", C.rn); setC("re", C.re); setC("rnp", pct(C.rn, C.srcT), 1); setC("rep", pct(C.re, C.srcT), 1);
+
+        // Contrôles de cohérence (indicatifs : la base fait foi à la soumission)
+        var coh = document.getElementById("coherence");
+        if (coh) {
+            var parActivite = C.act.reduce(function (t, l) { return t + sum(l); }, 0);
+            var parRubrique = Object.keys(C.rub).reduce(function (t, k) { return t + sum(C.rub[k]); }, 0);
+            var lignes = C.total === 0 && C.srcT === 0
+                ? [[null, "Saisissez les coûts des activités (4.1) et les sources de financement (4.4)."]]
+                : [[parActivite === C.total && parRubrique === C.total && C.total > 0,
+                    "Coût total par activité (" + fmt(parActivite) + ") " + (parActivite === parRubrique ? "=" : "≠") + " coût total par rubrique (" + fmt(parRubrique) + ") "
+                    + (parRubrique === C.total ? "=" : "≠") + " coût total (" + fmt(C.total) + ")" + (parRubrique !== C.total ? " : choisissez la rubrique de chaque ligne de coût" : "")],
+                   [C.srcT === C.total, "Total des sources (" + fmt(C.srcT) + ") " + (C.srcT === C.total ? "=" : "≠") + " coût total (" + fmt(C.total) + ")"]];
+            YRS.forEach(function (y) { if (C.srcY[y] !== C.actY[y]) lignes.push([false, "Année " + (y + 1) + " : financement " + fmt(C.srcY[y]) + " ≠ dépenses " + fmt(C.actY[y])]); });
+            var na = nbAnnees();
+            if (na && C.actY.some(function (v, y) { return v > 0 && y >= na; })) lignes.push([false, "Des dépenses sont prévues au-delà de la durée du projet (" + na + " an(s))."]);
+            coh.innerHTML = lignes.map(function (l) { return '<div class="alert alert-' + (l[0] === true ? "success" : l[0] === false ? "danger" : "warning") + ' py-2 small mb-2">' + (l[0] === true ? "✓ " : l[0] === false ? "✕ " : "") + l[1] + '</div>'; }).join("");
+        }
+        var syn = document.getElementById("synthese");
+        if (syn) syn.innerHTML = '<dt class="col-7 font-weight-normal">Coût total d\'exécution</dt><dd class="col-5">' + fmt(C.total) + '</dd>'
+            + '<dt class="col-7 font-weight-normal">Financement</dt><dd class="col-5' + (C.srcT !== C.total ? " text-danger" : "") + '">' + fmt(C.srcT) + '</dd>'
+            + '<dt class="col-7 font-weight-normal">dont RN / RE</dt><dd class="col-5">' + pct(C.rn, C.srcT) + " / " + pct(C.re, C.srcT) + '</dd>'
+            + '<dt class="col-7 font-weight-normal">Coûts récurrents</dt><dd class="col-5">' + fmt(C.recT) + '</dd>'
+            + '<dt class="col-7 font-weight-normal">Durée</dt><dd class="col-5">' + (S.dureeMois ? Math.round(num(S.dureeMois)) + " mois" : "—") + '</dd>';
+    }
+
+    // ------------------------------------------------------------ Événements
+    var NOUV = {
+        objectifs: function () { return {}; }, effets: function () { return {}; }, extrants: function () { return {}; },
+        sites: function () { return {}; }, emplois: function () { return { periode: "EXECUTION" }; },
+        activites: function () { return { annees: [], couts: [{ rubrique: "", montants: zeros() }] }; },
+        couts: function () { return { rubrique: "", montants: zeros() }; },
+        sources: function () { return { categorie: "RN", montants: zeros() }; }, parties: function () { return {}; }, marches: function () { return {}; }
+    };
+    var ongletDe = function (el) { var pane = el.closest(".tab-pane"); return pane ? pane.id.replace("pane-", "") : null; };
+
+    form.addEventListener("input", function (e) {
+        var t = e.target;
+        if (t.dataset.p) {
+            var v = t.dataset.bool !== undefined ? t.checked : t.dataset.num !== undefined ? (t.value === "" ? null : Number(t.value)) : t.value;
+            setP(t.dataset.p, v);
+        } else if (t.dataset.gantt !== undefined) {
+            var a = S.activites[+t.dataset.gantt], an = +t.value;
+            a.annees = t.checked ? a.annees.concat([an]).filter(function (x, i, arr) { return arr.indexOf(x) === i; }).sort(function (x, z) { return x - z; }) : a.annees.filter(function (x) { return x !== an; });
+            t.parentElement.classList.toggle("on", t.checked);
+        } else return;
+        modifie = true;
+        rafraichir();
+    });
+    form.addEventListener("change", function (e) {
+        var t = e.target;
+        if (t.dataset.enfants) t.dataset.enfants.split(",").forEach(function (p) { setP(p, null); });
+        if (t.dataset.rerender) rendre(t.dataset.rerender);
+        if (t.dataset.rerenderChange) ["activites", "finances", "legal"].forEach(rendre);
+        if (t.dataset.rerender || t.dataset.rerenderChange) rafraichir();
+    });
+    form.addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-add], button[data-del]");
+        if (!b) return;
+        e.preventDefault();
+        var cle = b.dataset.add || b.dataset.del, liste = getP("S." + cle), type = cle.split(".").pop();
+        if (b.dataset.add) liste.push(NOUV[type]());
+        else {
+            var i = +b.dataset.i;
+            liste.splice(i, 1);
+            if (cle === "activites") S.marches.forEach(function (m) { if (m.noActivite === i + 1) m.noActivite = null; else if (m.noActivite > i + 1) m.noActivite--; });
+        }
+        modifie = true;
+        if (cle.indexOf("activites") === 0) ["activites", "finances", "legal", "gestion"].forEach(rendre); else rendre(ongletDe(b) || "resume");
+        rafraichir();
+    });
+
+    // Onglets : mémorisés dans le champ « Onglet » (retour au même onglet après l'enregistrement)
+    $("#onglets a[data-toggle=tab]").on("shown.bs.tab", function (e) { document.getElementById("Onglet").value = e.target.dataset.cle; });
+    document.addEventListener("click", function (e) {
+        var a = e.target.closest("[data-onglet]");
+        if (!a) return;
+        e.preventDefault();
+        $('#onglets a[data-cle="' + a.dataset.onglet + '"]').tab("show");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // Envoi : tout le dossier dans « Donnees »
+    form.addEventListener("submit", function () {
+        var envoi = JSON.parse(JSON.stringify(S));
+        envoi.recurrents = GROUPES.map(function (g) { return { groupe: g.code, montants: REC[g.code] }; });
+        envoi.phases = GROUPES.map(function (g) { var p = PH[g.code] || {}; return { groupe: g.code, elaboration: p.elaboration, planification: p.planification, evaluation: p.evaluation }; });
+        document.getElementById("Donnees").value = JSON.stringify(envoi);
+        modifie = false;
+    });
+    window.addEventListener("beforeunload", function (e) { if (modifie) { e.preventDefault(); e.returnValue = ""; } });
+
+    toutRendre();
+})();
+</script>

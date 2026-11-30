@@ -1,0 +1,63 @@
+@model List<DossierProjet>
+@{
+    ViewData["Title"] = "Banque de projets";
+    ViewData["Subtitle"] = "Projets dont le dossier (FIOP et Document définitif) a été validé par le MPCE";
+    var fr = CultureInfo.GetCultureInfo("fr-FR");
+    var total = Model.Sum(d => d.CoutTotal);
+}
+
+<partial name="_NavModule" />
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card border-left-success shadow h-100 py-2"><div class="card-body">
+            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Projets inscrits</div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count</div>
+        </div></div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2"><div class="card-body">
+            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Coût total d'exécution</div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">@total.ToString("N0", fr) HTG</div>
+        </div></div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card border-left-info shadow h-100 py-2"><div class="card-body">
+            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Coûts récurrents prévus</div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Sum(d => d.RecurrentTotal).ToString("N0", fr) HTG</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3"><i class="fas fa-award mr-1"></i> Projets inscrits <span class="badge badge-success ml-1">@Model.Count</span></div>
+    <div class="card-body">
+        @if (Model.Count == 0)
+        {
+            <p class="text-muted mb-0">Aucun projet inscrit pour le moment. Un projet est inscrit dès que la grille d'analyse de son dossier est approuvée par le MPCE avec le résultat « accepté ».</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover datatable" data-page-length="25" data-order='[[6,"desc"]]'>
+                    <thead><tr><th>Dossier</th><th>Projet</th><th>Ministère / Institution</th><th>Grand chantier (PSDH)</th><th>Programme budgétaire</th><th class="text-right">Coût (HTG)</th><th>Inscrit le</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in Model)
+                        {
+                            <tr data-href="@Url.Action("Details", "Dossiers", new { id = d.IdDossier })">
+                                <td class="text-nowrap">@d.CodeDossier<div class="small text-muted">@d.CodeFiche</div></td>
+                                <td><a asp-controller="Dossiers" asp-action="Details" asp-route-id="@d.IdDossier" class="font-weight-bold">@d.TitreProjet</a>
+                                    <div class="small text-muted">@d.DureeMois mois</div></td>
+                                <td>@d.MinistereInstitution</td>
+                                <td>@d.GrandChantier</td>
+                                <td>@d.ProgrammeBudg</td>
+                                <td class="text-right text-nowrap" data-order="@d.CoutTotal.ToString(CultureInfo.InvariantCulture)">@d.CoutTotal.ToString("N0", fr)</td>
+                                <td data-order="@d.DateInscription?.ToString("s")">@d.DateInscription?.ToString("dd/MM/yyyy")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

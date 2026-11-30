@@ -1,0 +1,81 @@
+@model ListeDossiersViewModel
+@{
+    ViewData["Title"] = "Dossiers de projet";
+    ViewData["Subtitle"] = "FIOP et Document définitif : du projet validé à l'inscription à la Banque de projets";
+    var fr = CultureInfo.GetCultureInfo("fr-FR");
+
+    async Task Tableau(List<DossierProjet> dossiers, string vide, bool promoteur)
+    {
+        if (dossiers.Count == 0) { <p class="text-muted mb-0">@vide</p> return; }
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover datatable" data-page-length="25">
+                <thead><tr><th>Dossier</th><th>Projet</th>@if (promoteur) { <th>Promoteur</th> }<th>Ministère / Institution</th><th>Progression</th><th>Statut</th><th class="text-right">Coût (HTG)</th></tr></thead>
+                <tbody>
+                    @foreach (var d in dossiers)
+                    {
+                        <tr data-href="@Url.Action("Details", new { id = d.IdDossier })">
+                            <td class="text-nowrap">@d.CodeDossier<div class="small text-muted">@d.CodeFiche</div></td>
+                            <td><a asp-action="Details" asp-route-id="@d.IdDossier" class="font-weight-bold">@d.TitreProjet</a></td>
+                            @if (promoteur) { <td>@d.PromoteurNom</td> }
+                            <td>@d.MinistereInstitution</td>
+                            <td data-order="@d.Progression" style="min-width:7rem">
+                                <div class="progress" style="height:.5rem"><div class="progress-bar bg-@(d.Progression >= 100 ? "success" : "info")" style="width:@(d.Progression)%"></div></div>
+                                <span class="small">@d.Progression %</span>
+                            </td>
+                            <td><partial name="_StatutBadge" model="d.Statut" /></td>
+                            <td class="text-right text-nowrap">@d.CoutTotal.ToString("N0", fr)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+<partial name="_NavModule" />
+
+@if (Model.ProjetsAOuvrir.Count > 0)
+{
+    <div class="card shadow mb-4 border-left-success">
+        <div class="card-header py-3"><i class="fas fa-folder-plus mr-1"></i> Projets validés : dossier à ouvrir <span class="badge badge-success">@Model.ProjetsAOuvrir.Count</span></div>
+        <div class="card-body">
+            <p class="small text-muted">Les études de projet de ces projets ont été validées par le MPCE. Ouvrez leur dossier (FIOP et Document définitif) pour demander l'inscription à la Banque de projets.</p>
+            <ul class="list-group">
+                @foreach (var p in Model.ProjetsAOuvrir)
+                {
+                    <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center">
+                        <div>
+                            <strong>@p.CodeFiche</strong> — @p.TitreProjet
+                            <div class="small text-muted">@p.MinistereInstitution · études de projet validées le @p.DateValidationProjet?.ToString("dd/MM/yyyy")</div>
+                        </div>
+                        <form asp-action="Ouvrir" method="post" class="mt-2 mt-md-0">
+                            <input type="hidden" name="idFiche" value="@p.IdFiche" />
+                            <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-plus mr-1"></i> Ouvrir le dossier</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}
+
+@if (Model.AExaminer.Count > 0)
+{
+    <div class="card shadow mb-4 border-left-warning">
+        <div class="card-header py-3"><i class="fas fa-inbox mr-1"></i> À examiner (UEP) <span class="badge badge-warning">@Model.AExaminer.Count</span></div>
+        <div class="card-body">@{ await Tableau(Model.AExaminer, "", true); }</div>
+    </div>
+}
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3"><i class="fas fa-user mr-1"></i> Mes dossiers</div>
+    <div class="card-body">@{ await Tableau(Model.MesDossiers, "Vous n'avez ouvert aucun dossier. Un dossier s'ouvre sur un projet dont les études de projet ont été validées par le MPCE.", false); }</div>
+</div>
+
+@if (Model.Tous.Count > 0 || Model.Utilisateur.EstMpce)
+{
+    <div class="card shadow mb-4">
+        <div class="card-header py-3"><i class="fas fa-list mr-1"></i> @(Model.Utilisateur.EstMpce ? "Tous les dossiers" : "Dossiers de mon ministère")</div>
+        <div class="card-body">@{ await Tableau(Model.Tous, "Aucun dossier.", true); }</div>
+    </div>
+}

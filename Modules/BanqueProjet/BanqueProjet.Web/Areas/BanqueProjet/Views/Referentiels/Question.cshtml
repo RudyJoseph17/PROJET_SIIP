@@ -1,0 +1,32 @@
+@model QuestionEditViewModel
+@{
+    ViewData["Title"] = Model.Numero is null ? "Nouvelle question de la grille" : $"Question n° {Model.Numero}";
+    ViewData["Subtitle"] = "Grille d'analyse du dossier de projet";
+    var parties = new[] { "Partie 1. Résumé du projet", "Partie 2. Études de préfaisabilité / faisabilité", "Partie 3. Calendrier d'exécution du projet", "Partie 4. Calendriers financiers du projet", "Partie 5. Stratégie de gestion et de suivi du projet", "Partie 6. Aspects légaux et plan d'appel d'offres", "Autres considérations" };
+}
+<partial name="_NavModule" />
+
+<div class="card shadow mb-4" style="max-width:48rem">
+    <div class="card-body">
+        <form asp-action="Question" method="post">
+            <div asp-validation-summary="All" class="text-danger small"></div>
+            <input type="hidden" asp-for="Numero" />
+            <div class="form-group">
+                <label asp-for="Partie"></label>
+                <input asp-for="Partie" class="form-control" list="parties" />
+                <small class="form-text text-muted">L'export Excel place les critères 1 à 25 sur les lignes du modèle officiel ; un critère ajouté au-delà apparaît à l'écran mais pas dans l'export.</small>
+                <datalist id="parties">@foreach (var p in parties) { <option value="@p"></option> }</datalist>
+            </div>
+            <div class="form-group">
+                <label asp-for="Libelle"></label>
+                <textarea asp-for="Libelle" class="form-control" rows="3" maxlength="400"></textarea>
+            </div>
+            <div class="custom-control custom-checkbox mb-3">
+                <input asp-for="Actif" class="custom-control-input" />
+                <label asp-for="Actif" class="custom-control-label"></label>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Enregistrer</button>
+            <a asp-action="Index" asp-route-onglet="QUESTIONS" class="btn btn-outline-secondary">Annuler</a>
+        </form>
+    </div>
+</div>
