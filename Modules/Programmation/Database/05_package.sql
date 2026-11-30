@@ -390,22 +390,22 @@ CREATE OR REPLACE PACKAGE BODY pkg_pr_programmation AS
         verifier_modifiable(p_id_programmation);
 
         BEGIN
-            SELECT t_pr_activite(j.no, j.descr, j.res, j.iov, j.unite, j.qte, j.cu, j.mois, t_pr_trim(j.t1, j.t2, j.t3, j.t4))
+            SELECT t_pr_activite(j.nact, j.descr, j.res, j.iov, j.unite, j.qte, j.cu, j.mois, t_pr_trim(j.t1, j.t2, j.t3, j.t4))
               BULK COLLECT INTO v_activites
               FROM JSON_TABLE(v_json, '$.activites[*]' ERROR ON ERROR NULL ON EMPTY COLUMNS (
-                       no NUMBER(3) PATH '$.noActivite', descr VARCHAR2(4000) PATH '$.description',
+                       nact NUMBER(3) PATH '$.noActivite', descr VARCHAR2(4000) PATH '$.description',
                        res VARCHAR2(4000) PATH '$.resultats', iov VARCHAR2(4000) PATH '$.indicateur',
                        unite VARCHAR2(100) PATH '$.unite', qte NUMBER(15,2) PATH '$.quantite',
                        cu NUMBER(15,2) PATH '$.coutUnitaire', mois VARCHAR2(12) PATH '$.mois',
                        t1 NUMBER(15,2) PATH '$.trimestres[0]', t2 NUMBER(15,2) PATH '$.trimestres[1]',
                        t3 NUMBER(15,2) PATH '$.trimestres[2]', t4 NUMBER(15,2) PATH '$.trimestres[3]')) j;
 
-            SELECT t_pr_moyen(j.rn, j.rub, j.det, j.no, j.unite, j.qte, j.cu,
+            SELECT t_pr_moyen(j.rn, j.rub, j.det, j.nact, j.unite, j.qte, j.cu,
                               t_pr_repartition(j.tp, j.afc, j.fp, j.pc, j.bi, j.mu, j.pr))
               BULK COLLECT INTO v_moyens
               FROM JSON_TABLE(v_json, '$.moyens[*]' ERROR ON ERROR NULL ON EMPTY COLUMNS (
                        rn FOR ORDINALITY, rub VARCHAR2(10) PATH '$.rubrique', det VARCHAR2(500) PATH '$.detail',
-                       no NUMBER(3) PATH '$.noActivite', unite VARCHAR2(100) PATH '$.unite',
+                       nact NUMBER(3) PATH '$.noActivite', unite VARCHAR2(100) PATH '$.unite',
                        qte NUMBER(15,2) PATH '$.quantite', cu NUMBER(15,2) PATH '$.coutUnitaire',
                        tp NUMBER(15,2) PATH '$.sources.TP', afc NUMBER(15,2) PATH '$.sources.AFC',
                        fp NUMBER(15,2) PATH '$.sources.FP', pc NUMBER(15,2) PATH '$.sources.PC',
