@@ -1,0 +1,237 @@
+@model DetailsProgrammationViewModel
+@{
+    var p = Model.Programmation;
+    var u = Model.Utilisateur;
+    ViewData["Title"] = p.TitreProjet ?? p.CodeProgrammation;
+    ViewData["Subtitle"] = $"Programmation {p.CodeProgrammation} · exercice {p.Exercice} · version {p.NumVersion} ({TypeVersion.Libelle(p.TypeVersion)})";
+    var fr = CultureInfo.GetCultureInfo("fr-FR");
+    string M(decimal v) => v.ToString("N0", fr);
+    var demande = p.Statut is StatutProgrammation.ComplementUep or StatutProgrammation.ComplementDip or StatutProgrammation.RejeteeUep
+        ? p.Journal.LastOrDefault(h => h.NouveauStatut == p.Statut) : null;
+    var voirVote = ReglesProgrammation.EstPromoteur(p, u) || u.EstMpce || ReglesProgrammation.EstUepCompetente(p.Ministere, u);
+}
+@section Styles { <partial name="_Styles" /> }
+@section PageActions {
+    <div class="d-print-none">
+        @if (Model.PeutModifier)
+        {
+            <a asp-action="Edit" asp-route-id="@p.IdProgrammation" class="btn btn-sm btn-primary shadow-sm"><i class="fas fa-edit fa-sm mr-1"></i> Saisir</a>
+        }
+        <a asp-action="Imprimer" asp-route-id="@p.IdProgrammation" class="btn btn-sm btn-outline-secondary shadow-sm" target="_blank"><i class="fas fa-print fa-sm mr-1"></i> Imprimer</a>
+    </div>
+}
+
+<partial name="_NavModule" />
+
+@if (p.Statut == StatutProgrammation.Archivee)
+{
+    <div class="alert alert-secondary shadow-sm"><i class="fas fa-archive mr-1"></i> Version archivée : elle a été remplacée par une version plus récente (voir « Versions »).</div>
+}
+@if (demande is not null)
+{
+    <div class="alert alert-warning shadow-sm">
+        <i class="fas fa-comment-dots mr-2"></i><strong>@ActionCircuit.Libelle(demande.Action)</strong>
+        (@demande.ActeurNom, le @demande.DateAction.ToString("dd/MM/yyyy")) :
+        <div class="mt-1 pr-texte">@demande.Commentaire</div>
+    </div>
+}
+@if (Model.Campagne is not null && p.EstModifiable)
+{
+    <partial name="_CompteARebours" model="Model.Campagne" />
+}
+
+<div class="row">
+    <div class="col-xl-9 col-lg-8">
+        @* ---------------------------------------------- Budget voté et décaissement *@
+        @if (p.Statut == StatutProgrammation.ApprouveeDip && voirVote)
+        {
+            <div class="card shadow mb-4 @(p.DoitEtreAjustee ? "border-left-danger" : p.Conforme ? "border-left-success" : "border-left-info")">
+                <div class="card-header py-3">Budget voté et décaissement</div>
+                <div class="card-body">
+                    @if (!p.AVoteEnVigueur)
+                    {
+                        <p class="mb-0 small"><i class="fas fa-hourglass-half mr-1 text-info"></i> Programmation validée. En attente du vote du budget : les montants votés seront saisis par le
+                            Chef de Service de la DIP et approuvés par le Directeur de la DIP.</p>
+                    }
+                    else
+                    {
+                        <p class="small mb-2">@(p.VoteTypeLoi == "RECTIFICATIVE" ? "Loi de finances rectificative" : "Loi de finances") @p.VoteReference
+                            — vote n° @p.VoteNumero approuvé le @p.VoteDate?.ToString("dd/MM/yyyy") · code PIP <strong>@p.CodePip</strong></p>
+                        <partial name="_ComparaisonVote" model="p" />
+                        @if (p.Conforme)
+                        {
+                            <div class="alert alert-success small mb-2">Les montants votés sont égaux aux montants programmés. La programmation est verrouillée : aucune modification n'est autorisée.</div>
+                            @if (p.IdDecaissement is { } idDec)
+                            {
+                                <a asp-controller="Decaissements" asp-action="Details" asp-route-id="@idDec" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-hand-holding-usd mr-1"></i> Demande de décaissement (@StatutProgrammation.Libelle(p.StatutDecaissement ?? "", true))</a>
+                            }
+                            else if (Model.PeutDemanderDecaissement)
+                            {
+                                <form asp-controller="Decaissements" asp-action="Creer" method="post" class="d-inline" onsubmit="return confirm('Formuler la demande de décaissement de @M(p.TotalVote) HTG pour l\'exercice @p.Exercice ?');">
+                                    <input type="hidden" name="idProgrammation" value="@p.IdProgrammation" />
+                                    <button type="submit" class="btn btn-primary"><i class="fas fa-hand-holding-usd mr-1"></i> Formuler la demande de décaissement</button>
+                                </form>
+                                <p class="small text-muted mt-2 mb-0">Une seule demande par exercice, sur le total programmé (@M(p.TotalVote) HTG). Même circuit : UEP puis MPCE (grille).</p>
+                            }
+                        }
+                        else
+                        {
+                            <div class="alert alert-danger small mb-2">
+                                <strong><i class="fas fa-exclamation-triangle mr-1"></i> Les montants votés diffèrent des montants programmés.</strong>
+                                Modifiez la programmation : aucune demande de décaissement ne peut être transmise tant que les montants votés et programmés ne sont pas égaux.
+                            </div>
+                            @if (p.NbVersionsEnCours > 0)
+                            {
+                                <p class="small mb-0">Un ajustement est en cours (voir « Versions »).</p>
+                            }
+                            else if (Model.PeutAjuster)
+                            {
+                                <button class="btn btn-warning" type="button" data-toggle="collapse" data-target="#form-ajuster" aria-expanded="false" aria-controls="form-ajuster">
+                                    <i class="fas fa-sliders-h mr-1"></i> Ajuster
+                                </button>
+                                <form asp-action="Ajuster" asp-route-id="@p.IdProgrammation" method="post" id="form-ajuster" class="collapse mt-2">
+                                    <label for="motif-ajuster" class="small font-weight-bold">Motif de l'ajustement</label>
+                                    <textarea id="motif-ajuster" name="motif" class="form-control form-control-sm mb-2" rows="2" required>Ajustement aux montants votés (@(p.VoteTypeLoi == "RECTIFICATIVE" ? "loi de finances rectificative" : "loi de finances") @p.Exercice).</textarea>
+                                    <button type="submit" class="btn btn-sm btn-warning">Créer la version ajustée</button>
+                                    <span class="small text-muted ml-2">Une nouvelle version est créée en brouillon et suit le circuit complet (UEP puis MPCE).</span>
+                                </form>
+                            }
+                        }
+                    }
+                    @if (Model.PeutDemanderModification)
+                    {
+                        <hr />
+                        <p class="small mb-2"><i class="fas fa-hourglass-half mr-1"></i> Une campagne rectificative est ouverte pour l'exercice @p.Exercice : vous pouvez demander une modification de la programmation validée.</p>
+                        <form asp-action="Modifier" asp-route-id="@p.IdProgrammation" method="post">
+                            <label for="motif-modifier" class="small font-weight-bold">Motif de la modification</label>
+                            <textarea id="motif-modifier" name="motif" class="form-control form-control-sm mb-2" rows="2" required></textarea>
+                            <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-pen mr-1"></i> Demander une modification</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Plan d'opération et tranche annuelle</div>
+            <div class="card-body"><partial name="_Document" model="Model.Document" /></div>
+        </div>
+
+        <div class="card shadow mb-4" id="pieces-jointes">
+            <div class="card-header py-3">Pièces jointes</div>
+            <div class="card-body">
+                <partial name="_PiecesJointes" model='new PiecesJointesViewModel { Annexes = p.Annexes, Categories = Listes.CategoriesAnnexe, Controleur = "Programmations", IdObjet = p.IdProgrammation, Modifiable = Model.PeutModifier }' />
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-lg-4">
+        <partial name="_Progression" model="p" />
+
+        @if (Model.PeutSoumettre || Model.PeutSupprimer || Model.ActionsExamen.Count > 0)
+        {
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">Actions</div>
+                <div class="card-body small">
+                    @if (Model.PeutSoumettre)
+                    {
+                        <form asp-action="Soumettre" asp-route-id="@p.IdProgrammation" method="post" class="mb-2" onsubmit="return confirm('Soumettre la programmation ? Elle ne sera plus modifiable sauf demande de correction.');">
+                            <button type="submit" class="btn btn-success btn-block"><i class="fas fa-paper-plane mr-1"></i>
+                                @(p.Statut == StatutProgrammation.ComplementDip ? "Resoumettre au MPCE" : "Soumettre à l'UEP")</button>
+                        </form>
+                    }
+                    @if (Model.ActionsExamen.Count > 0)
+                    {
+                        <form asp-action="Examiner" asp-route-id="@p.IdProgrammation" method="post">
+                            <label for="commentaire" class="font-weight-bold">Examen de l'UEP</label>
+                            <textarea id="commentaire" name="commentaire" class="form-control form-control-sm mb-2" rows="3" placeholder="Commentaire (obligatoire pour un complément ou un rejet)"></textarea>
+                            <button type="submit" name="operation" value="@ActionCircuit.UepApprouver" class="btn btn-success btn-sm btn-block">Approuver et transmettre au MPCE</button>
+                            <button type="submit" name="operation" value="@ActionCircuit.UepComplement" class="btn btn-warning btn-sm btn-block">Demander un complément</button>
+                            <button type="submit" name="operation" value="@ActionCircuit.UepRejeter" class="btn btn-outline-danger btn-sm btn-block" onclick="return confirm('Rejeter la programmation ?');">Rejeter</button>
+                        </form>
+                    }
+                    @if (Model.PeutSupprimer)
+                    {
+                        <form asp-action="Supprimer" asp-route-id="@p.IdProgrammation" method="post" class="mt-2" onsubmit="return confirm('Supprimer définitivement ce brouillon ?');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm btn-block"><i class="fas fa-trash-alt mr-1"></i> Supprimer le brouillon</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Synthèse (HTG)</div>
+            <div class="card-body small">
+                <dl class="row mb-0">
+                    <dt class="col-7">Coût total du projet</dt><dd class="col-5 text-right">@M(p.CoutProjet)</dd>
+                    <dt class="col-7">Validé (autres exercices)</dt><dd class="col-5 text-right">@M(p.CumulValide)</dd>
+                    <dt class="col-7">Cet exercice</dt><dd class="col-5 text-right">@M(p.Total)</dd>
+                    <dt class="col-7">Solde</dt><dd class="col-5 text-right">@M(p.CoutProjet - p.CumulValide - p.Total)</dd>
+                    <dt class="col-7">Prévu au document définitif</dt><dd class="col-5 text-right">@M(p.PrevuAnnee)</dd>
+                    <dt class="col-7">Salaires</dt><dd class="col-5 text-right">@(p.Total == 0 ? "—" : (p.TotalSalaires / p.Total).ToString("P1", fr))</dd>
+                </dl>
+            </div>
+        </div>
+
+        @if (Model.Versions.Count > 1)
+        {
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">Versions (exercice @p.Exercice)</div>
+                <ul class="list-group list-group-flush small">
+                    @foreach (var v in Model.Versions)
+                    {
+                        <li class="list-group-item @(v.IdProgrammation == p.IdProgrammation ? "bg-light" : "")">
+                            <a asp-action="Details" asp-route-id="@v.IdProgrammation">Version @v.NumVersion — @v.CodeProgrammation</a>
+                            <div class="text-muted">@TypeVersion.Libelle(v.TypeVersion)</div>
+                            <partial name="_StatutBadge" model="v.Statut" />
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @if (Model.Votes.Count > 0)
+        {
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">Historique des votes</div>
+                <ul class="list-group list-group-flush small">
+                    @foreach (var v in Model.Votes)
+                    {
+                        <li class="list-group-item">
+                            <strong>Vote n° @v.Numero</strong> — @v.LibelleLoi
+                            <div>@M(v.Total) HTG · <span class="badge badge-@StatutVote.Couleur(v.Statut)">@StatutVote.Libelle(v.Statut)</span></div>
+                            <div class="text-muted">@(v.ApprouvePar is null ? $"Saisi par {v.SaisiPar}" : $"Approuvé par {v.ApprouvePar} le {v.DateApprobation:dd/MM/yyyy}")</div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @if (Model.Grilles.Count > 0)
+        {
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">Grilles d'analyse du MPCE</div>
+                <ul class="list-group list-group-flush small">
+                    @foreach (var g in Model.Grilles)
+                    {
+                        <li class="list-group-item">
+                            <a asp-controller="Grilles" asp-action="Details" asp-route-id="@g.IdGrille">Grille n° @g.Numero</a>
+                            du @g.DateReceptionDip?.ToString("dd/MM/yyyy")
+                            <span class="badge badge-@StatutGrille.Couleur(g.Statut)">@StatutGrille.Libelle(g.Statut)</span>
+                            @if (g.Decision is not null && g.Statut == StatutGrille.Approuvee) { <div>@DecisionGrille.Libelle(g.Decision)</div> }
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Historique</div>
+            <div class="card-body"><partial name="_Journal" model="new JournalViewModel { Entrees = Model.Historique }" /></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_CompteurScript" /> }

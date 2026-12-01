@@ -1,0 +1,698 @@
+<title>Programmation annuelle SIIP</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Mise en page : bandeau institutionnel, puis 3 colonnes — sommaire des parties | formulaire | circuit et contrôles.
+   Palette reprise de site.css (SB Admin 2 du SIIP) : bleu institutionnel + or. */
+:root {
+  --primary: #1f4e8c; --primary-dark: #163a69; --primary-soft: #e8eef8; --link: #2c5fa8;
+  --accent: #d4a017;
+  --bg: #f3f5f9; --surface: #ffffff; --surface-2: #f7f9fc; --fg: #333a46; --muted: #6b7686; --border: #dde3ec;
+  --success: #1a8754; --success-soft: #e3f4ea; --warning: #a86b00; --warning-soft: #fdf3dc; --danger: #c0392b; --danger-soft: #fbe7e4;
+  --input: #ffffff; --calc: #eef2f8;
+  --font: "Nunito", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --shadow: 0 .15rem 1.2rem rgba(31,45,61,.10);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --primary: #3d72c4; --primary-dark: #20406f; --primary-soft: #1c2a40; --link: #8db4ee;
+  --accent: #e0b23a;
+  --bg: #0f141b; --surface: #171e28; --surface-2: #1c2430; --fg: #dbe2ec; --muted: #9aa6b6; --border: #2a3545;
+  --success: #4cc38a; --success-soft: #15301f; --warning: #e7b14a; --warning-soft: #33280f; --danger: #f07b6e; --danger-soft: #3a1b18;
+  --input: #121821; --calc: #1f2a38; --shadow: 0 .15rem 1.2rem rgba(0,0,0,.35); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --primary: #3d72c4; --primary-dark: #20406f; --primary-soft: #1c2a40; --link: #8db4ee;
+  --accent: #e0b23a;
+  --bg: #0f141b; --surface: #171e28; --surface-2: #1c2430; --fg: #dbe2ec; --muted: #9aa6b6; --border: #2a3545;
+  --success: #4cc38a; --success-soft: #15301f; --warning: #e7b14a; --warning-soft: #33280f; --danger: #f07b6e; --danger-soft: #3a1b18;
+  --input: #121821; --calc: #1f2a38; --shadow: 0 .15rem 1.2rem rgba(0,0,0,.35); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 14.5px; line-height: 1.5; }
+a { color: var(--link); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.bandeau { background: linear-gradient(180deg, var(--primary) 10%, var(--primary-dark) 100%); color: #fff;
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 1.1rem); padding-bottom: 1.1rem; }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1680px; margin: 0 auto; }
+.bandeau .wrap { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; justify-content: space-between; }
+.bandeau .eyebrow { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; opacity: .8; font-weight: 700; }
+.bandeau h1 { margin: .1rem 0 0; font-size: 1.35rem; font-weight: 800; text-wrap: balance; }
+.bandeau .meta { font-size: .85rem; opacity: .9; }
+.bandeau .actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.proto { background: var(--warning-soft); color: var(--warning); border-bottom: 1px solid var(--border); font-size: .85rem; padding-block: .5rem; }
+
+.btn { border: 1px solid transparent; border-radius: .35rem; padding: .4rem .8rem; font-weight: 700; font-size: .85rem; cursor: pointer; background: var(--surface); color: var(--fg); border-color: var(--border); }
+.btn:hover { filter: brightness(.97); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn-accent { background: var(--accent); border-color: var(--accent); color: #1d1600; }
+.btn-light { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.35); color: #fff; }
+.btn-sm { padding: .2rem .55rem; font-size: .78rem; }
+.btn-del { background: transparent; border-color: var(--border); color: var(--danger); padding: .15rem .45rem; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; gap: 1.25rem; padding-block: 1.25rem 3rem; align-items: start; }
+@media (max-width: 1200px) { .layout { grid-template-columns: 220px minmax(0, 1fr); } .aside { grid-column: 1 / -1; } }
+@media (max-width: 820px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.nav { position: sticky; top: calc(env(safe-area-inset-top, 0px) + .75rem); background: var(--surface); border-radius: .5rem; box-shadow: var(--shadow); padding: .5rem; display: flex; flex-direction: column; gap: 2px; }
+.nav button { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .5rem; text-align: left; background: transparent; border: 0; border-radius: .35rem; padding: .55rem .65rem; cursor: pointer; font-weight: 600; color: var(--fg); }
+.nav button small { display: block; color: var(--muted); font-weight: 600; font-size: .72rem; }
+.nav button:hover { background: var(--surface-2); }
+.nav button.active { background: var(--primary-soft); color: var(--link); }
+.nav .ref { margin-top: .4rem; border-top: 1px solid var(--border); padding-top: .5rem; }
+@media (max-width: 820px) { .nav { position: static; flex-direction: row; overflow-x: auto; } .nav button { min-width: 170px; } .nav .ref { margin: 0; border: 0; padding: 0; } }
+
+.pct { font-size: .7rem; font-weight: 800; border-radius: 1rem; padding: .1rem .45rem; background: var(--surface-2); color: var(--muted); font-variant-numeric: tabular-nums; border: 1px solid var(--border); }
+.pct.ok { background: var(--success-soft); color: var(--success); border-color: transparent; }
+
+.card { background: var(--surface); border-radius: .5rem; box-shadow: var(--shadow); margin-bottom: 1.25rem; min-width: 0; }
+.card-h { padding: .8rem 1.1rem; border-bottom: 1px solid var(--border); font-weight: 800; color: var(--link); display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.card-b { padding: 1.1rem; }
+.sec { padding-block: .9rem; border-top: 1px dashed var(--border); }
+.sec:first-child { border-top: 0; padding-top: 0; }
+.sec h3 { margin: 0 0 .35rem; font-size: .98rem; font-weight: 800; color: var(--fg); }
+.help { color: var(--muted); font-size: .82rem; margin: 0 0 .6rem; max-width: 80ch; }
+.req::after { content: " *"; color: var(--danger); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem 1rem; }
+.grid .wide { grid-column: 1 / -1; }
+label.f { display: flex; flex-direction: column; gap: .25rem; font-size: .82rem; font-weight: 700; color: var(--muted); min-width: 0; }
+input[type=text], input[type=number], input[type=date], input[type=email], input[type=tel], select, textarea {
+  width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: .35rem; padding: .42rem .6rem; font-size: .88rem; font-weight: 400; color: var(--fg); }
+textarea { resize: vertical; min-height: 4.5rem; }
+input[readonly] { background: var(--calc); color: var(--muted); }
+.radios { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .88rem; }
+.radios label { display: inline-flex; gap: .35rem; align-items: center; cursor: pointer; }
+
+.chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .7rem; font-weight: 700; border-radius: 1rem; padding: .08rem .5rem; vertical-align: middle; }
+.chip.src { background: var(--primary-soft); color: var(--link); }
+.chip.fiop { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+.chip.dip { background: var(--warning-soft); color: var(--warning); }
+.chip.auto { background: var(--calc); color: var(--muted); }
+
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: .4rem; margin-block: .4rem .6rem; }
+table { border-collapse: collapse; width: 100%; font-size: .82rem; font-variant-numeric: tabular-nums; }
+th, td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: .3rem .4rem; vertical-align: middle; }
+th:last-child, td:last-child { border-right: 0; }
+thead th { background: var(--surface-2); color: var(--muted); font-weight: 800; text-align: left; white-space: nowrap; font-size: .74rem; text-transform: uppercase; letter-spacing: .03em; }
+td input, td select, td textarea { padding: .25rem .35rem; font-size: .8rem; }
+td input[type=number] { min-width: 124px; text-align: right; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td.calc { background: var(--calc); font-weight: 700; text-align: right; white-space: nowrap; }
+tr.grp td { background: var(--surface-2); font-weight: 800; }
+tr.tot td { background: var(--primary-soft); font-weight: 800; }
+td.lib { min-width: 220px; }
+.sticky-col { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+tr.grp .sticky-col { background: var(--surface-2); } tr.tot .sticky-col { background: var(--primary-soft); }
+.gantt input { width: 1.05rem; height: 1.05rem; }
+.gantt td.on { background: var(--primary-soft); }
+
+.alert { border-radius: .4rem; padding: .6rem .8rem; font-size: .84rem; margin-block: .5rem; }
+.alert.ok { background: var(--success-soft); color: var(--success); }
+.alert.warn { background: var(--warning-soft); color: var(--warning); }
+.alert.err { background: var(--danger-soft); color: var(--danger); }
+.checks { display: grid; gap: .35rem; }
+
+.aside .card-b { font-size: .86rem; }
+.statut { display: inline-block; font-weight: 800; font-size: .75rem; border-radius: 1rem; padding: .15rem .6rem; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.4); }
+.frise { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.frise li { display: grid; grid-template-columns: 1.6rem 1fr; gap: .6rem; position: relative; padding-bottom: .85rem; }
+.frise li::before { content: ""; position: absolute; left: .78rem; top: 1.6rem; bottom: 0; width: 2px; background: var(--border); }
+.frise li:last-child::before { display: none; }
+.frise .dot { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 800; background: var(--surface-2); border: 2px solid var(--border); color: var(--muted); }
+.frise li.cur .dot { background: var(--primary); border-color: var(--primary); color: #fff; }
+.frise b { display: block; font-size: .86rem; }
+.frise span { color: var(--muted); font-size: .78rem; }
+.manque { margin: .3rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: .8rem; }
+.manque li { margin-bottom: .15rem; }
+.progress { height: .5rem; background: var(--surface-2); border-radius: 1rem; overflow: hidden; border: 1px solid var(--border); }
+.progress > div { height: 100%; background: var(--success); width: 0; transition: width .3s; }
+@media (prefers-reduced-motion: reduce) { .progress > div { transition: none; } }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: .2rem .75rem; font-size: .82rem; }
+.kv dt { color: var(--muted); font-weight: 700; } .kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.toast { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--surface); padding: .6rem .9rem; border-radius: .4rem; font-size: .85rem; box-shadow: var(--shadow); max-width: 360px; z-index: 20; }
+.map td { vertical-align: top; } .map td:first-child { font-weight: 700; white-space: nowrap; }
+.row-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .3rem; }
+.cl th:first-child { width: 150px; }
+.ro-box { background: var(--calc); border-radius: .35rem; padding: .6rem .75rem; font-size: .86rem; white-space: pre-line; }
+.rubsel { min-width: 280px; }
+.ro-box + .ro-box { margin-top: .5rem; }
+.cl td.ro { background: var(--calc); color: var(--muted); font-size: .8rem; min-width: 200px; white-space: pre-line; }
+.ctl { list-style: none; margin: .3rem 0 0; padding: 0; display: grid; gap: .3rem; font-size: .8rem; }
+.ctl li { border-radius: .3rem; padding: .3rem .5rem; }
+.ctl li.b { background: var(--danger-soft); color: var(--danger); }
+.ctl li.w { background: var(--warning-soft); color: var(--warning); }
+.ctl li.o { background: var(--success-soft); color: var(--success); }
+.gantt td.off { background: var(--surface-2); opacity: .45; }
+td.bad { background: var(--danger-soft) !important; color: var(--danger); }
+.lock { background: var(--surface-2); border: 1px dashed var(--border); border-radius: .4rem; padding: .5rem .75rem; font-size: .84rem; color: var(--muted); margin-bottom: 1rem; }
+.sim { display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: center; }
+.sim select { width: auto; padding: .2rem .4rem; font-size: .82rem; }
+.crit li { margin-bottom: .3rem; } .crit small { color: var(--muted); }
+fieldset[disabled] input, fieldset[disabled] select, fieldset[disabled] textarea { background: var(--calc); }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+</style>
+
+<div class="proto"><div class="wrap sim">
+  <span>Prototype de formulaire à valider (étape 2) — données d'<strong>exemple</strong> ; les modifications restent dans votre navigateur.</span>
+  <label>Simuler l'étape :
+    <select id="sim">
+      <option value="BROUILLON">1. Brouillon (saisie du promoteur)</option>
+      <option value="VOTE_ATTENTE">2. Programmation validée — vote du budget en attente</option>
+      <option value="VOTE_EGAL">3. Montants votés = programmés → décaissement possible</option>
+      <option value="VOTE_DIFF">4. Montants votés ≠ programmés → alerte « Ajuster »</option>
+      <option value="AJUSTEMENT">5. Ajustement en cours (version 2)</option>
+    </select>
+  </label>
+</div></div>
+
+<header class="bandeau">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Programmation · Plan d'opération + FIOP 3e partie (tranche annuelle)</div>
+      <h1 id="h-titre">Programmation annuelle</h1>
+      <div class="meta"><strong id="h-code">PR-2026-0003</strong> · Exercice <strong id="h-ex"></strong> · Année <strong id="h-an"></strong> du projet · <span class="statut" id="h-statut">Brouillon</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" id="b-reset" type="button">Recharger l'exemple</button>
+      <button class="btn btn-light" id="b-save" type="button">Enregistrer</button>
+      <button class="btn btn-accent" id="b-submit" type="button">Soumettre à l'UEP</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap layout">
+  <nav class="nav" id="nav" aria-label="Parties de la programmation"></nav>
+  <main id="main"></main>
+  <aside class="aside" id="aside"></aside>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+"use strict";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const num = (v) => { const n = parseFloat(String(v ?? "").replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? n : 0; };
+const fmt = (n) => Math.round(n).toLocaleString("fr-FR");
+const pct = (a, b) => b ? (100 * a / b).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %" : "—";
+const sum = (a) => (a || []).reduce((s, x) => s + num(x), 0);
+const eq = (a, b) => Math.abs(a - b) < 0.5;
+
+/* ---------- Référentiels ---------- */
+const MOIS = ["Oct.", "Nov.", "Déc.", "Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept."];
+const TRIM = ["T1 (oct.-déc.)", "T2 (janv.-mars)", "T3 (avr.-juin)", "T4 (juil.-sept.)"];
+const SRC = [["TP", "Trésor public", "RN"], ["AFC", "AFC", "RN"], ["FP", "Fonds propres", "RN"],
+             ["PC", "PetroCaribe", "RE"], ["BI", "Bilatéral", "RE"], ["MU", "Multilatéral", "RE"], ["PR", "Privé / ONG", "RE"]];
+const RUB = [
+  { g: "1", lib: "Dépenses de personnel", items: [["11", "Rémunérations principales"], ["12", "Indemnités de fonction"], ["13", "Rémunérations pour heures supplémentaires"], ["14", "Indemnités et primes diverses"], ["16", "Boni"], ["17", "Protection sociale"], ["19", "Taxe sur la masse salariale"]] },
+  { g: "2", lib: "Services et charges diverses", items: [["20", "Services de base"], ["21", "Publicité, impression, reproduction, reliure"], ["22", "Transport et déplacements"], ["23", "Formation"], ["24", "Locations immobilières et mobilières"], ["25", "Entretien des biens mobiliers et immobiliers"], ["26", "Charges financières"], ["27", "Fêtes et cérémonies"], ["29", "Services et charges divers"]] },
+  { g: "3", lib: "Achats de biens de consommation et petit matériel", items: [["30", "Fournitures et petit matériel"], ["31", "Produits chimiques et fournitures énergétiques"], ["32", "Produits de subsistance"], ["33", "Textiles et habillement"], ["39", "Autres biens de consommation"]] },
+  { g: "4", lib: "Immobilisations corporelles", items: [["40", "Mobilier, matériel et outillage"], ["41", "Matériel de transport"], ["43", "Terrains"], ["44", "Bois, forêts, plantations"], ["45", "Littoral, étangs et lacs"], ["46", "Bâtiments"], ["47", "Voies, réseaux et ouvrages"]] },
+  { g: "5", lib: "Immobilisations incorporelles", items: [["50", "Immobilisations incorporelles"]] },
+  { g: "7", lib: "Subventions, quotes-parts, contributions et indemnités", items: [["70", "Subventions d'exploitation"], ["71", "Subventions en capital"], ["7-ID", "Indemnisation pour dommages et préjudices"]] },
+];
+const RUB_GRP = Object.fromEntries(RUB.flatMap(g => g.items.map(([c]) => [c, g.g])));
+const NATURES_RISQUE = ["Légal", "Institutionnel", "Politique", "Social", "Économique", "Technologique", "Environnemental"];
+const TYPES_AGENT = ["Agent de suivi", "Vérificateur", "Membre de l'équipe", "Comité", "Autre"];
+const CAT_PJ = [["BILAN", "Bilan d'exécution de l'exercice précédent (FIOP 2e partie)"], ["ORGANIGRAMME", "Organigramme des rapports hiérarchiques"],
+  ["PPM", "Plan de passation de marchés de l'exercice"], ["TDR", "Cadres de référence des contrats (agence d'exécution, agent de suivi)"], ["AUTRE", "Autre document"]];
+const EXERCICES = ["2025-2026", "2026-2027", "2027-2028", "2028-2029"];
+
+/* ---------- Projet inscrit à la Banque de projets (lecture seule, module BanqueProjet) ---------- */
+const P = {
+  code: "DP-2026-0007", pip: "", titre: "Mise en place d'un centre de formation pour le Travail et l'Emploi à Fort-Liberté",
+  tutelle: "Ministère de l'Éducation nationale et de la Formation professionnelle (MENFP)", inscrit: "08/12/2025",
+  objectifGeneral: "Contribuer à l'insertion professionnelle des jeunes du Nord-Est (sous-programme : réseaux régionaux de centres de formation professionnelle et technique).",
+  dureeMois: 30, coutTotal: 120000000, exercice1: "2025-2026",
+  parties: [["Ministère de tutelle", "MENFP"], ["Supervision", "Firme ABC Ingénierie"], ["Exécution", "Unité de gestion du projet (MENFP)"], ["Bailleur de fonds", "Banque multilatérale (prêt)"]],
+  acts: [ // coût prévu par année du projet dans le document définitif
+    { no: 1, titre: "Mobilisation et implantation de l'équipe", an: [6000000, 0, 0] },
+    { no: 2, titre: "Études techniques (géotechnique, plans et devis)", an: [12000000, 0, 0] },
+    { no: 3, titre: "Construction du bâtiment", an: [15000000, 45000000, 10000000] },
+    { no: 4, titre: "Dotation en équipement et mobilier", an: [0, 10000000, 8000000] },
+    { no: 5, titre: "Formation des formateurs", an: [0, 2000000, 4000000] },
+    { no: 6, titre: "Supervision des travaux", an: [2000000, 4000000, 2000000] },
+  ],
+};
+// Programmations déjà validées du projet (autres exercices)
+const VALIDEES = [{ exercice: "2025-2026", annee: 1, total: 35000000, parAct: { 1: 6000000, 2: 12000000, 3: 15000000, 6: 2000000 } }];
+const USER = { nom: "Exemple", prenom: "Utilisateur", courriel: "utilisateur.exemple@menfp.gouv.ht" };
+
+const m = (...idx) => { const a = Array(12).fill(false); idx.forEach(i => a[i] = true); return a; };
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+function exemple() {
+  return {
+    sim: "BROUILLON", version: 1,
+    exercice: "2026-2027", codeExterne: "BM-P178432", codeInterne: "",
+    resp: { nom: USER.nom, prenom: USER.prenom, titre: "Coordonnateur du projet", telBureau: "+509 2800-0000", cell: "+509 3700-0000", courriel: USER.courriel },
+    contexte: "Le projet vise à doter le Nord-Est d'un premier centre public de formation professionnelle. Inscrit à la Banque de projets en décembre 2025.",
+    progres: "Exercice 2025-2026 : équipe implantée, études géotechniques et plans et devis livrés, marché de travaux attribué, fondations réalisées (taux d'avancement physique de la construction : 20 %).",
+    obstacles: "Retard de deux mois dans l'attribution du marché de travaux (recours d'un soumissionnaire).",
+    objectifExercice: "Achever le gros œuvre et le second œuvre du bâtiment, équiper les ateliers et former les 16 premiers formateurs.",
+    acts: [
+      { no: 1, sel: false }, { no: 2, sel: false },
+      { no: 3, sel: true, desc: "Gros œuvre et second œuvre du bâtiment principal (ateliers, salles de cours, sanitaires).", res: "Bâtiment hors d'eau, hors d'air, réceptionné provisoirement.", iov: "Procès-verbal de réception provisoire ; % d'avancement physique ≥ 85 %", unite: "lot", qte: 1, cu: 45000000, mois: m(...range(0, 8)), trim: [15000000, 18000000, 12000000, 0] },
+      { no: 4, sel: true, desc: "Acquisition et installation des équipements d'ateliers et du mobilier.", res: "6 ateliers équipés, 150 postes meublés.", iov: "Nombre d'ateliers équipés (6) ; bordereaux de livraison", unite: "lot", qte: 1, cu: 10000000, mois: m(...range(6, 10)), trim: [0, 0, 4000000, 6000000] },
+      { no: 5, sel: true, desc: "Formation pédagogique et technique des formateurs.", res: "16 formateurs certifiés.", iov: "Nombre de formateurs certifiés (16), dont 8 femmes", unite: "formateur", qte: 16, cu: 125000, mois: m(9, 10, 11), trim: [0, 0, 0, 2000000] },
+      { no: 6, sel: true, desc: "Supervision technique et contrôle de qualité des travaux.", res: "12 rapports mensuels de supervision.", iov: "Nombre de rapports de supervision transmis (12)", unite: "mois", qte: 12, cu: 350000, mois: m(...range(0, 11)), trim: [1050000, 1050000, 1050000, 1050000] },
+    ],
+    vm: [
+      { rub: "46", det: "Gros œuvre et second œuvre (marché de travaux)", act: 3, unite: "lot", qte: 1, cu: 45000000, src: { TP: 15000000, MU: 30000000 } },
+      { rub: "40", det: "Équipements des ateliers", act: 4, unite: "lot", qte: 1, cu: 7000000, src: { MU: 7000000 } },
+      { rub: "40", det: "Mobilier (tables, chaises, armoires)", act: 4, unite: "poste", qte: 150, cu: 20000, src: { TP: 3000000 } },
+      { rub: "23", det: "Sessions de formation des formateurs", act: 5, unite: "formateur", qte: 16, cu: 125000, src: { TP: 2000000 } },
+      { rub: "11", det: "Ingénieur superviseur (contractuel)", act: 6, unite: "mois", qte: 12, cu: 250000, src: { TP: 3000000 } },
+      { rub: "22", det: "Déplacements de supervision", act: 6, unite: "mois", qte: 12, cu: 100000, src: { TP: 1200000 } },
+    ],
+    cal: { RN: { "1": [750000, 750000, 750000, 750000], "2": [300000, 300000, 300000, 2300000], "4": [5000000, 6000000, 6000000, 1000000] },
+           RE: { "4": [10000000, 12000000, 10000000, 5000000] } },
+    roles: { 0: "Pilote le projet, préside le comité de gestion, valide les rapports.", 1: "Contrôle la qualité des travaux, certifie les décomptes.", 2: "Gère les marchés, les paiements et le suivi quotidien.", 3: "Finance les travaux et les équipements ; non-objection sur les marchés." },
+    comite: "Comité de gestion trimestriel : Directeur de la formation professionnelle (président), coordonnateur du projet, UEP du MENFP, représentant du bailleur. Le coordonnateur rend compte au Directeur ; la firme de supervision rend compte au coordonnateur.",
+    cadres: "Firme de supervision : contrat de 30 mois (TDR joints). Agent de suivi : cadre de l'UEP désigné.",
+    methodes: "Visites de chantier mensuelles, rapports mensuels de supervision, revue trimestrielle du comité de gestion, audit annuel des comptes.",
+    agents: [{ nom: "UEP du MENFP", fonction: "Suivi de l'exécution physique et financière", type: "Agent de suivi" }, { nom: "Cabinet d'audit (à recruter)", fonction: "Audit annuel des comptes", type: "Vérificateur" }],
+    risques: [
+      { desc: "Hausse des prix des matériaux de construction.", nature: "Économique", strat: "Clause de révision des prix plafonnée ; provision pour imprévus dans le marché." },
+      { desc: "Insécurité sur l'axe routier d'approvisionnement.", nature: "Social", strat: "Stockage sur site ; approvisionnement par le port de Fort-Liberté." },
+    ],
+    justifEcart: "La supervision passe de 4 000 000 à 4 200 000 G : prolongation d'un mois liée au retard d'attribution du marché de travaux.",
+    pj: [{ cat: "BILAN", nom: "bilan_execution_2025-2026.xlsx" }, { cat: "ORGANIGRAMME", nom: "organigramme_projet.pdf" }, { cat: "PPM", nom: "ppm_2026-2027.pdf" }],
+  };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem("siip-prog-proto")) || exemple(); } catch (e) { S = exemple(); }
+const save = () => { try { localStorage.setItem("siip-prog-proto", JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- Calculs ---------- */
+const annee = () => EXERCICES.indexOf(S.exercice) - EXERCICES.indexOf(P.exercice1) + 1;
+const nbAnnees = () => Math.ceil(P.dureeMois / 12);
+const moisDispo = () => Math.max(0, Math.min(12, P.dureeMois - 12 * (annee() - 1)));
+const sel = () => S.acts.filter(a => a.sel);
+const actP = (no) => P.acts.find(a => a.no === no);
+const coutAct = (a) => num(a.qte) * num(a.cu);
+const total = () => sum(sel().map(coutAct));
+const vmTot = (l) => num(l.qte) * num(l.cu);
+const vmSrc = (l) => sum(SRC.map(([c]) => l.src?.[c]));
+const parSrc = () => Object.fromEntries(SRC.map(([c]) => [c, sum(S.vm.map(l => l.src?.[c]))]));
+const vmAct = (no) => sum(S.vm.filter(l => +l.act === no).map(vmTot));
+const vmActCat = (no, cat) => sum(S.vm.filter(l => +l.act === no).flatMap(l => SRC.filter(s => s[2] === cat).map(([c]) => l.src?.[c])));
+const vmGrpCat = (g, cat) => sum(S.vm.filter(l => RUB_GRP[l.rub] === g).flatMap(l => SRC.filter(s => s[2] === cat).map(([c]) => l.src?.[c])));
+const trimAct = (i) => sum(sel().map(a => a.trim?.[i]));
+const calTrim = (i) => ["RN", "RE"].reduce((s, c) => s + sum(RUB.map(g => S.cal[c]?.[g.g]?.[i])), 0);
+const cumulValide = () => sum(VALIDEES.filter(v => v.exercice !== S.exercice).map(v => v.total));
+const prevuAnnee = () => sum(P.acts.map(a => a.an[annee() - 1] || 0));
+const salaires = () => sum(S.vm.filter(l => RUB_GRP[l.rub] === "1").map(vmTot));
+const VOTE = () => {
+  const p = parSrc();
+  if (S.sim === "VOTE_DIFF" || S.sim === "AJUSTEMENT") return { ...p, TP: 22000000 };
+  return p;
+};
+const modifiable = () => S.sim === "BROUILLON" || S.sim === "AJUSTEMENT";
+
+/* ---------- Contrôles : complétude (manques), bloquants, avertissements ---------- */
+function controles() {
+  const M = [], B = [], W = [];
+  const a = annee(), n = nbAnnees();
+  // Bloquants (règles fixées : coût total, durée, unicité de l'exercice)
+  if (VALIDEES.some(v => v.exercice === S.exercice)) B.push([1, `L'exercice ${S.exercice} a déjà une programmation validée : une seule programmation par projet et par exercice.`]);
+  if (a < 1) B.push([1, `L'exercice ${S.exercice} précède le démarrage du projet (${P.exercice1}).`]);
+  if (a > n) B.push([1, `Durée dépassée : le projet dure ${P.dureeMois} mois (${n} exercices, de ${P.exercice1} à ${EXERCICES[EXERCICES.indexOf(P.exercice1) + n - 1]}). L'exercice ${S.exercice} serait l'année ${a}.`]);
+  if (cumulValide() + total() > P.coutTotal + 0.5) B.push([3, `Coût total dépassé : programmations validées (${fmt(cumulValide())}) + cet exercice (${fmt(total())}) = ${fmt(cumulValide() + total())} G > coût total du projet (${fmt(P.coutTotal)} G).`]);
+  const md = moisDispo();
+  sel().forEach(x => { if ((x.mois || []).some((v, i) => v && i >= md)) B.push([4, `Activité ${x.no} : mois au-delà de la fin du projet (il reste ${md} mois sur l'exercice).`]); });
+  if (S.sim === "AJUSTEMENT") { const v = VOTE(), p = parSrc(); SRC.forEach(([c, l]) => { if (!eq(p[c], v[c])) B.push([6, `Ajustement : ${l} programmé ${fmt(p[c])} G ≠ voté ${fmt(v[c])} G.`]); }); }
+  // Complétude
+  const r = S.resp; if (!r.nom || !r.prenom || !r.titre || !r.courriel || !(r.telBureau || r.cell)) M.push([1, "Responsable du projet : nom, prénom, titre, courriel et au moins un téléphone"]);
+  if (!S.contexte?.trim()) M.push([2, "Mise en contexte : résumé du projet"]);
+  if (a > 1 && !S.progres?.trim()) M.push([2, "Mise en contexte : progrès à ce jour (projet en cours)"]);
+  if (!S.objectifExercice?.trim()) M.push([2, "Objectif spécifique de l'exercice"]);
+  if (!sel().length) M.push([3, "Au moins une activité du document définitif programmée"]);
+  sel().forEach(x => {
+    if (!x.desc?.trim() || !x.res?.trim() || !x.iov?.trim()) M.push([3, `Activité ${x.no} : description, résultats attendus et indicateur (IOV)`]);
+    if (!x.unite || !(num(x.qte) > 0) || !(num(x.cu) > 0)) M.push([3, `Activité ${x.no} : unité, quantité et coût unitaire`]);
+    if (!(x.mois || []).some(Boolean)) M.push([4, `Activité ${x.no} : au moins un mois au chronogramme`]);
+    if (!eq(sum(x.trim), coutAct(x))) M.push([5, `Activité ${x.no} : calendrier trimestriel (${fmt(sum(x.trim))}) ≠ coût de l'activité (${fmt(coutAct(x))})`]);
+    (x.trim || []).forEach((v, i) => { if (num(v) > 0 && !(x.mois || []).slice(i * 3, i * 3 + 3).some(Boolean)) M.push([5, `Activité ${x.no} : dépense au ${TRIM[i].slice(0, 2)} sans mois d'exécution au chronogramme`]); });
+    if (!eq(vmAct(x.no), coutAct(x))) M.push([6, `Activité ${x.no} : voies et moyens (${fmt(vmAct(x.no))}) ≠ coût de l'activité (${fmt(coutAct(x))})`]);
+  });
+  S.vm.forEach((l, i) => {
+    if (!l.rub || !l.det || !l.act || !(num(l.qte) > 0) || !(num(l.cu) > 0)) M.push([6, `Voies et moyens, ligne ${i + 1} : rubrique, détail, activité, quantité et coût unitaire`]);
+    else if (!eq(vmSrc(l), vmTot(l))) M.push([6, `Voies et moyens, ligne ${i + 1} : répartition par source (${fmt(vmSrc(l))}) ≠ total (${fmt(vmTot(l))})`]);
+    if (l.act && !sel().some(x => x.no === +l.act)) M.push([6, `Voies et moyens, ligne ${i + 1} : l'activité ${l.act} n'est pas programmée`]);
+  });
+  ["RN", "RE"].forEach(c => RUB.forEach(g => { const t = sum(S.cal[c]?.[g.g]); const v = vmGrpCat(g.g, c); if (!eq(t, v)) M.push([7, `Calendrier ${c}, rubrique ${g.g} : ${fmt(t)} ≠ voies et moyens ${fmt(v)}`]); }));
+  [0, 1, 2, 3].forEach(i => { if (!eq(calTrim(i), trimAct(i))) M.push([7, `${TRIM[i]} : calendrier des ressources (${fmt(calTrim(i))}) ≠ calendrier des activités (${fmt(trimAct(i))})`]); });
+  if (P.parties.some((_, i) => !S.roles?.[i]?.trim())) M.push([8, "Rôles et responsabilités de chaque partie prenante"]);
+  if (!S.comite?.trim()) M.push([8, "Comité de gestion et rapports hiérarchiques"]);
+  if (!S.methodes?.trim()) M.push([8, "Méthodes de suivi et de contrôle"]);
+  if (!S.agents.length) M.push([8, "Au moins un agent de suivi, vérificateur ou comité"]);
+  if (!S.risques.length || S.risques.some(x => !x.desc || !x.nature || !x.strat)) M.push([8, "Hypothèses / risques : description, nature et stratégie"]);
+  if (!eq(total(), prevuAnnee()) && !S.justifEcart?.trim()) M.push([9, `Justification de l'écart avec le document définitif (prévu année ${a} : ${fmt(prevuAnnee())} G)`]);
+  if (!S.pj.some(p => p.cat === "ORGANIGRAMME")) M.push([9, "Pièce jointe : organigramme"]);
+  if (!S.pj.some(p => p.cat === "PPM")) M.push([9, "Pièce jointe : plan de passation de marchés"]);
+  if (a > 1 && !S.pj.some(p => p.cat === "BILAN")) M.push([9, "Pièce jointe : bilan d'exécution de l'exercice précédent"]);
+  // Avertissements (non bloquants : appréciés par l'analyste dans la grille)
+  if (total() && salaires() / total() > 0.2) W.push([6, `Salaires = ${pct(salaires(), total())} du montant de l'exercice (plafond indicatif : 20 %)`]);
+  sel().forEach(x => { const p = actP(x.no); const cum = (VALIDEES.find(v => v.exercice !== S.exercice)?.parAct?.[x.no] || 0) + coutAct(x); const t = sum(p.an);
+    if (cum > t + 0.5) W.push([3, `Activité ${x.no} : cumul programmé ${fmt(cum)} G > coût prévu au document définitif ${fmt(t)} G`]); });
+  return { M, B, W };
+}
+
+/* ---------- Rendu ---------- */
+const TABS = [
+  ["Identification", "Exercice, codes, porteur"], ["Contexte et objectifs", "PO 1 à 3"], ["Activités et résultats", "PO 4 · FIOP 45"],
+  ["Chronogramme", "PO 5 · FIOP 46"], ["Calendrier financier", "Coût par activité et trimestre"], ["Voies et moyens", "FIOP 47"],
+  ["Sources et calendrier", "FIOP 44, 48 à 50"], ["Gestion, suivi, risques", "PO 6 à 8"], ["Écarts et pièces jointes", "Grille PO · décret 2016"],
+  ["Budget voté et décaissement", "Après validation"], ["Grille d'analyse MPCE", "Analyste → Chef → Directeur"],
+];
+let tab = 0;
+const $ = (s) => document.querySelector(s);
+const inp = (path, v, attrs = "") => `<input ${attrs} data-p="${path}" value="${esc(v ?? "")}">`;
+const txt = (path, v, rows = 3) => `<textarea rows="${rows}" data-p="${path}">${esc(v ?? "")}</textarea>`;
+const numIn = (path, v) => `<input type="number" min="0" step="any" data-p="${path}" data-n="1" value="${v === undefined || v === null || v === "" ? "" : num(v)}">`;
+
+function nav() {
+  const { M, B } = controles();
+  $("#nav").innerHTML = TABS.map(([t, s], i) => {
+    const k = M.filter(x => x[0] === i + 1).length + B.filter(x => x[0] === i + 1).length;
+    const badge = i >= 9 ? "" : `<span class="pct ${k ? "" : "ok"}">${k ? k : "✓"}</span>`;
+    return `<button type="button" class="${i === tab ? "active" : ""}" data-tab="${i}"><span>${i < 9 ? (i + 1) + ". " : ""}${t}<small>${s}</small></span>${badge}</button>`;
+  }).join("");
+}
+
+function vIdent() {
+  const a = annee(), n = nbAnnees();
+  return `<div class="sec"><h3>Projet inscrit à la Banque de projets <span class="chip src">repris du dossier ${P.code}</span></h3>
+    <div class="grid">
+      <label class="f wide">Titre du projet (Action, Objet, Localisation)<input readonly value="${esc(P.titre)}"></label>
+      <label class="f wide">Tutelle (ministère / organisme)<input readonly value="${esc(P.tutelle)}"></label>
+      <label class="f">Date d'inscription<input readonly value="${P.inscrit}"></label>
+      <label class="f">Durée totale<input readonly value="${P.dureeMois} mois (${n} exercices)"></label>
+      <label class="f">Coût total du projet<input readonly value="${fmt(P.coutTotal)} G"></label>
+      <label class="f">Premier exercice du projet<input readonly value="${P.exercice1}"></label>
+    </div></div>
+  <div class="sec"><h3>Exercice fiscal et codes</h3>
+    <p class="help">Exercice du 1er octobre au 30 septembre. Une seule programmation par projet et par exercice. Le document doit parvenir au MPCE au plus tard le 30 novembre précédant l'exercice (décret du 6 janvier 2016, art. 7).</p>
+    <div class="grid">
+      <label class="f req">Exercice fiscal<select data-p="exercice">${EXERCICES.map(e => `<option ${e === S.exercice ? "selected" : ""}>${e}</option>`).join("")}</select></label>
+      <label class="f">Année du projet <span class="chip auto">calculé</span><input readonly value="${a} sur ${n}${moisDispo() < 12 && moisDispo() > 0 ? ` (${moisDispo()} mois restants)` : ""}"></label>
+      <label class="f">Code externe (bailleur)${inp("codeExterne", S.codeExterne)}</label>
+      <label class="f">Code interne (PIP) <span class="chip auto">attribué par la DIP</span><input readonly value="${esc(S.codeInterne || "— attribué à la validation")}"></label>
+    </div>
+    <dl class="kv" style="margin-top:.8rem">
+      <dt>Programmations validées (autres exercices)</dt><dd>${fmt(cumulValide())} G</dd>
+      <dt>Programmé sur cet exercice</dt><dd>${fmt(total())} G</dd>
+      <dt>Solde programmable</dt><dd>${fmt(P.coutTotal - cumulValide() - total())} G</dd>
+    </dl></div>
+  <div class="sec"><h3>Responsable du projet <span class="chip auto">pré-rempli depuis le profil</span></h3>
+    <div class="grid">
+      <label class="f req">Nom${inp("resp.nom", S.resp.nom)}</label><label class="f req">Prénom${inp("resp.prenom", S.resp.prenom)}</label>
+      <label class="f req">Titre${inp("resp.titre", S.resp.titre)}</label><label class="f">Téléphone du bureau${inp("resp.telBureau", S.resp.telBureau, 'type="tel"')}</label>
+      <label class="f">Cellulaire${inp("resp.cell", S.resp.cell, 'type="tel"')}</label><label class="f req">Courriel${inp("resp.courriel", S.resp.courriel, 'type="email"')}</label>
+    </div></div>`;
+}
+
+function vContexte() {
+  return `<div class="sec"><h3 class="req">2. Mise en contexte</h3><p class="help">Bref résumé du projet, y compris l'historique et les progrès à ce jour.</p>${txt("contexte", S.contexte)}
+    <div class="grid" style="margin-top:.6rem"><label class="f ${annee() > 1 ? "req" : ""}">Progrès à ce jour${txt("progres", S.progres)}</label>
+    <label class="f">Obstacles rencontrés durant l'exécution${txt("obstacles", S.obstacles)}</label></div></div>
+  <div class="sec"><h3>3. Objectifs</h3>
+    <label class="f">Objectif général (objectif du programme / sous-programme) <span class="chip src">document définitif</span><div class="ro-box">${esc(P.objectifGeneral)}</div></label>
+    <label class="f req" style="margin-top:.6rem">Objectif spécifique pour l'exercice ${S.exercice}${txt("objectifExercice", S.objectifExercice, 2)}</label>
+    <p class="help">Doit s'harmoniser avec l'objectif du document définitif (grille PO, critère A3).</p></div>`;
+}
+
+function vActivites() {
+  const rows = S.acts.map((x, i) => {
+    const p = actP(x.no);
+    if (!x.sel) return `<tr><td><input type="checkbox" data-p="acts.${i}.sel" data-b="1"></td><td class="lib"><b>${x.no}. ${esc(p.titre)}</b></td><td colspan="8" class="ro">Prévu année ${annee()} au document définitif : ${fmt(p.an[annee() - 1] || 0)} G</td></tr>`;
+    return `<tr><td><input type="checkbox" checked data-p="acts.${i}.sel" data-b="1"></td>
+      <td class="lib"><b>${x.no}. ${esc(p.titre)}</b><br><small class="help">Prévu année ${annee()} : ${fmt(p.an[annee() - 1] || 0)} G</small>${txt(`acts.${i}.desc`, x.desc, 2)}</td>
+      <td>${txt(`acts.${i}.res`, x.res, 2)}</td><td>${txt(`acts.${i}.iov`, x.iov, 2)}</td>
+      <td>${inp(`acts.${i}.unite`, x.unite, 'style="width:90px"')}</td><td>${numIn(`acts.${i}.qte`, x.qte)}</td><td>${numIn(`acts.${i}.cu`, x.cu)}</td>
+      <td class="calc">${fmt(coutAct(x))}</td><td class="calc">${fmt(vmActCat(x.no, "RN"))}</td><td class="calc">${fmt(vmActCat(x.no, "RE"))}</td></tr>`;
+  }).join("");
+  return `<div class="sec"><h3>4. Activités et résultats attendus pour l'exercice ${S.exercice}</h3>
+    <p class="help">Seules les activités du document définitif (dossier Banque de projets) peuvent être programmées : cochez celles de l'exercice. Les ressources nationales et externes sont calculées à partir des voies et moyens.</p>
+    <div class="tbl-wrap"><table><thead><tr><th></th><th>Activité · description</th><th>Résultats attendus</th><th>Indicateur (IOV)</th><th>Unité</th><th class="num">Quantité</th><th class="num">Coût unitaire</th><th class="num">Total (G)</th><th class="num">RN</th><th class="num">RE</th></tr></thead>
+    <tbody>${rows}<tr class="tot"><td></td><td colspan="6">Coût total de la tranche annuelle</td><td class="calc">${fmt(total())}</td><td class="calc">${fmt(sum(sel().map(x => vmActCat(x.no, "RN"))))}</td><td class="calc">${fmt(sum(sel().map(x => vmActCat(x.no, "RE"))))}</td></tr></tbody></table></div></div>`;
+}
+
+function vGantt() {
+  const md = moisDispo();
+  const rows = sel().map(x => { const i = S.acts.indexOf(x);
+    return `<tr><td class="lib sticky-col">${x.no}. ${esc(actP(x.no).titre)}</td>${MOIS.map((_, k) => k >= md
+      ? `<td class="off" title="Au-delà de la fin du projet">${x.mois?.[k] ? "!" : ""}</td>`
+      : `<td class="${x.mois?.[k] ? "on" : ""}" style="text-align:center"><input type="checkbox" ${x.mois?.[k] ? "checked" : ""} data-p="acts.${i}.mois.${k}" data-b="1" aria-label="${MOIS[k]}"></td>`).join("")}</tr>`; }).join("");
+  return `<div class="sec"><h3>5. Calendrier des activités (diagramme de Gantt)</h3>
+    <p class="help">Exercice ${S.exercice}, d'octobre à septembre. ${md < 12 ? `<b>Le projet se termine après ${md} mois sur cet exercice</b> : les mois suivants sont fermés.` : ""}</p>
+    <div class="tbl-wrap"><table class="gantt"><thead><tr><th class="sticky-col">Activité</th>${[0, 1, 2, 3].map(t => `<th colspan="3" style="text-align:center">${TRIM[t]}</th>`).join("")}</tr>
+    <tr><th class="sticky-col"></th>${MOIS.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows || `<tr><td colspan="13">Aucune activité programmée.</td></tr>`}</tbody></table></div></div>`;
+}
+
+function vCalFin() {
+  const rows = sel().map(x => { const i = S.acts.indexOf(x);
+    return `<tr><td class="lib">${x.no}. ${esc(actP(x.no).titre)}</td>${[0, 1, 2, 3].map(t => { const actif = (x.mois || []).slice(t * 3, t * 3 + 3).some(Boolean);
+      return `<td class="${!actif && num(x.trim?.[t]) > 0 ? "bad" : ""}">${numIn(`acts.${i}.trim.${t}`, x.trim?.[t])}</td>`; }).join("")}
+      <td class="calc ${eq(sum(x.trim), coutAct(x)) ? "" : "bad"}">${fmt(sum(x.trim))}</td><td class="calc">${fmt(coutAct(x))}</td></tr>`; }).join("");
+  return `<div class="sec"><h3>Coût du projet par activité et par trimestre (en gourdes)</h3>
+    <p class="help">Une dépense n'est possible qu'au trimestre où l'activité figure au chronogramme (case rouge sinon). Le total de chaque ligne doit égaler le coût de l'activité.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Activité</th>${TRIM.map(t => `<th class="num">${t}</th>`).join("")}<th class="num">Total</th><th class="num">Coût activité</th></tr></thead>
+    <tbody>${rows}<tr class="tot"><td>Coût total d'exécution des activités</td>${[0, 1, 2, 3].map(t => `<td class="calc">${fmt(trimAct(t))}</td>`).join("")}<td class="calc">${fmt(sum([0, 1, 2, 3].map(trimAct)))}</td><td class="calc">${fmt(total())}</td></tr></tbody></table></div></div>`;
+}
+
+function vVoies() {
+  const opts = (v) => `<option value=""></option>` + RUB.map(g => `<optgroup label="${g.g} - ${esc(g.lib)}">${g.items.map(([c, l]) => `<option value="${c}" ${c === v ? "selected" : ""}>${c} - ${esc(l)}</option>`).join("")}</optgroup>`).join("");
+  const rows = S.vm.map((l, i) => `<tr><td><select class="rubsel" data-p="vm.${i}.rub">${opts(l.rub)}</select></td><td>${inp(`vm.${i}.det`, l.det)}</td>
+    <td><select data-p="vm.${i}.act" data-n="1"><option value=""></option>${sel().map(x => `<option value="${x.no}" ${+l.act === x.no ? "selected" : ""}>${x.no}</option>`).join("")}</select></td>
+    <td>${inp(`vm.${i}.unite`, l.unite, 'style="width:80px"')}</td><td>${numIn(`vm.${i}.qte`, l.qte)}</td><td>${numIn(`vm.${i}.cu`, l.cu)}</td><td class="calc">${fmt(vmTot(l))}</td>
+    ${SRC.map(([c]) => `<td>${numIn(`vm.${i}.src.${c}`, l.src?.[c])}</td>`).join("")}<td class="calc ${eq(vmSrc(l), vmTot(l)) ? "" : "bad"}">${fmt(vmSrc(l))}</td>
+    <td><button type="button" class="btn btn-del" data-del="vm.${i}" aria-label="Supprimer">✕</button></td></tr>`).join("");
+  const ps = parSrc();
+  return `<div class="sec"><h3>Voies et moyens pour la réalisation des activités</h3>
+    <p class="help">Une ligne par article budgétaire (nomenclature des dépenses) et par activité, avec son coût unitaire et sa répartition par source de financement.</p>
+    <div class="tbl-wrap"><table><thead><tr><th rowspan="2">Rubrique / article</th><th rowspan="2">Détail</th><th rowspan="2">Act.</th><th rowspan="2">Unité</th><th rowspan="2" class="num">Quantité</th><th rowspan="2" class="num">Coût unitaire</th><th rowspan="2" class="num">Total</th>
+      <th colspan="3" style="text-align:center">Nationales</th><th colspan="4" style="text-align:center">Externes</th><th rowspan="2" class="num">Σ sources</th><th rowspan="2"></th></tr>
+      <tr>${SRC.map(s => `<th class="num">${s[1]}</th>`).join("")}</tr></thead>
+    <tbody>${rows}<tr class="tot"><td colspan="6">Total</td><td class="calc">${fmt(sum(S.vm.map(vmTot)))}</td>${SRC.map(([c]) => `<td class="calc">${fmt(ps[c])}</td>`).join("")}<td class="calc">${fmt(sum(Object.values(ps)))}</td><td></td></tr></tbody></table></div>
+    <div class="row-actions"><button type="button" class="btn btn-sm" data-add="vm">+ Ajouter une ligne</button></div></div>`;
+}
+
+function vSources() {
+  const ps = parSrc(), t = sum(Object.values(ps));
+  const cal = (c) => `<div class="tbl-wrap"><table><thead><tr><th>Rubrique</th>${TRIM.map(x => `<th class="num">${x}</th>`).join("")}<th class="num">Total</th><th class="num">Voies et moyens</th></tr></thead><tbody>
+    ${RUB.map(g => { const tt = sum(S.cal[c]?.[g.g]); const v = vmGrpCat(g.g, c);
+      return `<tr><td class="lib">${g.g} - ${esc(g.lib)}</td>${[0, 1, 2, 3].map(i => `<td>${numIn(`cal.${c}.${g.g}.${i}`, S.cal[c]?.[g.g]?.[i])}</td>`).join("")}<td class="calc ${eq(tt, v) ? "" : "bad"}">${fmt(tt)}</td><td class="calc">${fmt(v)}</td></tr>`; }).join("")}
+    <tr class="tot"><td>Total ${c}</td>${[0, 1, 2, 3].map(i => `<td class="calc">${fmt(sum(RUB.map(g => S.cal[c]?.[g.g]?.[i])))}</td>`).join("")}<td class="calc">${fmt(RUB.reduce((s, g) => s + sum(S.cal[c]?.[g.g]), 0))}</td><td class="calc">${fmt(RUB.reduce((s, g) => s + vmGrpCat(g.g, c), 0))}</td></tr></tbody></table></div>`;
+  return `<div class="sec"><h3>Dépenses prévisionnelles de l'exercice par source <span class="chip auto">calculé (voies et moyens)</span></h3>
+    <div class="tbl-wrap"><table><thead><tr><th>Ressources</th><th>Source</th><th class="num">Prévision</th><th class="num">Poids</th></tr></thead><tbody>
+    ${SRC.map(([c, l, k]) => `<tr><td>${k === "RN" ? "Nationales" : "Externes"}</td><td>${l}</td><td class="calc">${fmt(ps[c])}</td><td class="calc">${pct(ps[c], t)}</td></tr>`).join("")}
+    <tr class="tot"><td colspan="2">Montant total</td><td class="calc">${fmt(t)}</td><td class="calc">${pct(t, t)}</td></tr></tbody></table></div>
+    <p class="help">Ce sont ces montants, source par source, qui seront comparés aux montants votés.</p></div>
+  <div class="sec"><h3>Calendrier prévisionnel d'utilisation des ressources nationales (RN)</h3>${cal("RN")}</div>
+  <div class="sec"><h3>Calendrier prévisionnel d'utilisation des ressources externes (RE)</h3>${cal("RE")}
+    <h3 style="margin-top:.8rem">Ressources nationales et externes <span class="chip auto">calculé</span></h3>
+    <div class="tbl-wrap"><table><thead><tr><th></th>${TRIM.map(x => `<th class="num">${x}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>
+      <tr><td>Calendrier des ressources (RN + RE)</td>${[0, 1, 2, 3].map(i => `<td class="calc ${eq(calTrim(i), trimAct(i)) ? "" : "bad"}">${fmt(calTrim(i))}</td>`).join("")}<td class="calc">${fmt(sum([0, 1, 2, 3].map(calTrim)))}</td></tr>
+      <tr><td>Calendrier financier des activités</td>${[0, 1, 2, 3].map(i => `<td class="calc">${fmt(trimAct(i))}</td>`).join("")}<td class="calc">${fmt(sum([0, 1, 2, 3].map(trimAct)))}</td></tr></tbody></table></div></div>`;
+}
+
+function vGestion() {
+  return `<div class="sec"><h3>6. Gestion de projet</h3>
+    <p class="help">Parties prenantes reprises du document définitif : décrivez le rôle et les responsabilités de chacune pour l'exercice.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Rôle</th><th>Partie prenante</th><th>Rôles et responsabilités pour l'exercice</th></tr></thead><tbody>
+    ${P.parties.map(([r, nm], i) => `<tr><td>${r}</td><td>${esc(nm)}</td><td>${txt(`roles.${i}`, S.roles?.[i], 2)}</td></tr>`).join("")}</tbody></table></div>
+    <label class="f req">Comité de gestion et rapports hiérarchiques${txt("comite", S.comite)}</label>
+    <p class="help">L'organigramme des rapports hiérarchiques est joint à l'onglet 9.</p>
+    <label class="f" style="margin-top:.5rem">Cadres de référence des contrats prévus (agence d'exécution, agent de suivi)${txt("cadres", S.cadres, 2)}</label></div>
+  <div class="sec"><h3>7. Suivi et contrôle</h3>
+    <label class="f req">Méthodes de suivi et de contrôle du projet${txt("methodes", S.methodes)}</label>
+    <div class="tbl-wrap"><table><thead><tr><th>Agent / organe</th><th>Fonction</th><th>Type</th><th></th></tr></thead><tbody>
+    ${S.agents.map((x, i) => `<tr><td>${inp(`agents.${i}.nom`, x.nom)}</td><td>${inp(`agents.${i}.fonction`, x.fonction)}</td><td><select data-p="agents.${i}.type">${TYPES_AGENT.map(t => `<option ${t === x.type ? "selected" : ""}>${t}</option>`).join("")}</select></td><td><button type="button" class="btn btn-del" data-del="agents.${i}">✕</button></td></tr>`).join("")}</tbody></table></div>
+    <div class="row-actions"><button type="button" class="btn btn-sm" data-add="agents">+ Ajouter</button></div></div>
+  <div class="sec"><h3>8. Hypothèses / risques</h3>
+    <p class="help">Conditions hors du contrôle du projet (légales, institutionnelles, politiques, sociales, économiques, technologiques) et stratégie pour en limiter l'impact.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Condition / risque</th><th>Nature</th><th>Stratégie d'atténuation</th><th></th></tr></thead><tbody>
+    ${S.risques.map((x, i) => `<tr><td>${txt(`risques.${i}.desc`, x.desc, 2)}</td><td><select data-p="risques.${i}.nature"><option></option>${NATURES_RISQUE.map(t => `<option ${t === x.nature ? "selected" : ""}>${t}</option>`).join("")}</select></td><td>${txt(`risques.${i}.strat`, x.strat, 2)}</td><td><button type="button" class="btn btn-del" data-del="risques.${i}">✕</button></td></tr>`).join("")}</tbody></table></div>
+    <div class="row-actions"><button type="button" class="btn btn-sm" data-add="risques">+ Ajouter</button></div></div>`;
+}
+
+function vEcarts() {
+  const a = annee(), pr = prevuAnnee(), e = total() - pr;
+  const rows = P.acts.map(p => { const x = S.acts.find(y => y.no === p.no); const v = x?.sel ? coutAct(x) : 0; const d = v - (p.an[a - 1] || 0);
+    return `<tr><td>${p.no}. ${esc(p.titre)}</td><td class="calc">${fmt(p.an[a - 1] || 0)}</td><td class="calc">${fmt(v)}</td><td class="calc ${eq(d, 0) ? "" : "bad"}">${d > 0 ? "+" : ""}${fmt(d)}</td></tr>`; }).join("");
+  return `<div class="sec"><h3>Écarts avec le document définitif (année ${a})</h3>
+    <div class="tbl-wrap"><table><thead><tr><th>Activité</th><th class="num">Prévu au document définitif</th><th class="num">Programmé</th><th class="num">Écart</th></tr></thead>
+    <tbody>${rows}<tr class="tot"><td>Total</td><td class="calc">${fmt(pr)}</td><td class="calc">${fmt(total())}</td><td class="calc">${e > 0 ? "+" : ""}${fmt(e)}</td></tr></tbody></table></div>
+    <label class="f ${eq(e, 0) ? "" : "req"}">Justification des écarts${txt("justifEcart", S.justifEcart)}</label>
+    <p class="help">Obligatoire s'il y a un écart. Le coût total du projet ne peut pas être modifié ici : la somme des programmations reste plafonnée à ${fmt(P.coutTotal)} G.</p></div>
+  <div class="sec"><h3>Pièces jointes</h3>
+    <p class="help">Obligatoires : organigramme et plan de passation de marchés ; bilan d'exécution de l'exercice précédent à partir de l'année 2 (en attendant le module Suivi-évaluation). 10 fichiers au maximum, 20 Mo chacun.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Catégorie</th><th>Fichier</th><th></th></tr></thead><tbody>
+    ${S.pj.map((x, i) => `<tr><td><select data-p="pj.${i}.cat">${CAT_PJ.map(([c, l]) => `<option value="${c}" ${c === x.cat ? "selected" : ""}>${l}</option>`).join("")}</select></td><td>${esc(x.nom)}</td><td><button type="button" class="btn btn-del" data-del="pj.${i}">✕</button></td></tr>`).join("")}</tbody></table></div>
+    <div class="row-actions"><button type="button" class="btn btn-sm" data-add="pj">+ Joindre un fichier</button></div></div>`;
+}
+
+function vVote() {
+  const ps = parSrc(), v = VOTE();
+  const egal = SRC.every(([c]) => eq(ps[c], v[c]));
+  if (S.sim === "BROUILLON" || S.sim === "AJUSTEMENT") return `<div class="sec"><h3>Budget voté et décaissement</h3>
+    <div class="lock">Cette partie s'ouvre quand la programmation est validée par le MPCE.<br>
+    1) Après le vote du budget, le <b>Chef de Service de la DIP</b> saisit le montant voté de chaque source ; 2) le <b>Directeur de la DIP</b> l'approuve ; 3) il devient visible de l'UEP et du promoteur ; 4) si tous les montants sont égaux, le promoteur peut formuler la <b>demande de décaissement</b> ; sinon une alerte l'invite à <b>Ajuster</b>.</div>
+    ${S.sim === "AJUSTEMENT" ? `<div class="alert warn">Ajustement en cours (version ${S.version}) : chaque source doit égaler le montant voté. La version 1 validée est archivée.</div>` : ""}</div>`;
+  const tbl = `<div class="tbl-wrap"><table><thead><tr><th>Source</th><th class="num">Programmé (validé)</th><th class="num">Voté</th><th class="num">Écart</th></tr></thead><tbody>
+    ${SRC.map(([c, l]) => `<tr><td>${l}</td><td class="calc">${fmt(ps[c])}</td><td class="calc">${S.sim === "VOTE_ATTENTE" ? "—" : fmt(v[c])}</td><td class="calc ${S.sim !== "VOTE_ATTENTE" && !eq(ps[c], v[c]) ? "bad" : ""}">${S.sim === "VOTE_ATTENTE" ? "—" : fmt(v[c] - ps[c])}</td></tr>`).join("")}
+    <tr class="tot"><td>Total</td><td class="calc">${fmt(sum(Object.values(ps)))}</td><td class="calc">${S.sim === "VOTE_ATTENTE" ? "—" : fmt(sum(Object.values(v)))}</td><td class="calc"></td></tr></tbody></table></div>`;
+  let bas = "";
+  if (S.sim === "VOTE_ATTENTE") bas = `<div class="alert warn">Vote du budget en attente. La demande de décaissement n'est pas disponible.</div>`;
+  else if (egal) bas = `<div class="alert ok">Les montants votés sont égaux aux montants programmés. La programmation est verrouillée.</div>
+    <div class="row-actions"><button type="button" class="btn btn-primary" id="b-decais">Formuler la demande de décaissement</button></div>
+    <p class="help">Demande annuelle portant sur le total programmé (${fmt(sum(Object.values(ps)))} G), soumise au même circuit (UEP puis MPCE). Contenu détaillé à préciser à l'étape 3.</p>`;
+  else bas = `<div class="alert err"><b>Les montants votés diffèrent des montants programmés.</b> Aucune demande de décaissement ne peut être transmise tant que la programmation n'est pas ajustée et revalidée.</div>
+    <div class="row-actions"><button type="button" class="btn btn-accent" id="b-ajuster">Ajuster la programmation</button><button type="button" class="btn" disabled>Demande de décaissement</button></div>`;
+  return `<div class="sec"><h3>Montants votés — loi de finances ${S.exercice}</h3>
+    <p class="help">Saisis par le Chef de Service DIP, approuvés par le Directeur DIP le 15/10/2026, visibles de l'UEP. En cas de budget rectificatif, une nouvelle saisie remplace la précédente, qui est archivée (et le contrôle est refait).</p>
+    ${tbl}${bas}</div>
+  <div class="sec"><h3>Historique des votes</h3><div class="tbl-wrap"><table><thead><tr><th>Version</th><th>Loi</th><th>Saisi par</th><th>Approuvé par</th><th class="num">Total voté</th><th>État</th></tr></thead><tbody>
+    ${S.sim === "VOTE_ATTENTE" ? `<tr><td colspan="6">Aucun vote saisi.</td></tr>` : `<tr><td>1</td><td>Loi de finances ${S.exercice}</td><td>Chef de Service DIP, 10/10/2026</td><td>Directeur DIP, 15/10/2026</td><td class="num">${fmt(sum(Object.values(v)))}</td><td>En vigueur</td></tr>`}</tbody></table></div></div>`;
+}
+
+function vGrille() {
+  const G = [
+    ["A. Description du projet", [["Le titre suit le principe AOL (Action-Objet-Localisation), comme dans le document définitif.", "PO"], ["L'historique est décrit : progrès à date et obstacles rencontrés.", "PO"], ["L'objectif de l'exercice est clairement défini et s'harmonise avec le document définitif.", "PO"], ["Les activités et résultats attendus de l'exercice sont définis et cohérents avec les objectifs.", "PO"]]],
+    ["B. Activités et résultats", [["Toutes les activités exigées sont identifiées ; aucune n'est hors de la portée du projet.", "PO"], ["Les activités du projet sont bien formulées.", "FIOP 3"], ["Pour chaque activité, les coûts et une brève description des résultats sont fournis.", "FIOP 4"], ["Les résultats ont des indicateurs objectivement vérifiables (IOV) et quantifiables.", "FIOP 5"], ["Le chronogramme inclut les codes d'activités.", "FIOP 2"], ["Toutes les activités sont au Gantt, logiquement séquencées, interdépendances prises en compte, harmonisées avec le document définitif.", "PO + FIOP 6"], ["La durée de chaque activité est définie pour l'exercice.", "PO"]]],
+    ["C. Calendriers et finances", [["Le coût prévisionnel par activité est défini.", "FIOP 1"], ["Le calendrier financier de chaque activité correspond au diagramme de Gantt.", "PO + FIOP 7 + FIOP autres 1"], ["Toutes les dépenses de l'exercice figurent aux calendriers financiers et s'harmonisent avec le document définitif.", "PO"], ["Pour chaque rubrique, le coût unitaire par source de financement est fourni.", "FIOP 8"], ["Les dépenses programmées permettent d'atteindre les résultats escomptés.", "FIOP 9"], ["Les salaires représentent au plus 20 % du montant de l'exercice.", "FIOP 10"], ["Les calculs des dépenses prévues sont exacts.", "PO + FIOP 11"]]],
+    ["D. Gestion et suivi", [["Les rôles des entités sont clairement définis et adaptés à leurs compétences.", "PO"], ["La structure organisationnelle inclut toutes les entités (mise en œuvre et post-projet).", "PO"], ["Les mécanismes de suivi et de contrôle sont décrits.", "PO"], ["Les risques et hypothèses de l'exercice sont pris en compte.", "PO"]]],
+    ["E. Autres considérations", [["Les écarts avec les dépenses du document définitif pour l'exercice sont justifiés.", "PO"], ["Le plan d'opération représente la tranche annuelle et est en adéquation avec le document définitif.", "PO"], ["Les justificatifs d'un éventuel changement de coût total sont convaincants.", "PO"]]],
+  ];
+  const g = (S.grille ||= { rep: {}, com: {}, etape: "EN_ANALYSE", journal: [] });
+  const ps = parSrc(), crit = G.flatMap(([, cs]) => cs);
+  const etapes = [["EN_ANALYSE", "En analyse (Analyste de projet)"], ["AU_CHEF_SERVICE", "À valider (Chef de Service)"], ["AU_DIRECTEUR", "À approuver (Directeur)"], ["APPROUVEE", "Approuvée"]];
+  const edit = g.etape === "EN_ANALYSE";
+  const dis = edit ? "" : "disabled";
+  const manques = [];
+  crit.forEach((_, i) => { if (!g.rep[i + 1]) manques.push(`Critère ${i + 1} : réponse Oui / Non`); else if (g.rep[i + 1] === "NON" && !g.com[i + 1]?.trim()) manques.push(`Critère ${i + 1} : commentaire obligatoire (réponse Non)`); });
+  if (!g.decision) manques.push("Décision : Validée ou À corriger");
+  if (g.decision === "A_CORRIGER" && !g.reco?.trim()) manques.push("Recommandations obligatoires pour « À corriger »");
+  const nbNon = Object.values(g.rep).filter(v => v === "NON").length;
+  const anomalie = g.decision === "VALIDEE" && nbNon ? `<div class="alert warn">${nbNon} critère(s) « Non » avec une décision « Validée » : vérifiez la cohérence (non bloquant).</div>` : "";
+  let n = 0;
+  const desc = [["Ministère / Institution", P.tutelle], ["Titre du projet", P.titre], ["Code du projet", `${P.code} · PIP : ${S.codeInterne || "à attribuer"} · Bailleur : ${S.codeExterne || "—"}`],
+    ["Soumis par l'UEP le / Reçu par la DIP le", "05/11/2026 / 05/11/2026"], ["Exercice / année du projet", `${S.exercice} · année ${annee()} sur ${nbAnnees()}`],
+    ["Objectif de l'exercice", S.objectifExercice], ["Principales activités", sel().map(x => `${x.no}. ${actP(x.no).titre}`).join(" ; ")],
+    ["Durée / coût total", `${P.dureeMois} mois · ${fmt(P.coutTotal)} G`], ["Sources de financement (exercice)", SRC.filter(([c]) => ps[c]).map(([c, l]) => `${l} : ${fmt(ps[c])}`).join(" ; ")],
+    ["Montant programmé pour l'exercice", `${fmt(total())} G (déjà programmé : ${fmt(cumulValide())} G)`], ["Résultats prévus", sel().map(x => x.res).filter(Boolean).join(" ; ")]];
+  return `<div class="sec"><h3>Grille d'analyse du Plan d'opération et de la FIOP (tranche annuelle)</h3>
+    <p class="help">Même configuration que le module Identification projet : la grille est générée à chaque arrivée de la programmation au MPCE (copie de la programmation analysée ; les grilles précédentes sont conservées). Réponse Oui / Non à chaque critère, <b>commentaire obligatoire si Non</b>. Décision : <b>Validée</b> ou <b>À corriger</b>. Circuit Analyste → Chef de Service → Directeur ; une même personne ne valide pas une grille qu'elle a rédigée ou validée (sauf Admin) ; les renvois internes ne sont pas visibles du promoteur.</p>
+    <div class="alert ${g.etape === "APPROUVEE" ? "ok" : "warn"}">Étape de la grille : <b>${etapes.find(e => e[0] === g.etape)[1]}</b></div></div>
+  <div class="sec"><h3>Brève description du projet <span class="chip auto">copiée de la programmation</span></h3>
+    <table class="map"><tbody>${desc.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join("")}</tbody></table>
+    <label class="f" style="margin-top:.6rem">Commentaires sur la description<textarea rows="2" data-p="grille.comDesc" ${dis}>${esc(g.comDesc)}</textarea></label></div>
+  <div class="sec"><h3>Critères (25)</h3>
+    ${G.map(([t, cs]) => `<h3 style="margin-top:.7rem">${t}</h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Critère</th><th>Oui</th><th>Non</th><th>Commentaire</th></tr></thead><tbody>
+      ${cs.map(([c, s]) => { n++; const r = g.rep[n];
+        return `<tr><td>${n}</td><td class="lib">${esc(c)}<br><small class="help">${s}</small></td>
+          <td style="text-align:center"><input type="radio" name="r${n}" value="OUI" data-p="grille.rep.${n}" ${r === "OUI" ? "checked" : ""} ${dis} aria-label="Oui"></td>
+          <td style="text-align:center"><input type="radio" name="r${n}" value="NON" data-p="grille.rep.${n}" ${r === "NON" ? "checked" : ""} ${dis} aria-label="Non"></td>
+          <td class="${r === "NON" && !g.com[n]?.trim() ? "bad" : ""}"><textarea rows="1" data-p="grille.com.${n}" ${dis} placeholder="${r === "NON" ? "Obligatoire" : ""}">${esc(g.com[n])}</textarea></td></tr>`; }).join("")}</tbody></table></div>`).join("")}
+    <label class="f">Liste des documents annexés au Plan d'opération <span class="chip auto">pièces jointes</span><div class="ro-box">${S.pj.map(p => `${CAT_PJ.find(c => c[0] === p.cat)?.[1]} : ${p.nom}`).join("\n") || "—"}</div></label>
+    <label class="f" style="margin-top:.6rem">Commentaires généraux<textarea rows="3" data-p="grille.comGen" ${dis}>${esc(g.comGen)}</textarea></label></div>
+  <div class="sec"><h3>Avis sur le Plan d'opération</h3>
+    <div class="radios"><label><input type="radio" name="dec" value="VALIDEE" data-p="grille.decision" ${g.decision === "VALIDEE" ? "checked" : ""} ${dis}> Validée</label>
+      <label><input type="radio" name="dec" value="A_CORRIGER" data-p="grille.decision" ${g.decision === "A_CORRIGER" ? "checked" : ""} ${dis}> À corriger</label></div>
+    ${anomalie}
+    <label class="f ${g.decision === "A_CORRIGER" ? "req" : ""}" style="margin-top:.6rem">Recommandations<textarea rows="3" data-p="grille.reco" ${dis}>${esc(g.reco)}</textarea></label>
+    <p class="help">À l'approbation du Directeur : <b>Validée</b> → programmation validée (en attente du vote du budget) ; <b>À corriger</b> → renvoyée au promoteur, qui corrige et resoumet <b>directement au MPCE</b> (nouvelle grille).</p>
+    ${edit && manques.length ? `<ul class="ctl">${manques.slice(0, 8).map(x => `<li class="w">${esc(x)}</li>`).join("")}${manques.length > 8 ? `<li>… et ${manques.length - 8} autres</li>` : ""}</ul>` : ""}
+    <label class="f" style="margin-top:.6rem">Commentaire de transmission ou de renvoi (obligatoire pour un renvoi)<textarea rows="2" data-p="grille.motif">${esc(g.motif)}</textarea></label>
+    <div class="row-actions">
+      ${g.etape === "EN_ANALYSE" ? `<button type="button" class="btn btn-primary" data-g="AU_CHEF_SERVICE" ${manques.length ? "disabled" : ""}>Analyste : transmettre au Chef de Service</button>` : ""}
+      ${g.etape === "AU_CHEF_SERVICE" ? `<button type="button" class="btn btn-primary" data-g="AU_DIRECTEUR">Chef de Service : valider</button><button type="button" class="btn" data-g="EN_ANALYSE">Renvoyer à l'analyste</button>` : ""}
+      ${g.etape === "AU_DIRECTEUR" ? `<button type="button" class="btn btn-primary" data-g="APPROUVEE">Directeur : Vu et approuvé</button><button type="button" class="btn" data-g="EN_ANALYSE">Renvoyer à l'analyste</button>` : ""}
+      ${g.etape === "APPROUVEE" ? `<button type="button" class="btn" data-g="RESET">Réinitialiser la simulation de la grille</button>` : ""}
+    </div></div>
+  <div class="sec"><h3>Signatures</h3><table class="map"><tbody>
+    ${[["Analyste de projet", "AU_CHEF_SERVICE"], ["Chef de Service", "AU_DIRECTEUR"], ["Vu et approuvé par (Directeur)", "APPROUVEE"]].map(([r, e]) => { const j = [...g.journal].reverse().find(x => x.e === e); return `<tr><td>${r}</td><td>${j ? `Utilisateur exemple, le ${j.d}` : "—"}</td></tr>`; }).join("")}
+  </tbody></table></div>`;
+}
+
+const VUES = [vIdent, vContexte, vActivites, vGantt, vCalFin, vVoies, vSources, vGestion, vEcarts, vVote, vGrille];
+
+function aside() {
+  const { M, B, W } = controles();
+  const totalEtapes = 9, ok = Array.from({ length: totalEtapes }, (_, i) => !M.some(x => x[0] === i + 1) && !B.some(x => x[0] === i + 1)).filter(Boolean).length;
+  const prog = Math.round(100 * ok / totalEtapes);
+  const jal = { BROUILLON: 0, AJUSTEMENT: 0, VOTE_ATTENTE: 3, VOTE_EGAL: 4, VOTE_DIFF: 4 }[S.sim] + (S.sim === "BROUILLON" && S.grille && S.grille.etape !== "EN_ANALYSE" && S.grille.etape !== "APPROUVEE" ? 2 : 0);
+  const J = [["Rédaction (promoteur)", S.sim === "AJUSTEMENT" ? "Version 2 — ajustement au budget voté" : "Brouillon"], ["Examen UEP", "UEP du ministère"], ["Analyse MPCE (grille)", "Analyste → Chef de Service → Directeur"], ["Programmation validée", "Vote du budget attendu"], ["Montants votés", "Chef de Service DIP → Directeur DIP"], ["Demande de décaissement", "UEP puis MPCE"]];
+  const li = (arr, c) => arr.map(x => `<li class="${c}">${esc(x[1])}</li>`).join("");
+  $("#aside").innerHTML = `<div class="card"><div class="card-h">Progression <span class="pct ${prog === 100 ? "ok" : ""}">${prog} %</span></div><div class="card-b">
+      <div class="progress"><div style="width:${prog}%"></div></div>
+      <h3 style="font-size:.85rem;margin:.8rem 0 0">Contrôles bloquants</h3><ul class="ctl">${B.length ? li(B, "b") : `<li class="o">Coût total, durée et exercice respectés</li>`}</ul>
+      <h3 style="font-size:.85rem;margin:.8rem 0 0">Éléments manquants (${M.length})</h3><ul class="ctl">${M.length ? li(M.slice(0, 12), "w") + (M.length > 12 ? `<li>… et ${M.length - 12} autres</li>` : "") : `<li class="o">Formulaire complet</li>`}</ul>
+      ${W.length ? `<h3 style="font-size:.85rem;margin:.8rem 0 0">Avertissements (non bloquants)</h3><ul class="ctl">${li(W, "w")}</ul>` : ""}
+    </div></div>
+    <div class="card"><div class="card-h">Circuit</div><div class="card-b"><ol class="frise">${J.map((j, i) => `<li class="${i === jal ? "cur" : ""}"><div class="dot">${i + 1}</div><div><b>${j[0]}</b><span>${j[1]}</span></div></li>`).join("")}</ol></div></div>
+    <div class="card"><div class="card-h">Synthèse</div><div class="card-b"><dl class="kv">
+      <dt>Coût total du projet</dt><dd>${fmt(P.coutTotal)}</dd><dt>Déjà programmé (validé)</dt><dd>${fmt(cumulValide())}</dd>
+      <dt>Cet exercice</dt><dd>${fmt(total())}</dd><dt>Solde</dt><dd>${fmt(P.coutTotal - cumulValide() - total())}</dd>
+      <dt>Prévu au doc. définitif</dt><dd>${fmt(prevuAnnee())}</dd><dt>Salaires</dt><dd>${pct(salaires(), total())}</dd></dl></div></div>`;
+  return { M, B };
+}
+
+let rendu = false;
+function render() {
+  if (rendu) return; rendu = true;
+  try { render0(); } finally { rendu = false; }
+}
+function render0() {
+  const lib = { BROUILLON: S.aCorriger ? "À corriger (MPCE)" : "Brouillon", AJUSTEMENT: `Ajustement — version ${S.version}`, VOTE_ATTENTE: "Validée — vote attendu", VOTE_EGAL: "Validée — montants votés conformes", VOTE_DIFF: "Validée — à ajuster" }[S.sim];
+  $("#sim").value = S.sim; $("#h-titre").textContent = P.titre; $("#h-ex").textContent = S.exercice; $("#h-an").textContent = annee(); $("#h-statut").textContent = lib;
+  nav(); const { M, B } = aside();
+  const ro = !modifiable() && tab < 9;
+  $("#main").innerHTML = `<div class="card"><div class="card-h">${tab < 9 ? (tab + 1) + ". " : ""}${TABS[tab][0]}</div><div class="card-b">
+    ${ro ? `<div class="lock">Programmation validée : lecture seule${S.sim === "VOTE_DIFF" ? " — utilisez « Ajuster » à l'onglet Budget voté" : ""}.</div>` : ""}
+    <fieldset ${ro ? "disabled" : ""}>${VUES[tab]()}</fieldset></div></div>`;
+  const sb = $("#b-submit"); sb.hidden = !modifiable(); sb.disabled = !!(M.length || B.length);
+  sb.title = sb.disabled ? "Soumission possible à 100 % et sans contrôle bloquant" : "";
+  $("#b-save").hidden = !modifiable(); sb.textContent = S.aCorriger && S.sim === "BROUILLON" ? "Resoumettre au MPCE" : "Soumettre à l'UEP";
+}
+
+function setPath(path, v) {
+  const k = path.split("."); let o = S;
+  for (let i = 0; i < k.length - 1; i++) { if (o[k[i]] === undefined) o[k[i]] = /^\d+$/.test(k[i + 1]) ? [] : {}; o = o[k[i]]; }
+  o[k[k.length - 1]] = v;
+}
+function toast(t) { const e = $("#toast"); e.textContent = t; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, 3500); }
+
+document.addEventListener("change", (ev) => {
+  const t = ev.target;
+  if (t.id === "sim") { S.sim = t.value; S.aCorriger = false; S.version = t.value === "AJUSTEMENT" ? 2 : 1; if (t.value !== "BROUILLON" && t.value !== "AJUSTEMENT") tab = 9; save(); render(); return; }
+  if (!t.dataset.p) return;
+  const v = t.type === "radio" ? t.value : t.dataset.b ? t.checked : t.dataset.n ? (t.value === "" ? "" : num(t.value)) : t.value;
+  setPath(t.dataset.p, v);
+  if (t.dataset.p.endsWith(".sel") && v) { const a = S.acts[+t.dataset.p.split(".")[1]]; a.mois ||= Array(12).fill(false); a.trim ||= [0, 0, 0, 0]; }
+  save(); const y = window.scrollY; render(); window.scrollTo(0, y);
+});
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.tab) { tab = +b.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.del) { const [k, i] = b.dataset.del.split("."); S[k].splice(+i, 1); save(); render(); return; }
+  if (b.dataset.add) { const k = b.dataset.add;
+    S[k].push(k === "vm" ? { src: {} } : k === "agents" ? { type: TYPES_AGENT[0] } : k === "risques" ? {} : { cat: "AUTRE", nom: "nouveau_document.pdf" }); save(); render(); return; }
+  if (b.dataset.g) { const g = S.grille, to = b.dataset.g;
+    if (to === "RESET") { S.grille = undefined; save(); render(); return; }
+    if (to === "EN_ANALYSE" && !g.motif?.trim()) { toast("Un commentaire est obligatoire pour un renvoi."); return; }
+    g.journal.push({ e: to, d: new Date().toLocaleDateString("fr-FR"), motif: g.motif }); g.etape = to; g.motif = "";
+    if (to === "APPROUVEE") { if (g.decision === "VALIDEE") { S.sim = "VOTE_ATTENTE"; S.codeInterne = "PIP-2027-0142"; toast("Programmation validée : code PIP attribué, vote du budget attendu."); }
+      else { S.sim = "BROUILLON"; S.aCorriger = true; toast("Programmation « À corriger » : renvoyée au promoteur (resoumission directe au MPCE)."); } }
+    save(); render(); return; }
+  if (b.id === "b-reset") { S = exemple(); S.grille = undefined; tab = 0; save(); render(); toast("Exemple rechargé."); }
+  if (b.id === "b-save") toast("Brouillon enregistré.");
+  if (b.id === "b-submit") toast("Soumise à l'UEP (simulation).");
+  if (b.id === "b-ajuster") { S.sim = "AJUSTEMENT"; S.version = 2; tab = 6; save(); render(); toast("Version 2 créée en brouillon ; la version 1 est archivée."); }
+  if (b.id === "b-decais") toast("Demande de décaissement créée (simulation) — à définir à l'étape 3.");
+});
+render();
+})();
+</script>

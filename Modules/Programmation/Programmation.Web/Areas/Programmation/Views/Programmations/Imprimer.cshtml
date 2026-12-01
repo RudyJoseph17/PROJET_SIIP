@@ -1,0 +1,8 @@
+@model DocumentViewModel
+@{
+    Layout = "_LayoutImpression";
+    var p = Model.Programmation;
+    ViewData["Title"] = $"Plan d'opération — exercice {p.Exercice}";
+    ViewData["Subtitle"] = $"{p.TitreProjet} — programmation {p.CodeProgrammation} (version {p.NumVersion}) · {StatutProgrammation.Libelle(p.Statut)}";
+}
+<partial name="_Document" model="Model" />

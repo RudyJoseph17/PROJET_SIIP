@@ -1,0 +1,18 @@
+@* Compte à rebours des campagnes (.pr-campagne[data-secondes]) : à inclure une fois, dans la section Scripts. *@
+<script>
+(function () {
+    var depart = Date.now();
+    function maj() {
+        document.querySelectorAll('.pr-campagne').forEach(function (el) {
+            var reste = Math.max(0, Number(el.dataset.secondes) - Math.floor((Date.now() - depart) / 1000));
+            var j = Math.floor(reste / 86400), h = Math.floor(reste % 86400 / 3600), m = Math.floor(reste % 3600 / 60), s = reste % 60;
+            var z = function (n) { return String(n).padStart(2, '0'); };
+            el.querySelector('.pr-compteur').textContent = reste === 0 ? 'Échéance dépassée'
+                : (j > 0 ? j + ' j ' : '') + z(h) + ' h ' + z(m) + ' min ' + z(s) + ' s';
+            el.classList.toggle('alert-danger', reste < 3 * 86400);
+            el.classList.toggle('alert-info', reste >= 3 * 86400);
+        });
+    }
+    maj(); setInterval(maj, 1000);
+})();
+</script>

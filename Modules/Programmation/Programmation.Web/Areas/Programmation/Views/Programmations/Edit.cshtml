@@ -1,0 +1,146 @@
+@*
+    Saisie de la programmation (formulaire validé : Plan d'opération + FIOP 3e partie).
+    Les onglets 1 à 8 et la section « Écarts » sont construits par le script de la page à partir de l'état JSON ;
+    à l'envoi, toute la programmation est transmise dans le champ caché « Donnees » (contrôlé par le serveur
+    puis par PKG_PR_PROGRAMMATION). Le projet, ses activités et ses parties prenantes viennent du document définitif.
+*@
+@model ProgrammationEditViewModel
+@{
+    var p = Model.Programmation!;
+    ViewData["Title"] = p.TitreProjet ?? p.CodeProgrammation;
+    ViewData["Subtitle"] = $"Programmation {p.CodeProgrammation} · exercice {p.Exercice} · version {p.NumVersion} · {StatutProgrammation.Libelle(p.Statut)}";
+    ViewData["LiensOnglets"] = true;
+    var demande = p.Statut is StatutProgrammation.ComplementUep or StatutProgrammation.ComplementDip
+        ? p.Journal.LastOrDefault(h => h.NouveauStatut == p.Statut) : null;
+    var onglets = EtapesProgrammation.Liste.Select(e => (e.Onglet, $"{e.Numero}. {e.Libelle}")).ToList();
+    var ongletActif = onglets.Any(o => o.Onglet == Model.Onglet) ? Model.Onglet! : "identification";
+    var soumission = p.Statut == StatutProgrammation.ComplementDip ? "Enregistrer et resoumettre au MPCE" : "Enregistrer et soumettre à l'UEP";
+}
+@section Styles {
+    <partial name="_Styles" />
+    <style>
+        #form-programmation .tab-content { min-height: 20rem; }
+        #form-programmation td input, #form-programmation td select, #form-programmation td textarea { font-size: .8rem; padding: .2rem .35rem; height: auto; }
+        #form-programmation td input[type=number] { min-width: 7.5rem; text-align: right; }
+        #form-programmation td.calc { background: #eef2f8; font-weight: 700; text-align: right; white-space: nowrap; }
+        #form-programmation td.ecart { background: #fbe7e4 !important; color: #c0392b; }
+        #form-programmation .sticky-col { position: sticky; left: 0; background: #fff; z-index: 1; min-width: 14rem; }
+        #form-programmation .gantt td { text-align: center; }
+        #form-programmation .gantt td.on { background: #dce6f5; }
+        #form-programmation .gantt td.off { background: #f3f5f9; color: #c0392b; }
+        #form-programmation .rubsel { min-width: 17rem; }
+        #form-programmation .sec { padding: 1rem 0; border-top: 1px dashed #e3e6f0; }
+        #form-programmation .sec:first-child { border-top: 0; padding-top: 0; }
+        #form-programmation .sec h6 { font-weight: 800; color: #3a3b45; }
+        #form-programmation .aide { font-size: .8rem; color: #858796; }
+        #form-programmation .req::after { content: " *"; color: #e74a3b; }
+        #controles li { margin-bottom: .2rem; }
+        .pr-synthese dd { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: .2rem; }
+    </style>
+}
+@section PageActions {
+    <a asp-action="Details" asp-route-id="@p.IdProgrammation" class="btn btn-sm btn-outline-secondary shadow-sm"><i class="fas fa-eye fa-sm mr-1"></i> Aperçu et suivi</a>
+}
+
+<partial name="_NavModule" />
+
+@if (Model.Campagne is not null)
+{
+    <partial name="_CompteARebours" model="Model.Campagne" />
+}
+else if (p.Statut == StatutProgrammation.Brouillon && p.TypeVersion != TypeVersion.Ajustement)
+{
+    <div class="alert alert-secondary small shadow-sm">
+        <i class="fas fa-info-circle mr-1"></i> Aucune campagne @(p.TypeVersion == TypeVersion.Rectificative ? "rectificative " : "")n'est ouverte pour l'exercice @p.Exercice :
+        vous pouvez préparer la programmation, mais sa soumission sera possible à l'ouverture de la campagne par le Directeur de la DIP.
+    </div>
+}
+@if (p.TypeVersion == TypeVersion.Ajustement)
+{
+    <div class="alert alert-warning small shadow-sm">
+        <i class="fas fa-sliders-h mr-1"></i> <strong>Ajustement au budget voté (version @p.NumVersion).</strong>
+        Chaque source de financement doit être égale au montant voté (onglet 7). La version validée précédente reste en vigueur jusqu'à la validation de celle-ci.
+    </div>
+}
+@if (demande is not null)
+{
+    <div class="alert alert-warning shadow-sm">
+        <i class="fas fa-comment-dots mr-2"></i><strong>@ActionCircuit.Libelle(demande.Action)</strong>
+        (@demande.ActeurNom, le @demande.DateAction.ToString("dd/MM/yyyy")) :
+        <div class="mt-1 pr-texte">@demande.Commentaire</div>
+    </div>
+}
+
+<div class="row">
+    <div class="col-xl-9 col-lg-8">
+        <form asp-action="Edit" asp-route-id="@p.IdProgrammation" method="post" enctype="multipart/form-data" id="form-programmation" novalidate>
+            <input type="hidden" asp-for="Donnees" id="Donnees" value="" />
+            <input type="hidden" asp-for="Onglet" id="Onglet" value="@ongletActif" />
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+            }
+
+            <div class="card shadow mb-4">
+                <div class="card-header py-2">
+                    <ul class="nav nav-tabs card-header-tabs flex-nowrap overflow-auto" role="tablist" id="onglets">
+                        @foreach (var (cle, lib) in onglets)
+                        {
+                            <li class="nav-item"><a class="nav-link text-nowrap @(cle == ongletActif ? "active" : "")" data-toggle="tab" href="#pane-@cle" role="tab" data-cle="@cle">@lib</a></li>
+                        }
+                    </ul>
+                </div>
+                <div class="card-body tab-content">
+                    @foreach (var (cle, _) in onglets)
+                    {
+                        <div class="tab-pane fade @(cle == ongletActif ? "show active" : "")" id="pane-@cle" role="tabpanel">
+                            @if (cle == "pieces")
+                            {
+                                <div id="ecarts"></div>
+                                <div class="sec">
+                                    <h6>Pièces jointes</h6>
+                                    <p class="aide">Obligatoires : organigramme des rapports hiérarchiques et plan de passation de marchés de l'exercice ;
+                                        à partir de l'année 2, le bilan d'exécution de l'exercice précédent (FIOP 2e partie), en attendant le module Suivi-évaluation.</p>
+                                    <partial name="_PiecesJointes" model='new PiecesJointesViewModel { Annexes = p.Annexes, Categories = Listes.CategoriesAnnexe, Controleur = "Programmations", IdObjet = p.IdProgrammation, Modifiable = true, DansFormulaire = true }' />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card shadow mb-4">
+                <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
+                    <span class="small text-muted mb-2 mb-md-0">Enregistrez régulièrement. La soumission exige une programmation complète à 100 % et sans contrôle bloquant.</span>
+                    <div>
+                        <button type="submit" name="commande" value="enregistrer" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Enregistrer</button>
+                        <button type="submit" name="commande" value="soumettre" class="btn btn-success"
+                                onclick="return confirm('@soumission ? La programmation ne sera plus modifiable sauf demande de correction.');">
+                            <i class="fas fa-paper-plane mr-1"></i> @soumission
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-xl-3 col-lg-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Contrôles en direct</div>
+            <div class="card-body small" id="controles"></div>
+        </div>
+        <partial name="_Progression" model="p" />
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Synthèse (HTG)</div>
+            <div class="card-body small"><dl class="row mb-0 pr-synthese" id="synthese"></dl></div>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="pr-etat">@Html.Raw(Model.EtatJson)</script>
+<script type="application/json" id="pr-ref">@Html.Raw(Model.ReferentielsJson)</script>
+
+@section Scripts {
+    <partial name="_CompteurScript" />
+    <partial name="_EditScript" />
+}

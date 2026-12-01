@@ -1,0 +1,19 @@
+@* Compte à rebours d'une campagne de programmation (date limite fixée par le Directeur de la DIP).
+   Le script _CompteurScript (une fois par page, section Scripts) décompte à partir des secondes restantes calculées par le serveur. *@
+@model CompteARebours
+@{
+    var c = Model.Campagne;
+    var compact = ViewData["Compact"] is true;
+}
+<div class="alert @(Model.SecondesRestantes < 3 * 86400 ? "alert-danger" : "alert-info") shadow-sm d-flex flex-wrap align-items-center justify-content-between mb-3 pr-campagne" data-secondes="@Model.SecondesRestantes">
+    <div class="mr-3">
+        <i class="fas fa-hourglass-half mr-1" aria-hidden="true"></i>
+        <strong>@c.Libelle</strong>
+        @if (!compact)
+        {
+            <span class="small">— campagne @TypeCampagne.Libelle(c.TypeCampagne).ToLowerInvariant(), exercice @c.Exercice</span>
+        }
+        <div class="small">Date limite de soumission : <strong>@c.DateLimite.ToString("dddd d MMMM yyyy 'à' HH:mm", CultureInfo.GetCultureInfo("fr-FR"))</strong></div>
+    </div>
+    <div class="pr-compteur h5 mb-0" aria-live="polite" title="Temps restant avant la date limite">—</div>
+</div>

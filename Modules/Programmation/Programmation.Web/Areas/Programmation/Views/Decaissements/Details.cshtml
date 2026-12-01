@@ -1,0 +1,148 @@
+@model DetailsDecaissementViewModel
+@{
+    var d = Model.Demande;
+    var p = Model.Programmation;
+    ViewData["Title"] = $"Demande de décaissement {d.CodeDecaissement}";
+    ViewData["Subtitle"] = $"{d.TitreProjet} · exercice {d.Exercice} · {StatutProgrammation.Libelle(d.Statut, true)}";
+    var fr = CultureInfo.GetCultureInfo("fr-FR");
+    string M(decimal v) => v.ToString("N0", fr);
+    var manques = d.ListeManques;
+    var demande = d.Statut is StatutProgrammation.ComplementUep or StatutProgrammation.ComplementDip or StatutProgrammation.RejeteeUep
+        ? d.Journal.LastOrDefault(h => h.NouveauStatut == d.Statut) : null;
+    var jalons = new[] { "Rédaction (promoteur)", "Examen UEP", "Analyse MPCE (grille)", "Décaissement validé" };
+    var jalon = StatutProgrammation.Jalon(d.Statut);
+}
+@section Styles { <partial name="_Styles" /> }
+
+<partial name="_NavModule" />
+
+@if (demande is not null)
+{
+    <div class="alert alert-warning shadow-sm">
+        <i class="fas fa-comment-dots mr-2"></i><strong>@ActionCircuit.Libelle(demande.Action)</strong>
+        (@demande.ActeurNom, le @demande.DateAction.ToString("dd/MM/yyyy")) :
+        <div class="mt-1 pr-texte">@demande.Commentaire</div>
+    </div>
+}
+@if (d.Statut == StatutProgrammation.ApprouveeDip)
+{
+    <div class="alert alert-success shadow-sm"><i class="fas fa-check-circle mr-1"></i> Décaissement validé par le MPCE le @d.DateValidation?.ToString("dd/MM/yyyy").</div>
+}
+
+<div class="row">
+    <div class="col-xl-9 col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Demande</div>
+            <div class="card-body">
+                <dl class="row small">
+                    <dt class="col-sm-4">Projet</dt><dd class="col-sm-8">@d.TitreProjet (@d.CodeDossier)</dd>
+                    <dt class="col-sm-4">Ministère / institution</dt><dd class="col-sm-8">@d.MinistereInstitution</dd>
+                    <dt class="col-sm-4">Exercice fiscal</dt><dd class="col-sm-8">@d.Exercice</dd>
+                    <dt class="col-sm-4">Code PIP</dt><dd class="col-sm-8">@(d.CodePip ?? "—")</dd>
+                    <dt class="col-sm-4">Programmation validée</dt>
+                    <dd class="col-sm-8"><a asp-controller="Programmations" asp-action="Details" asp-route-id="@p.IdProgrammation">@p.CodeProgrammation (version @p.NumVersion)</a></dd>
+                    <dt class="col-sm-4">Demandeur</dt><dd class="col-sm-8">@d.PromoteurNom</dd>
+                    <dt class="col-sm-4">Montant demandé</dt><dd class="col-sm-8 font-weight-bold">@M(d.Montant) HTG <span class="font-weight-normal text-muted">(total programmé = total voté)</span></dd>
+                </dl>
+                <h6 class="pr-section-titre">Montants par source</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered pr-table" style="max-width:40rem">
+                        <thead class="thead-light"><tr><th>Source</th><th class="num">Demandé</th><th class="num">Programmé (validé)</th><th class="num">Voté en vigueur</th></tr></thead>
+                        <tbody>
+                            @foreach (var s in Listes.Sources)
+                            {
+                                if (d.Source(s.Code) == 0 && p.Source(s.Code) == 0 && p.Vote(s.Code) == 0) { continue; }
+                                <tr><td>@s.Libelle (@s.Categorie)</td><td class="num">@M(d.Source(s.Code))</td><td class="num">@M(p.Source(s.Code))</td>
+                                    <td class="num @(p.Vote(s.Code) != p.Source(s.Code) ? "pr-ecart" : "")">@(p.AVoteEnVigueur ? M(p.Vote(s.Code)) : "—")</td></tr>
+                            }
+                            <tr class="pr-total"><td>Total</td><td class="num">@M(d.Montant)</td><td class="num">@M(p.Total)</td><td class="num">@(p.AVoteEnVigueur ? M(p.TotalVote) : "—")</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                @if (!p.Conforme && d.EstModifiable)
+                {
+                    <div class="alert alert-danger small mb-0"><strong>Contrôle bloquant :</strong> les montants votés en vigueur ne sont pas égaux aux montants de la programmation validée.
+                        La demande ne peut pas être transmise tant que la programmation n'est pas ajustée et revalidée.</div>
+                }
+            </div>
+        </div>
+
+        <div class="card shadow mb-4" id="pieces-jointes">
+            <div class="card-header py-3">Pièces jointes</div>
+            <div class="card-body">
+                <p class="small">La <strong>lettre de demande signée</strong> est obligatoire. Les autres pièces justificatives sont facultatives.</p>
+                <partial name="_PiecesJointes" model='new PiecesJointesViewModel { Annexes = d.Annexes, Categories = Listes.CategoriesAnnexeDecaissement, Controleur = "Decaissements", IdObjet = d.IdDecaissement, Modifiable = Model.PeutModifier }' />
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-lg-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">Suivi
+                <partial name="_StatutDecaissement" model="d.Statut" />
+            </div>
+            <div class="card-body small">
+                @if (d.EstModifiable)
+                {
+                    <div class="font-weight-bold mb-1">Avant la soumission</div>
+                    @if (manques.Count == 0) { <p class="text-success">Demande complète.</p> }
+                    else
+                    {
+                        <ul class="pl-3">@foreach (var m in manques) { <li class="@(m.Bloquant ? "text-danger" : "text-muted")">@m.Libelle</li> }</ul>
+                    }
+                }
+                <div class="font-weight-bold mb-2">Circuit de validation</div>
+                <ol class="pr-jalons list-unstyled">
+                    @for (var i = 0; i < jalons.Length; i++)
+                    {
+                        var valide = d.Statut == StatutProgrammation.ApprouveeDip;
+                        var etat = i < jalon || valide ? "fait" : i == jalon ? (d.Statut == StatutProgrammation.RejeteeUep ? "rejet" : "encours") : "afaire";
+                        var icone = etat switch { "fait" => "fa-check-circle text-success", "encours" => "fa-dot-circle text-primary", "rejet" => "fa-times-circle text-danger", _ => "fa-circle text-gray-300" };
+                        <li><i class="fas fa-fw @icone" aria-hidden="true"></i> @jalons[i]</li>
+                    }
+                </ol>
+                @if (Model.PeutSoumettre)
+                {
+                    <form asp-action="Soumettre" asp-route-id="@d.IdDecaissement" method="post" class="mb-2" onsubmit="return confirm('Soumettre la demande de décaissement ?');">
+                        <button type="submit" class="btn btn-success btn-block"><i class="fas fa-paper-plane mr-1"></i>
+                            @(d.Statut == StatutProgrammation.ComplementDip ? "Resoumettre au MPCE" : "Soumettre à l'UEP")</button>
+                    </form>
+                }
+                @if (Model.ActionsExamen.Count > 0)
+                {
+                    <form asp-action="Examiner" asp-route-id="@d.IdDecaissement" method="post">
+                        <label for="commentaire" class="font-weight-bold">Examen de l'UEP</label>
+                        <textarea id="commentaire" name="commentaire" class="form-control form-control-sm mb-2" rows="3" placeholder="Commentaire (obligatoire pour un complément ou un rejet)"></textarea>
+                        <button type="submit" name="operation" value="@ActionCircuit.UepApprouver" class="btn btn-success btn-sm btn-block">Approuver et transmettre au MPCE</button>
+                        <button type="submit" name="operation" value="@ActionCircuit.UepComplement" class="btn btn-warning btn-sm btn-block">Demander un complément</button>
+                        <button type="submit" name="operation" value="@ActionCircuit.UepRejeter" class="btn btn-outline-danger btn-sm btn-block" onclick="return confirm('Rejeter la demande ?');">Rejeter</button>
+                    </form>
+                }
+                @if (Model.PeutSupprimer)
+                {
+                    <form asp-action="Supprimer" asp-route-id="@d.IdDecaissement" method="post" class="mt-2" onsubmit="return confirm('Supprimer ce brouillon de demande ?');">
+                        <button type="submit" class="btn btn-outline-danger btn-sm btn-block"><i class="fas fa-trash-alt mr-1"></i> Supprimer le brouillon</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        @if (Model.Grilles.Count > 0)
+        {
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">Grilles d'analyse du MPCE</div>
+                <ul class="list-group list-group-flush small">
+                    @foreach (var g in Model.Grilles)
+                    {
+                        <li class="list-group-item"><a asp-controller="Grilles" asp-action="Details" asp-route-id="@g.IdGrille">Grille n° @g.Numero</a>
+                            <span class="badge badge-@StatutGrille.Couleur(g.Statut)">@StatutGrille.Libelle(g.Statut)</span></li>
+                    }
+                </ul>
+            </div>
+        }
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Historique</div>
+            <div class="card-body"><partial name="_Journal" model="new JournalViewModel { Entrees = Model.Historique, Decaissement = true }" /></div>
+        </div>
+    </div>
+</div>

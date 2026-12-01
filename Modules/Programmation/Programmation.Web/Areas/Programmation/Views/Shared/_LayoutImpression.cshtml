@@ -1,0 +1,42 @@
+@* Gabarit d'impression : page autonome (sans menu), en-tête institutionnel, bouton Imprimer *@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - SIIP</title>
+    <link rel="stylesheet" href="~/vendor/fontawesome-free/css/all.min.css" />
+    <link rel="stylesheet" href="~/vendor/sb-admin-2/css/sb-admin-2.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <partial name="_Styles" />
+    <style>
+        body { background: #fff; color: #222; font-size: 13px; }
+        .impression { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+        .entete-impression { border-bottom: 3px solid var(--siip-primary, #1f4e8c); padding-bottom: .75rem; margin-bottom: 1.25rem; }
+        .entete-impression .institution { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: #6b7686; font-weight: 700; }
+        .entete-impression h1 { font-size: 1.4rem; font-weight: 800; color: #1f4e8c; margin: .25rem 0; }
+        .pr-table { font-size: .75rem; }
+        @@media print {
+            .impression { padding: 0; max-width: none; }
+            .no-print { display: none !important; }
+            h6.pr-section-titre { page-break-after: avoid; }
+            table { page-break-inside: auto; } tr { page-break-inside: avoid; }
+            .table-responsive { overflow: visible !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="impression">
+        <div class="no-print text-right mb-3">
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.print()"><i class="fas fa-print mr-1"></i> Imprimer</button>
+        </div>
+        <div class="entete-impression">
+            <div class="institution">Ministère de la Planification et de la Coopération Externe · Direction de l'Investissement Public</div>
+            <h1>@ViewData["Title"]</h1>
+            <div class="small text-muted">@ViewData["Subtitle"]</div>
+        </div>
+        @RenderBody()
+        <p class="small text-muted mt-4">Édité le @DateTime.Now.ToString("dd/MM/yyyy à HH:mm") depuis le SIIP.</p>
+    </div>
+</body>
+</html>
