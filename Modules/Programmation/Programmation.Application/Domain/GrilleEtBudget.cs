@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace Programmation.Application.Domain;
 
 /// <summary>
@@ -177,6 +179,7 @@ public class Decaissement
     public List<AnnexePr> Annexes { get; set; } = new();
     public List<HistoriquePr> Journal { get; set; } = new();
 
+    [NotMapped]
     public IReadOnlyList<Manque> ListeManques => Domain.Manques.Lire(Manques);
 
     public decimal Source(string code) => (code switch
