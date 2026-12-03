@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace Programmation.Application.Domain;
 
 /// <summary>Élément de contrôle renvoyé par la méthode MANQUES : étape, libellé, bloquant (« ! »).</summary>
@@ -130,7 +132,9 @@ public class ProgrammationAnnuelle
     public List<HistoriquePr> Journal { get; set; } = new();
 
     // ---------------------------------------------------------------- Calculs .NET
+    [NotMapped]
     public IReadOnlyList<Manque> ListeManques => Domain.Manques.Lire(Manques);
+    [NotMapped]
     public IEnumerable<Manque> Bloquants => ListeManques.Where(m => m.Bloquant);
     public bool EtapeComplete(int etape) => ListeManques.All(m => m.Etape != etape);
     public bool APourcentPlein => string.IsNullOrEmpty(Manques);
