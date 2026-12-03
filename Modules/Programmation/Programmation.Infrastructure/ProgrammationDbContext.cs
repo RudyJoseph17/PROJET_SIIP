@@ -39,6 +39,9 @@ public class ProgrammationDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        // Éléments de contrôle calculés en .NET à partir de la colonne MANQUES : ce ne sont pas des entités
+        b.Ignore<Manque>();
+        b.Ignore<SourceFin>();
         b.Entity<ProgrammationAnnuelle>(e =>
         {
             e.ToView("V_PR_PROGRAMMATION").HasKey(x => x.IdProgrammation);

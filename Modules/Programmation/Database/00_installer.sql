@@ -7,6 +7,17 @@
 -- =============================================================================
 SET DEFINE OFF
 WHENEVER SQLERROR EXIT SQL.SQLCODE
+PROMPT === Vérification : module non encore installé
+DECLARE
+    v_nb PLS_INTEGER;
+BEGIN
+    SELECT COUNT(*) INTO v_nb FROM user_objects WHERE object_name IN ('T_PR_TRIM', 'TB_PR_PROGRAMMATION');
+    IF v_nb > 0 THEN
+        RAISE_APPLICATION_ERROR(-20998, 'Le module Programmation est déjà installé dans ce schéma. '
+            || 'Pour le réinstaller (données supprimées) : @99_desinstaller.sql puis @00_installer.sql.');
+    END IF;
+END;
+/
 @@01_types.sql
 @@02_tables.sql
 @@03_types_corps.sql
