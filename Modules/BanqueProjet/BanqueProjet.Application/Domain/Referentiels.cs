@@ -150,6 +150,8 @@ public class Lieu
     public string Libelle { get; set; } = "";
     public int? IdParent { get; set; }
     public int Ordre { get; set; }
+    /// <summary>false = archivé (Administration > Localisation) : proposé seulement s'il est déjà enregistré.</summary>
+    public bool Actif { get; set; } = true;
 }
 
 /// <summary>Projet aux études de projet validées (V_BP_PROJET_ELIGIBLE) ; IdDossier null = pas encore de dossier.</summary>

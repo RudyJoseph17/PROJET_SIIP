@@ -2,7 +2,8 @@
 -- SIIP - Module "Identification projet" : INSTALLATION COMPLÈTE (base neuve)
 -- SQL*Plus / SQLcl / SQL Developer (F5), connecté au schéma applicatif :
 --   SQL> @00_installer.sql
--- Base existante : @00_mise_a_jour_v2.sql (depuis v1) puis @00_mise_a_jour_v3.sql (depuis v2)
+-- Base existante : @00_mise_a_jour_v2.sql (depuis v1), @00_mise_a_jour_v3.sql (depuis v2),
+--                  puis @00_mise_a_jour_v4.sql (depuis v3)
 -- =============================================================================
 SET DEFINE OFF
 WHENEVER SQLERROR EXIT SQL.SQLCODE
@@ -28,6 +29,10 @@ PROMPT === Version 3 : préfaisabilité, faisabilité, études de projet
 @@17_v3_vues.sql
 @@18_v3_package_etude.sql
 @@19_v3_migration.sql
+PROMPT === Version 4 : gestion de la localisation (archivage, historique)
+@@20_v4_lieu.sql
+@@21_v4_vues.sql
+@@22_v4_package_lieu.sql
 PROMPT === Vérification : aucun objet invalide
 DECLARE
     v_liste VARCHAR2(4000);
@@ -44,4 +49,4 @@ BEGIN
     END IF;
 END;
 /
-PROMPT Module Identification projet installé (v3).
+PROMPT Module Identification projet installé (v4).

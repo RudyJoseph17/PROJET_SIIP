@@ -1,0 +1,9 @@
+@model bool
+@if (Model)
+{
+    <span class="badge badge-success">Actif</span>
+}
+else
+{
+    <span class="badge badge-secondary" title="Désactivé : n'est plus proposé à la saisie, conservé par les comptes et projets existants">Archivé</span>
+}

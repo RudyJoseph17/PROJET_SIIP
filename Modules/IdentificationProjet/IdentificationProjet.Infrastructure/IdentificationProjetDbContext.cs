@@ -22,6 +22,8 @@ public class IdentificationProjetDbContext : DbContext
     public DbSet<AnnexeFiche> Annexes => Set<AnnexeFiche>();
     public DbSet<HistoriqueFiche> Historique => Set<HistoriqueFiche>();
     public DbSet<Lieu> Lieux => Set<Lieu>();
+    public DbSet<LieuAdmin> LieuxAdmin => Set<LieuAdmin>();
+    public DbSet<HistoriqueLieu> HistoriqueLieux => Set<HistoriqueLieu>();
     public DbSet<GrilleAnalyse> Grilles => Set<GrilleAnalyse>();
     public DbSet<PisteGrille> PistesGrille => Set<PisteGrille>();
     public DbSet<ReponseGrille> ReponsesGrille => Set<ReponseGrille>();
@@ -42,6 +44,13 @@ public class IdentificationProjetDbContext : DbContext
         b.Entity<AnnexeFiche>().ToView("V_IP_ANNEXE").HasKey(x => x.IdAnnexe);
         b.Entity<HistoriqueFiche>().ToView("V_IP_HISTORIQUE").HasKey(x => x.IdHistorique);
         b.Entity<Lieu>().ToView("V_IP_LIEU").HasKey(x => x.IdLieu);
+        // v4 : administration du référentiel géographique
+        b.Entity<LieuAdmin>().ToView("V_IP_LIEU_ADMIN").HasKey(x => x.IdLieu);
+        b.Entity<HistoriqueLieu>(e =>
+        {
+            e.ToView("V_IP_LIEU_HISTORIQUE").HasKey(x => x.IdHistorique);
+            e.Ignore(x => x.LibelleAction);
+        });
 
         // Grille : les tables imbriquées PISTES et REPONSES sont dépliées par des vues
         b.Entity<GrilleAnalyse>(e =>

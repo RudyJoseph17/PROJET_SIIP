@@ -176,15 +176,15 @@ namespace Shared.Infrastructure.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("NVARCHAR2(256)");
 
-                    b.Property<bool>("EmailConfirmed")
-                        .HasColumnType("BOOLEAN");
+                    b.Property<short>("EmailConfirmed")
+                        .HasColumnType("NUMBER(1)");
 
                     b.Property<string>("Entite")
                         .IsRequired()
                         .HasColumnType("NVARCHAR2(2000)");
 
-                    b.Property<bool>("LockoutEnabled")
-                        .HasColumnType("BOOLEAN");
+                    b.Property<short>("LockoutEnabled")
+                        .HasColumnType("NUMBER(1)");
 
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
@@ -193,8 +193,8 @@ namespace Shared.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("NVARCHAR2(2000)");
 
-                    b.Property<bool>("MustChangePassword")
-                        .HasColumnType("BOOLEAN");
+                    b.Property<short>("MustChangePassword")
+                        .HasColumnType("NUMBER(1)");
 
                     b.Property<string>("Nom")
                         .IsRequired()
@@ -218,8 +218,8 @@ namespace Shared.Infrastructure.Migrations
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("NVARCHAR2(2000)");
 
-                    b.Property<bool>("PhoneNumberConfirmed")
-                        .HasColumnType("BOOLEAN");
+                    b.Property<short>("PhoneNumberConfirmed")
+                        .HasColumnType("NUMBER(1)");
 
                     b.Property<string>("Prenom")
                         .IsRequired()
@@ -228,8 +228,8 @@ namespace Shared.Infrastructure.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("NVARCHAR2(2000)");
 
-                    b.Property<bool>("TwoFactorEnabled")
-                        .HasColumnType("BOOLEAN");
+                    b.Property<short>("TwoFactorEnabled")
+                        .HasColumnType("NUMBER(1)");
 
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
@@ -246,6 +246,118 @@ namespace Shared.Infrastructure.Migrations
                         .HasFilter("\"NormalizedUserName\" IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Shared.Domain.Entities.Entite", b =>
+                {
+                    b.Property<int>("IdEntite")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("NUMBER(10)");
+
+                    OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdEntite"));
+
+                    b.Property<short>("Actif")
+                        .HasColumnType("NUMBER(1)");
+
+                    b.Property<int>("IdMinistere")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("Nom")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("NVARCHAR2(250)");
+
+                    b.Property<int>("Ordre")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("Sigle")
+                        .HasMaxLength(50)
+                        .HasColumnType("NVARCHAR2(50)");
+
+                    b.HasKey("IdEntite");
+
+                    b.HasIndex("IdMinistere", "Nom")
+                        .IsUnique();
+
+                    b.ToTable("Entites");
+                });
+
+            modelBuilder.Entity("Shared.Domain.Entities.HistoriqueOrganisme", b =>
+                {
+                    b.Property<long>("IdHistorique")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("NUMBER(19)");
+
+                    OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdHistorique"));
+
+                    b.Property<string>("ActeurId")
+                        .HasMaxLength(450)
+                        .HasColumnType("NVARCHAR2(450)");
+
+                    b.Property<string>("ActeurNom")
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)");
+
+                    b.Property<string>("AncienneValeur")
+                        .HasMaxLength(400)
+                        .HasColumnType("NVARCHAR2(400)");
+
+                    b.Property<DateTime>("DateAction")
+                        .HasColumnType("TIMESTAMP(7)");
+
+                    b.Property<int>("IdElement")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("NouvelleValeur")
+                        .HasMaxLength(400)
+                        .HasColumnType("NVARCHAR2(400)");
+
+                    b.Property<string>("TypeElement")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)");
+
+                    b.HasKey("IdHistorique");
+
+                    b.HasIndex("TypeElement", "IdElement");
+
+                    b.ToTable("HistoriqueOrganismes");
+                });
+
+            modelBuilder.Entity("Shared.Domain.Entities.Ministere", b =>
+                {
+                    b.Property<int>("IdMinistere")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("NUMBER(10)");
+
+                    OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdMinistere"));
+
+                    b.Property<short>("Actif")
+                        .HasColumnType("NUMBER(1)");
+
+                    b.Property<string>("Nom")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("NVARCHAR2(250)");
+
+                    b.Property<int>("Ordre")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("Sigle")
+                        .HasMaxLength(50)
+                        .HasColumnType("NVARCHAR2(50)");
+
+                    b.HasKey("IdMinistere");
+
+                    b.HasIndex("Nom")
+                        .IsUnique();
+
+                    b.ToTable("Ministeres");
                 });
 
             modelBuilder.Entity("Shared.Domain.Entities.Privilege", b =>
@@ -339,6 +451,17 @@ namespace Shared.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Shared.Domain.Entities.Entite", b =>
+                {
+                    b.HasOne("Shared.Domain.Entities.Ministere", "Ministere")
+                        .WithMany("Entites")
+                        .HasForeignKey("IdMinistere")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Ministere");
+                });
+
             modelBuilder.Entity("Shared.Domain.Entities.RolePrivilege", b =>
                 {
                     b.HasOne("Shared.Domain.Entities.Privilege", "Privilege")
@@ -366,6 +489,11 @@ namespace Shared.Infrastructure.Migrations
             modelBuilder.Entity("Shared.Domain.Entities.ApplicationUser", b =>
                 {
                     b.Navigation("UserRoles");
+                });
+
+            modelBuilder.Entity("Shared.Domain.Entities.Ministere", b =>
+                {
+                    b.Navigation("Entites");
                 });
 
             modelBuilder.Entity("Shared.Domain.Entities.Privilege", b =>

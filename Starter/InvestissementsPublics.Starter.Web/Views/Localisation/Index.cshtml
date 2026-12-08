@@ -1,0 +1,150 @@
+@model LocalisationIndexViewModel
+@{
+    ViewData["Title"] = "Localisation";
+    ViewData["Subtitle"] = "Référentiels communs — découpage territorial utilisé par les fiches d'identification et la Banque de projets";
+    object Route(int? dep, int? arr, int? com) => new { dep, arr, com };
+}
+<partial name="Referentiels/_Onglets" />
+
+<div class="row">
+    @foreach (var niveau in NiveauLieu.Tous)
+    {
+        var (actifs, archives) = Model.Totaux[niveau];
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body py-1">
+                    <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">@NiveauLieu.LibellePluriel(niveau) @(niveau is "DEPARTEMENT" or "ARRONDISSEMENT" ? "actifs" : "actives")</div>
+                    <div class="h5 mb-0 font-weight-bold text-gray-800">@actifs @if (archives > 0) { <small class="text-muted font-weight-normal">+ @archives @(archives > 1 ? "archivés" : "archivé")</small> }</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="alert alert-light border small">
+    <i class="fas fa-info-circle text-primary mr-1"></i>
+    Cliquez sur un département pour voir ses arrondissements, puis sur un arrondissement et une commune.
+    Aucun lieu n'est supprimé : <strong>désactivez</strong>-le (<i class="fas fa-pause fa-xs"></i>) pour l'archiver. Il n'est plus proposé
+    à la saisie des projets (ses sous-niveaux non plus), mais les projets <strong>déjà localisés le conservent</strong>
+    (affiché « archivé »). Il peut être <strong>réactivé</strong> (<i class="fas fa-play fa-xs"></i>). Chaque modification est historisée.
+</div>
+
+<form asp-action="Index" method="get" class="form-inline mb-2">
+    <input type="hidden" name="dep" value="@Model.Departement" />
+    <input type="hidden" name="arr" value="@Model.Arrondissement" />
+    <input type="hidden" name="com" value="@Model.Commune" />
+    <div class="input-group" style="max-width:32rem;width:100%">
+        <input type="search" name="q" value="@Model.Recherche" class="form-control" placeholder="Rechercher un lieu (ex. Kenscoff, Limbé)…" minlength="2" />
+        <div class="input-group-append"><button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button></div>
+    </div>
+</form>
+@if (!string.IsNullOrWhiteSpace(Model.Recherche))
+{
+    <div class="mb-3">
+        @if (Model.Resultats.Count == 0)
+        {
+            <span class="small text-muted">Aucun lieu trouvé pour « @Model.Recherche ».</span>
+        }
+        @foreach (var chemin in Model.Resultats)
+        {
+            var ids = chemin.Select(x => (int?)x.IdLieu).ToList();
+            var cible = chemin.Last();
+            <a class="btn btn-sm btn-light border mb-1" asp-action="Index"
+               asp-route-dep="@ids[0]"
+               asp-route-arr="@(chemin.Count > 2 ? ids[1] : null)"
+               asp-route-com="@(chemin.Count > 3 ? ids[2] : null)">
+                @string.Join(" › ", chemin.Select(x => x.Libelle))@(cible.Actif ? "" : " (archivé)")
+            </a>
+        }
+        <a asp-action="Index" asp-route-dep="@Model.Departement" asp-route-arr="@Model.Arrondissement" asp-route-com="@Model.Commune" class="small ml-2">Effacer la recherche</a>
+    </div>
+}
+
+<nav aria-label="Chemin" class="small mb-2">
+    <a asp-action="Index">Haïti</a>
+    @foreach (var l in Model.Chemin)
+    {
+        <span class="text-muted">›</span> <strong>@l.Libelle</strong>
+    }
+</nav>
+
+<div class="row">
+    @for (var i = 0; i < Model.Colonnes.Count; i++)
+    {
+        var col = Model.Colonnes[i];
+        <div class="col-xl-3 col-md-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-2 d-flex align-items-center justify-content-between">
+                    <span class="font-weight-bold text-primary small">@NiveauLieu.LibellePluriel(col.Niveau)
+                        @if (col.Disponible) { <span class="badge badge-primary ml-1">@col.Lieux.Count</span> }</span>
+                    @if (col.Disponible && !col.ParentArchive)
+                    {
+                        <a asp-action="Creer" asp-route-niveau="@col.Niveau" asp-route-parent="@col.IdParent" class="btn btn-sm btn-primary py-0"><i class="fas fa-plus fa-xs"></i> Ajouter</a>
+                    }
+                </div>
+                <div class="list-group list-group-flush" style="max-height:28rem;overflow-y:auto">
+                    @if (!col.Disponible)
+                    {
+                        <div class="list-group-item small text-muted text-center py-4">Choisissez d'abord @(i switch { 1 => "un département", 2 => "un arrondissement", _ => "une commune" }).</div>
+                    }
+                    else
+                    {
+                        @if (col.ParentArchive)
+                        {
+                            <div class="list-group-item small bg-light text-muted">Niveau supérieur archivé : ces lieux ne sont pas proposés à la saisie.</div>
+                        }
+                        @foreach (var l in col.Lieux)
+                        {
+                            var choisi = col.Selection == l.IdLieu;
+                            object? lien = i switch
+                            {
+                                0 => Route(l.IdLieu, null, null),
+                                1 => Route(Model.Departement, l.IdLieu, null),
+                                2 => Route(Model.Departement, Model.Arrondissement, l.IdLieu),
+                                _ => null,
+                            };
+                            var sousNiveaux = l.NbEnfants > 0 ? ", ni ses " + l.NbEnfants + " sous-niveau(x)" : "";
+                            var fiches = l.NbFiches > 0 ? "Les " + l.NbFiches + " fiche(s) déjà localisée(s) ici le conservent." : "Aucune fiche n'est localisée ici.";
+                            var confirmation = l.Actif
+                                ? "Désactiver (archiver) « " + l.Libelle + " » ?\n\nIl ne sera plus proposé à la saisie des projets" + sousNiveaux + ".\n" + fiches + "\nVous pourrez le réactiver à tout moment."
+                                : "Réactiver « " + l.Libelle + " » ?";
+                            <div class="list-group-item py-2 px-3 d-flex align-items-center @(choisi ? "list-group-item-primary" : "") @(l.Actif ? "" : "text-muted")">
+                                <div class="flex-grow-1 small" style="min-width:0">
+                                    @if (lien is not null)
+                                    {
+                                        <a href="@Url.Action("Index", lien)" class="@(l.Actif ? "text-dark" : "text-muted") @(choisi ? "font-weight-bold" : "")">@l.Libelle</a>
+                                    }
+                                    else
+                                    {
+                                        <span>@l.Libelle</span>
+                                    }
+                                    @if (!l.Actif) { <span class="badge badge-secondary">Archivé</span> }
+                                    @if (l.NbFiches > 0) { <span class="badge badge-light border" title="Fiches d'identification localisées dans ce lieu">@l.NbFiches fiche(s)</span> }
+                                </div>
+                                <div class="text-nowrap ml-1">
+                                    <a asp-action="Modifier" asp-route-id="@l.IdLieu" class="btn btn-sm btn-outline-primary py-0 px-1" title="Modifier / historique"><i class="fas fa-pen fa-xs"></i></a>
+                                    <form asp-action="Statut" asp-route-id="@l.IdLieu" method="post" class="d-inline"
+                                          data-confirm="@confirmation">
+                                        <input type="hidden" name="actif" value="@(l.Actif ? "false" : "true")" />
+                                        @if (l.Actif)
+                                        {
+                                            <button type="submit" class="btn btn-sm btn-warning py-0 px-1" title="Désactiver (archiver)"><i class="fas fa-pause fa-xs"></i></button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit" class="btn btn-sm btn-outline-success py-0 px-1" title="Réactiver"><i class="fas fa-play fa-xs"></i></button>
+                                        }
+                                    </form>
+                                </div>
+                            </div>
+                        }
+                        @if (col.Lieux.Count == 0)
+                        {
+                            <div class="list-group-item small text-muted text-center py-4">Aucun élément.</div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

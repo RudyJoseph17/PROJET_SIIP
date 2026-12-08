@@ -8,7 +8,8 @@ SELECT CAST(l.id_lieu AS NUMBER(6))   AS id_lieu,
        l.niveau,
        l.libelle,
        CAST(l.id_parent AS NUMBER(6)) AS id_parent,
-       CAST(l.ordre AS NUMBER(5))     AS ordre
+       CAST(l.ordre AS NUMBER(5))     AS ordre,
+       CAST(NVL(l.actif, 1) AS NUMBER(1)) AS actif
   FROM tb_ip_lieu l;
 
 CREATE OR REPLACE VIEW v_ip_question AS

@@ -98,4 +98,40 @@
         warning: "#f6c23e", danger: "#e74a3b", secondary: "#858796", accent: "#d4a017"
     };
 
+    // -------------------------------------------------------------------------
+    // 9. Listes en cascade Ministère / Institution > Entité (formulaire utilisateur)
+    //    Données : <script type="application/json" id="organismes-listes">
+    //    [{ n: nom, s: sigle, e: [entités], a: archivé, ea: entité archivée conservée }]
+    // -------------------------------------------------------------------------
+    $(function () {
+        var source = document.getElementById("organismes-listes");
+        var selMin = document.querySelector('select[data-organismes="ministere"]');
+        var selEnt = document.querySelector('select[data-organismes="entite"]');
+        if (!source || !selMin || !selEnt) { return; }
+        var listes = JSON.parse(source.textContent || "[]");
+
+        function option(valeur, texte, choisi) {
+            var o = document.createElement("option");
+            o.value = valeur; o.textContent = texte; o.selected = !!choisi;
+            return o;
+        }
+        function remplirEntites(valeur) {
+            var m = listes.find(function (x) { return x.n === selMin.value; });
+            selEnt.innerHTML = "";
+            selEnt.appendChild(option("", m ? "— Choisir une entité —" : "— Choisir d'abord le ministère —"));
+            if (m) {
+                m.e.forEach(function (nom) {
+                    selEnt.appendChild(option(nom, nom + (nom === m.ea ? " (archivé)" : ""), nom === valeur));
+                });
+            }
+            selEnt.disabled = !m;
+        }
+        var valeurMin = selMin.dataset.valeur || "";
+        listes.forEach(function (m) {
+            selMin.appendChild(option(m.n, (m.s && m.s !== m.n ? m.s + " — " : "") + m.n + (m.a ? " (archivé)" : ""), m.n === valeurMin));
+        });
+        remplirEntites(selEnt.dataset.valeur || "");
+        selMin.addEventListener("change", function () { remplirEntites(""); });
+    });
+
 })(jQuery);

@@ -1,0 +1,9 @@
+@* Onglets des pages Administration > Référentiels communs *@
+@{
+    var c = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Actif(string nom) => string.Equals(c, nom, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<ul class="nav nav-tabs mb-4">
+    <li class="nav-item"><a class="nav-link @Actif("Ministeres")" asp-controller="Ministeres" asp-action="Index"><i class="fas fa-landmark mr-1"></i> Ministères et entités</a></li>
+    <li class="nav-item"><a class="nav-link @Actif("Localisation")" asp-controller="Localisation" asp-action="Index"><i class="fas fa-map-marker-alt mr-1"></i> Localisation</a></li>
+</ul>

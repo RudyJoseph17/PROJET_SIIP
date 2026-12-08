@@ -1,0 +1,24 @@
+@model List<Shared.Domain.Entities.HistoriqueOrganisme>
+<div class="card shadow mb-4">
+    <div class="card-header py-3"><i class="fas fa-history mr-1"></i> Historique des modifications</div>
+    <div class="card-body">
+        @if (Model.Count == 0)
+        {
+            <p class="text-muted small mb-0">Aucune modification enregistrée (élément issu du chargement initial).</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0 small">
+                    <thead><tr><th>Date</th><th>Par</th><th>Action</th><th>Ancienne valeur</th><th>Nouvelle valeur</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in Model)
+                        {
+                            <tr><td class="text-nowrap">@h.DateAction.ToString("dd/MM/yyyy HH:mm")</td><td>@h.ActeurNom</td><td>@h.LibelleAction</td><td>@h.AncienneValeur</td><td>@h.NouvelleValeur</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
