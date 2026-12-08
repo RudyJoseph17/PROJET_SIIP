@@ -47,7 +47,7 @@ h1{font-size:1.6rem;font-weight:400;color:#5a5c69;margin:0}
 .btn-o{border-color:var(--p);color:var(--p)}.btn-o:hover{background:var(--p);color:#fff}
 .btn-d{border-color:var(--err);color:var(--err)}.btn-d:hover{background:var(--err);color:#fff}
 .btn-s{border-color:#d1d3e2;color:#6e707e}.btn-s:hover{background:#eaecf4}
-.btn-w{background:var(--warn);color:#fff}
+.btn-w{background:var(--warn);color:#fff}.btn-xs svg{display:block;margin:2px 1px}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .btn-xs{padding:.15rem .4rem;font-size:.72rem}
 input.f,select.f,textarea.f{width:100%;padding:.4rem .65rem;border:1px solid #d1d3e2;border-radius:.35rem;font-family:inherit;font-size:.88rem;color:#495057;background:#fff}
@@ -151,8 +151,10 @@ tr.inactif td{color:#b7b9cc}
       <div class="note"><b>Règles proposées</b>
         <ul>
           <li><b>Ajouter / Modifier</b> : nom obligatoire et unique (dans le ministère pour une entité) ; sigle facultatif ; ordre d'affichage.</li>
-          <li><b>Supprimer</b> : impossible tant que le ministère a des entités. Un élément <b>désactivé</b> n'apparaît plus dans les listes déroulantes mais reste visible ici.</li>
-          <li>Comme choisi, les utilisateurs <b>gardent le nom enregistré</b> : renommer ou supprimer ici ne modifie pas les comptes existants. La colonne « Utilisateurs » indique combien de comptes portent ce nom exact.</li>
+          <li><b>Pas de suppression</b> : on <b>désactive</b> (bouton jaune). L'élément est archivé : il n'est plus proposé dans les listes déroulantes, mais il reste en base et il est conservé pour les comptes et les projets qui l'utilisent déjà. On peut le <b>réactiver</b> (bouton ▸) à tout moment.</li>
+          <li>Désactiver un ministère retire aussi ses entités des listes de saisie, sans changer leur propre statut.</li>
+          <li>Chaque modification (renommage, désactivation, réactivation) est inscrite dans l'<b>historique</b> de l'élément (date, auteur, ancienne valeur), visible dans « Modifier ».</li>
+          <li>Les utilisateurs <b>gardent le nom enregistré</b> : renommer ou désactiver ici ne modifie pas les comptes existants. La colonne « Util. » indique combien de comptes portent ce nom exact.</li>
         </ul>
       </div>
 
@@ -163,7 +165,7 @@ tr.inactif td{color:#b7b9cc}
           <div class="card-b">
             <div class="tools">
               <input class="f" id="qMin" placeholder="Rechercher (nom ou sigle)…" oninput="drawMin()">
-              <label class="sw" style="margin:0"><input type="checkbox" id="inMin" onchange="drawMin()"> Afficher les inactifs</label>
+              <label class="sw" style="margin:0"><input type="checkbox" id="inMin" onchange="drawMin()"> Afficher les archivés (désactivés)</label>
             </div>
             <div class="scroll"><table>
               <thead><tr><th style="width:2.5rem">#</th><th>Sigle</th><th>Nom</th><th title="Entités">Ent.</th><th title="Utilisateurs enregistrés avec ce nom">Util.</th><th>Statut</th><th></th></tr></thead>
@@ -196,7 +198,9 @@ tr.inactif td{color:#b7b9cc}
         <ul>
           <li>Navigation en cascade : cliquez sur un département pour voir ses arrondissements, puis une commune pour voir ses sections.</li>
           <li><b>Modifier</b> permet aussi de <b>rattacher</b> un lieu à un autre parent (ex. une commune à un autre arrondissement).</li>
-          <li><b>Supprimer</b> : impossible si le lieu a des sous-niveaux ou s'il est utilisé par un projet (fiche, étude, dossier). Il faut alors le <b>désactiver</b> : il disparaît des listes de saisie, mais les projets déjà localisés le conservent.</li>
+          <li><b>Pas de suppression</b> : on <b>désactive</b> (bouton jaune). Le lieu est archivé : il disparaît des listes de saisie des nouveaux projets, mais les projets déjà localisés le <b>conservent</b> et l'affichent avec la mention « archivé ». On peut le <b>réactiver</b> (bouton ▸).</li>
+          <li>Désactiver un lieu retire aussi ses sous-niveaux des listes de saisie (ex. un arrondissement désactivé masque ses communes).</li>
+          <li>Chaque modification est inscrite dans l'<b>historique</b> du lieu (date, auteur, ancien libellé ou ancien rattachement), visible dans « Modifier ».</li>
           <li>Les identifiants existants sont conservés (synchronisation avec le fichier : aucun lieu ajouté ou supprimé ; libellés actuels conservés).</li>
         </ul>
       </div>
@@ -213,7 +217,7 @@ tr.inactif td{color:#b7b9cc}
       <div class="subt">Sécurité — comptes d'accès au SIIP</div>
       <div class="tabs" style="margin-bottom:1rem">
         <a class="on" id="uNew" onclick="userMode(0)">Mode création</a>
-        <a id="uEdit" onclick="userMode(1)">Mode modification (compte avec un ancien nom)</a>
+        <a id="uEdit" onclick="userMode(1)">Mode modification (compte rattaché à un ministère archivé)</a>
       </div>
       <div class="card" style="max-width:900px">
         <div class="card-h">Informations du compte</div>
@@ -252,6 +256,8 @@ tr.inactif td{color:#b7b9cc}
       <div class="card" style="max-width:900px">
         <div class="card-h">1.4 Localisation</div>
         <div class="card-b">
+          <div class="tabs" style="margin-bottom:1rem"><a class="on" id="fNew" onclick="initFiche(0)">Nouvelle fiche</a><a id="fOld" onclick="initFiche(1)">Fiche existante (lieu archivé)</a></div>
+          <div id="fArch"></div>
           <div class="fr">
             <div class="fg"><label>Département <span class="req">*</span></label><select class="f" id="fD" onchange="fc(1)"></select></div>
             <div class="fg"><label>Arrondissement <span class="req">*</span></label><select class="f" id="fA" onchange="fc(2)"></select></div>
@@ -260,7 +266,7 @@ tr.inactif td{color:#b7b9cc}
             <div class="fg"><label>Localité</label><input class="f" placeholder="facultatif"></div>
             <div class="fg"><label>Milieu <span class="req">*</span></label><select class="f"><option>— Choisir —</option><option>Urbain</option><option>Rural</option></select></div>
           </div>
-          <div class="alert a-i" style="margin:0">Seuls les lieux <b>actifs</b> sont proposés. Essayez : désactivez une commune dans l'écran ② puis revenez ici, elle n'apparaît plus.</div>
+          <div class="alert a-i" style="margin:0">Seuls les lieux <b>actifs</b> sont proposés pour une nouvelle saisie. Essayez : désactivez une commune dans l'écran ② puis revenez ici, elle n'apparaît plus.</div>
         </div>
       </div>
     </section>
@@ -283,14 +289,23 @@ const USERS=[{m:"MINISTERE DE LA PLANIFICATION ET DE LA COOPERATION EXTERNE",e:"
  {m:"MINISTERE DE L'ECONOMIE ET DES FINANCES",e:"DIRECTION GENERALE DU BUDGET"},
  {m:"MINISTERE DES TRAVAUX PUBLICS TRANSPORTS, COMMUNICATIONS",e:"DIRECTION NATIONALE DE L'EAU POTABLE ET DE L'ASSAINISSEMENT"},
  {m:"MINISTERE DE LA SANTE PUBLIQUE ET DE LA POPULATION",e:"DIRECTION GENERALE DES SERVICES INTERNES"}];
-// Lieux supposés utilisés par des projets (illustration de la règle de suppression)
-const USED=new Set([8,801,1101,1102,10001,1,101,1001]);
+// Exemples d'éléments archivés (fictifs) pour illustrer la conservation
+D.mins.push({id:99,nom:"MINISTERE DU PLAN ET DE LA COOPERATION EXTERNE (exemple archivé)",sigle:"MPCE-ANC",o:99,a:0,h:[{d:"2026-11-15",u:"admin",t:"Désactivé"}]});
+D.ents.push({id:999,m:99,nom:"DIRECTION DES ETUDES",sigle:"DE",o:999,a:1,h:[]});
+D.lieux.push({id:1999,n:"C",l:"Ancienne commune (exemple archivé)",p:130,o:99,a:0,h:[{d:"2026-11-15",u:"admin",t:"Désactivé"}]});
+USERS.push({m:D.mins.at(-1).nom,e:"DIRECTION DES ETUDES"});
+// Nombre de projets (fiches, études, dossiers) localisés dans chaque lieu — illustratif
+const NBP={8:12,130:9,1101:3,1102:2,1999:2,1:4,101:2,1001:1,10001:1};
+const today=()=>new Date().toISOString().slice(0,10);
+const hist=(o,txt)=>{(o.h=o.h||[]).unshift({d:today(),u:"admin",t:txt})};
+const histHtml=o=>(o.h&&o.h.length)?`<div class="fg" style="margin-top:1rem"><label>Historique</label><div class="scroll" style="max-height:140px"><table><tbody>${o.h.map(x=>`<tr style="cursor:default"><td style="width:6.5rem">${x.d}</td><td style="width:4rem">${esc(x.u)}</td><td>${esc(x.t)}</td></tr>`).join("")}</tbody></table></div></div>`:"";
+const tog=(a,fn)=>a?`<button class="btn btn-w btn-xs" title="Désactiver (archiver)" onclick="event.stopPropagation();${fn}"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1" width="2.5" height="8" fill="currentColor"/><rect x="6" y="1" width="2.5" height="8" fill="currentColor"/></svg></button>`:`<button class="btn btn-o btn-xs" title="Réactiver" onclick="event.stopPropagation();${fn}"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z" fill="currentColor"/></svg></button>`;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 let nextId=100000;
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),3000)}
-function badge(a){return a?'<span class="badge b-ok">Actif</span>':'<span class="badge b-off">Inactif</span>'}
+function badge(a){return a?'<span class="badge b-ok">Actif</span>':'<span class="badge b-off">Archivé</span>'}
 function openM(t,b,f){$("mT").textContent=t;$("mB").innerHTML=b;$("mF").innerHTML=f;$("ov").classList.add("on");setTimeout(()=>{const i=$("mB").querySelector("input");i&&i.focus()},50)}
 function closeM(){$("ov").classList.remove("on")}
 $("ov").addEventListener("click",e=>{if(e.target.id==="ov")closeM()});
@@ -299,7 +314,7 @@ const foot=(ok,lbl="Enregistrer",cls="btn-p")=>`<button class="btn btn-s" onclic
 /* ---------- Navigation ---------- */
 function go(s){document.querySelectorAll(".screen").forEach(x=>x.classList.toggle("on",x.id==="s-"+s));
  document.querySelectorAll("[data-go]").forEach(a=>a.classList.toggle("on",a.dataset.go===s));
- ({org:drawOrg,loc:drawLoc,user:()=>userMode(uMode),fiche:initFiche})[s]();window.scrollTo(0,0)}
+ ({org:drawOrg,loc:drawLoc,user:()=>userMode(uMode),fiche:()=>initFiche()})[s]();window.scrollTo(0,0)}
 document.querySelectorAll("[data-go]").forEach(a=>a.onclick=()=>go(a.dataset.go));
 
 /* ---------- 1. Ministères ---------- */
@@ -315,16 +330,16 @@ function drawMin(){
  $("tMin").innerHTML=L.map(m=>{const n=entsOf(m.id).length,u=nbUM(m.nom);return `<tr class="${m.id===curMin?"sel":""} ${m.a?"":"inactif"}" onclick="selMin(${m.id})">
   <td>${m.o}</td><td><b>${esc(m.sigle)}</b></td><td>${esc(m.nom)}</td><td>${n}</td><td>${u||""}</td><td>${badge(m.a)}</td>
   <td class="acts"><button class="btn btn-o btn-xs" title="Modifier" onclick="event.stopPropagation();formMin(${m.id})">✎</button>
-  <button class="btn btn-d btn-xs" title="Supprimer" onclick="event.stopPropagation();delMin(${m.id})">✕</button></td></tr>`}).join("")||'<tr><td colspan="7" class="empty">Aucun résultat</td></tr>';
+  ${tog(m.a,`togMin(${m.id})`)}</td></tr>`}).join("")||'<tr><td colspan="7" class="empty">Aucun résultat</td></tr>';
 }
 function selMin(id){curMin=id;drawOrg()}
 function drawEnt(){
  const m=D.mins.find(x=>x.id===curMin);
  $("minSel").textContent=m?(m.sigle||m.nom):"—";$("btnAddEnt").disabled=!m;
  const L=m?entsOf(m.id):[];$("nbEnt").textContent=L.length;
- $("tEnt").innerHTML=L.map(e=>`<tr class="${e.a?"":"inactif"}"><td><b>${esc(e.sigle)}</b></td><td>${esc(e.nom)}</td><td>${nbUE(m.nom,e.nom)||""}</td><td>${badge(e.a)}</td>
+ $("tEnt").innerHTML=L.map(e=>`<tr class="${e.a?"":"inactif"}"><td><b>${esc(e.sigle)}</b></td><td>${esc(e.nom)}</td><td>${nbUE(m.nom,e.nom)||""}</td><td>${badge(e.a)}${e.a&&!m.a?' <span class="badge b-off" title="Masquée car le ministère est archivé">masquée</span>':""}</td>
   <td class="acts"><button class="btn btn-o btn-xs" title="Modifier" onclick="formEnt(${e.id})">✎</button>
-  <button class="btn btn-d btn-xs" title="Supprimer" onclick="delEnt(${e.id})">✕</button></td></tr>`).join("")||'<tr><td colspan="5" class="empty">Aucune entité — utilisez « Ajouter une entité »</td></tr>';
+  ${tog(e.a,`togEnt(${e.id})`)}</td></tr>`).join("")||'<tr><td colspan="5" class="empty">Aucune entité — utilisez « Ajouter une entité »</td></tr>';
 }
 function fields(o,withParent){
  return `${withParent||""}
@@ -337,34 +352,36 @@ function err(t){$("fErr").innerHTML=`<div class="alert a-d" style="margin:.8rem 
 function formMin(id){
  const m=id?D.mins.find(x=>x.id===id):{nom:"",sigle:"",o:Math.max(...D.mins.map(x=>x.o))+1,a:1};
  const warn=id&&nbUM(m.nom)?`<div class="alert a-w">${nbUM(m.nom)} utilisateur(s) enregistré(s) avec ce nom le <b>garderont</b> si vous le renommez.</div>`:"";
- openM(id?"Modifier le ministère / l'institution":"Ajouter un ministère / une institution",warn+fields(m),foot(`saveMin(${id||0})`))}
+ openM(id?"Modifier le ministère / l'institution":"Ajouter un ministère / une institution",warn+fields(m)+histHtml(m),foot(`saveMin(${id||0})`))}
 function saveMin(id){
  const nom=$("fNom").value.trim().replace(/\s+/g," ");if(!nom)return err("Le nom est obligatoire.");
  if(D.mins.some(x=>x.id!==id&&norm(x.nom)===norm(nom)))return err("Un ministère porte déjà ce nom.");
  const v={nom,sigle:$("fSig").value.trim(),o:+$("fOrd").value||0,a:$("fAct").checked?1:0};
- if(id)Object.assign(D.mins.find(x=>x.id===id),v);else{v.id=nextId++;D.mins.push(v);curMin=v.id}
+ if(id){const o=D.mins.find(x=>x.id===id);if(o.nom!==v.nom)hist(o,"Renommé (ancien nom : "+o.nom+")");if(o.sigle!==v.sigle)hist(o,"Sigle modifié (ancien : "+(o.sigle||"—")+")");if(o.a!==v.a)hist(o,v.a?"Réactivé":"Désactivé");Object.assign(o,v)}else{v.id=nextId++;v.h=[];hist(v,"Créé");D.mins.push(v);curMin=v.id}
  closeM();drawOrg();toast(id?"Ministère modifié.":"Ministère ajouté.")}
-function delMin(id){
- const m=D.mins.find(x=>x.id===id),n=entsOf(id).length;
- if(n)return openM("Suppression impossible",`<div class="alert a-w" style="margin:0"><b>${esc(m.nom)}</b> a ${n} entité(s). Supprimez-les d'abord, ou <b>désactivez</b> le ministère pour le retirer des listes sans rien perdre.</div>`,
-  `<button class="btn btn-s" onclick="closeM()">Fermer</button>`+(m.a?`<button class="btn btn-w" onclick="D.mins.find(x=>x.id===${id}).a=0;closeM();drawOrg();toast('Ministère désactivé.')">Désactiver</button>`:""));
- openM("Supprimer le ministère",`Supprimer définitivement <b>${esc(m.nom)}</b> ?`+(nbUM(m.nom)?`<div class="alert a-i" style="margin:.8rem 0 0">Les ${nbUM(m.nom)} utilisateur(s) enregistré(s) avec ce nom le conservent.</div>`:""),
-  foot(`D.mins=D.mins.filter(x=>x.id!==${id});curMin=null;closeM();drawOrg();toast('Ministère supprimé.')`,"Supprimer","btn-d btn"))}
+function togMin(id){const m=D.mins.find(x=>x.id===id);
+ if(!m.a){m.a=1;hist(m,"Réactivé");drawOrg();return toast("Ministère réactivé.")}
+ const n=entsOf(id).filter(x=>x.a).length,u=nbUM(m.nom);
+ openM("Désactiver (archiver) le ministère",`<b>${esc(m.nom)}</b> ne sera plus proposé à l'enregistrement des utilisateurs.
+  <ul style="margin:.6rem 0 0;padding-left:1.1rem;font-size:.83rem">${n?`<li>Ses ${n} entité(s) actives ne seront plus proposées non plus.</li>`:""}
+  <li>${u?u+" utilisateur(s) enregistré(s) avec ce nom le conservent.":"Aucun utilisateur n'est enregistré avec ce nom."}</li>
+  <li>Il reste consultable ici (« Afficher les archivés ») et peut être réactivé.</li></ul>`,
+  foot(`archMin(${id})`,"Désactiver","btn-w"))}
+function archMin(id){const m=D.mins.find(x=>x.id===id);m.a=0;hist(m,"Désactivé");closeM();drawOrg();toast("Ministère archivé.")}
 function formEnt(id){
  const e=id?D.ents.find(x=>x.id===id):{nom:"",sigle:"",m:curMin,o:Math.max(0,...D.ents.map(x=>x.o))+1,a:1};
  const sel=`<div class="fg"><label>Ministère / Institution <span class="req">*</span></label><select class="f" id="fPar">${D.mins.filter(m=>m.a||m.id===e.m).sort((a,b)=>a.o-b.o).map(m=>`<option value="${m.id}" ${m.id===e.m?"selected":""}>${esc(m.sigle?m.sigle+" — ":"")}${esc(m.nom)}</option>`).join("")}</select></div>`;
- openM(id?"Modifier l'entité":"Ajouter une entité",fields(e,sel),foot(`saveEnt(${id||0})`))}
+ openM(id?"Modifier l'entité":"Ajouter une entité",fields(e,sel)+histHtml(e),foot(`saveEnt(${id||0})`))}
 function saveEnt(id){
  const nom=$("fNom").value.trim().replace(/\s+/g," "),m=+$("fPar").value;if(!nom)return err("Le nom est obligatoire.");
  if(D.ents.some(x=>x.id!==id&&x.m===m&&norm(x.nom)===norm(nom)))return err("Ce ministère a déjà une entité portant ce nom.");
  const v={nom,m,sigle:$("fSig").value.trim(),o:+$("fOrd").value||0,a:$("fAct").checked?1:0};
- if(id)Object.assign(D.ents.find(x=>x.id===id),v);else{v.id=nextId++;D.ents.push(v)}
+ if(id){const o=D.ents.find(x=>x.id===id);if(o.nom!==v.nom)hist(o,"Renommée (ancien nom : "+o.nom+")");if(o.m!==v.m)hist(o,"Rattachée à un autre ministère (ancien : "+(D.mins.find(x=>x.id===o.m)||{}).nom+")");if(o.a!==v.a)hist(o,v.a?"Réactivée":"Désactivée");Object.assign(o,v)}else{v.id=nextId++;v.h=[];hist(v,"Créée");D.ents.push(v)}
  curMin=m;closeM();drawOrg();toast(id?"Entité modifiée.":"Entité ajoutée.")}
-function delEnt(id){const e=D.ents.find(x=>x.id===id);
- openM("Supprimer l'entité",`Supprimer définitivement <b>${esc(e.nom)}</b> ?`,foot(`D.ents=D.ents.filter(x=>x.id!==${id});closeM();drawOrg();toast('Entité supprimée.')`,"Supprimer","btn-d btn"))}
+function togEnt(id){const x=D.ents.find(y=>y.id===id);x.a=x.a?0:1;hist(x,x.a?"Réactivée":"Désactivée");drawOrg();toast(x.a?"Entité réactivée.":"Entité archivée — les comptes existants la conservent.")}
 
 /* ---------- 2. Localisation ---------- */
-const NIV=[["D","Départements","Département"],["A","Arrondissements","Arrondissement"],["C","Communes","Commune"],["S","Sections communales","Section communale"]];
+const NIVX=0;const NIV=[["D","Départements","Département"],["A","Arrondissements","Arrondissement"],["C","Communes","Commune"],["S","Sections communales","Section communale"]];
 let path=[8,null,null];
 const kids=(p,n)=>D.lieux.filter(l=>l.p===p&&l.n===n).sort((a,b)=>a.o-b.o);
 const L=id=>D.lieux.find(l=>l.id===id);
@@ -380,9 +397,9 @@ function drawLoc(){
   return `<div class="card" style="margin:0"><div class="card-h" style="font-size:.82rem"><span>${lbl} <span class="badge b-n">${rows.length}</span></span>
    <button class="btn btn-p btn-xs" ${ok?"":"disabled"} onclick="formLieu(0,'${n}',${p})">+ Ajouter</button></div>
    <div class="scroll" style="border:0;max-height:430px"><table><tbody>${ok?(rows.map(l=>`<tr class="${path[k]===l.id?"sel":""} ${l.a?"":"inactif"}" ${k<3?`onclick="pick(${k},${l.id})"`:""}>
-    <td>${esc(l.l)} ${l.a?"":'<span class="badge b-off">Inactif</span>'}${USED.has(l.id)?' <span class="badge b-n" title="Utilisé par au moins un projet">utilisé</span>':""}</td>
+    <td>${esc(l.l)} ${l.a?"":'<span class="badge b-off">Archivé</span>'}${NBP[l.id]?` <span class="badge b-n" title="Projets localisés dans ce lieu">${NBP[l.id]} projet(s)</span>`:""}</td>
     <td class="acts"><button class="btn btn-o btn-xs" onclick="event.stopPropagation();formLieu(${l.id})" title="Modifier">✎</button>
-    <button class="btn btn-d btn-xs" onclick="event.stopPropagation();delLieu(${l.id})" title="Supprimer">✕</button></td></tr>`).join("")||`<tr><td class="empty">Aucun élément</td></tr>`)
+    ${tog(l.a,`togLieu(${l.id})`)}</td></tr>`).join("")||`<tr><td class="empty">Aucun élément</td></tr>`)
     :`<tr><td class="empty">Choisissez d'abord ${["","un département","un arrondissement","une commune"][k]}</td></tr>`}</tbody></table></div></div>`}).join("");
 }
 function pick(k,id){path[k]=id;for(let i=k+1;i<3;i++)path[i]=null;drawLoc()}
@@ -396,20 +413,24 @@ function formLieu(id,n,p){
  openM((id?"Modifier : ":"Ajouter : ")+NIV[k][2].toLowerCase(),
  `${par}<div class="fg"><label>Libellé <span class="req">*</span></label><input class="f" id="fNom" value="${esc(l.l)}" maxlength="150"></div>
  <div class="fg"><label>Ordre d'affichage</label><input class="f" id="fOrd" type="number" value="${l.o}"></div>
- <label class="sw"><input type="checkbox" id="fAct" ${l.a?"checked":""}> Actif (proposé à la saisie des projets)</label><div id="fErr"></div>`,
+ <label class="sw"><input type="checkbox" id="fAct" ${l.a?"checked":""}> Actif (proposé à la saisie des projets)</label><div id="fErr"></div>${id?histHtml(l):""}`,
  foot(`saveLieu(${id||0},'${l.n}',${l.p})`))}
 function saveLieu(id,n,p){
  const lib=$("fNom").value.trim().replace(/\s+/g," ");if(!lib)return err("Le libellé est obligatoire.");
  const par=$("fPar")?+$("fPar").value:p;
  if(D.lieux.some(x=>x.id!==id&&x.p===par&&x.n===n&&norm(x.l)===norm(lib)))return err("Ce libellé existe déjà au même niveau.");
  const v={l:lib,p:par,o:+$("fOrd").value||0,a:$("fAct").checked?1:0};
- if(id)Object.assign(L(id),v);else D.lieux.push({id:nextId++,n,...v});
+ if(id){const o=L(id);if(o.l!==v.l)hist(o,"Renommé (ancien libellé : "+o.l+")");if(o.p!==v.p)hist(o,"Rattaché ailleurs (ancien parent : "+L(o.p).l+")");if(o.a!==v.a)hist(o,v.a?"Réactivé":"Désactivé");Object.assign(o,v)}else{const x={id:nextId++,n,...v,h:[]};hist(x,"Créé");D.lieux.push(x)}
  closeM();drawLoc();toast(id?"Lieu modifié.":"Lieu ajouté.")}
-function delLieu(id){const l=L(id);
- const why=hasKids(id)?`il contient des sous-niveaux (${D.lieux.filter(x=>x.p===id).length})`:USED.has(id)?"il est utilisé par au moins un projet":"";
- if(why)return openM("Suppression impossible",`<div class="alert a-w" style="margin:0"><b>${esc(l.l)}</b> ne peut pas être supprimé : ${why}.<br>Vous pouvez le <b>désactiver</b> : il ne sera plus proposé à la saisie, les projets existants le conservent.</div>`,
-  `<button class="btn btn-s" onclick="closeM()">Fermer</button>`+(l.a?`<button class="btn btn-w" onclick="L(${id}).a=0;closeM();drawLoc();toast('Lieu désactivé.')">Désactiver</button>`:""));
- openM("Supprimer le lieu",`Supprimer définitivement <b>${esc(l.l)}</b> ?`,foot(`D.lieux=D.lieux.filter(x=>x.id!==${id});path=path.map(x=>x===${id}?null:x);closeM();drawLoc();toast('Lieu supprimé.')`,"Supprimer","btn-d btn"))}
+function togLieu(id){const l=L(id);
+ if(!l.a){l.a=1;hist(l,"Réactivé");drawLoc();return toast("Lieu réactivé.")}
+ const nk=D.lieux.filter(x=>x.p===id).length,np=NBP[id]||0;
+ openM("Désactiver (archiver) le lieu",`<b>${esc(l.l)}</b> ne sera plus proposé à la saisie de nouveaux projets.
+  <ul style="margin:.6rem 0 0;padding-left:1.1rem;font-size:.83rem">${nk?`<li>Ses ${nk} sous-niveau(x) ne seront plus proposés non plus.</li>`:""}
+  <li>${np?np+" projet(s) déjà localisé(s) ici le conservent (affiché « archivé »).":"Aucun projet n'est localisé ici."}</li>
+  <li>Il reste visible ici et peut être réactivé.</li></ul>`,
+  foot(`archLieu(${id})`,"Désactiver","btn-w"))}
+function archLieu(id){const l=L(id);l.a=0;hist(l,"Désactivé");closeM();drawLoc();toast("Lieu archivé.")}
 function searchLoc(){const q=norm($("qLoc").value);if(q.length<2)return $("rLoc").innerHTML="";
  const r=D.lieux.filter(l=>norm(l.l).includes(q)).slice(0,12);
  $("rLoc").innerHTML=r.map(l=>{const ch=[];let x=l;while(x){ch.unshift(x);x=L(x.p)}
@@ -428,17 +449,22 @@ function userMode(k){uMode=k;$("uNew").classList.toggle("on",!k);$("uEdit").clas
  if(!k){["uLogin","uMail","uPre","uNom"].forEach(i=>$(i).value="");fillMin();fillEnt();$("uOld").innerHTML="";return}
  $("uLogin").value="jdupont";$("uMail").value="j.dupont@exemple.ht";$("uPre").value="Jean";$("uNom").value="Dupont";
  fillMin();fillEnt();
- $("uOld").innerHTML=`<div class="alert a-w">Valeurs actuellement enregistrées : <b class="old">MINISTERE DU PLAN</b> / <b class="old">Direction des études</b><br>
- Ces noms n'existent plus dans le référentiel (renommés ou supprimés). Ils sont <b>conservés</b> tant que vous ne choisissez pas de nouvelles valeurs ci-dessus.</div>`}
+ $("uOld").innerHTML=`<div class="alert a-w">Valeurs enregistrées dans ce compte : <b class="old">${esc(D.mins.find(x=>x.id===99).nom)}</b> / <b class="old">DIRECTION DES ETUDES</b> <span class="badge b-off">Archivé</span><br>
+ Ce ministère a été désactivé dans le référentiel. Les valeurs sont <b>conservées</b> telles quelles tant que vous ne choisissez pas un nouveau ministère ci-dessus.</div>`}
 function saveUser(){const m=D.mins.find(x=>x.id===+$("uMin").value),e=D.ents.find(x=>x.id===+$("uEnt").value);
  if(!uMode&&(!m||!e))return $("uMsg").innerHTML='<div class="alert a-d">Le ministère et l\'entité sont obligatoires.</div>';
- $("uMsg").innerHTML=`<div class="alert a-s">Enregistré dans le compte : Ministere = « <b>${esc(m?m.nom:"MINISTERE DU PLAN")}</b> », Entite = « <b>${esc(e?e.nom:"Direction des études")}</b> »</div>`}
+ $("uMsg").innerHTML=`<div class="alert a-s">Enregistré dans le compte : Ministere = « <b>${esc(m?m.nom:D.mins.find(x=>x.id===99).nom)}</b> », Entite = « <b>${esc(e?e.nom:"DIRECTION DES ETUDES")}</b> »</div>`}
 
 /* ---------- 4. Fiche ---------- */
-function initFiche(){fillF($("fD"),kids(null,"D"),"département");fc(1)}
-function fillF(s,list,lbl){s.innerHTML=`<option value="">— Choisir —</option>`+list.filter(l=>l.a).map(l=>`<option value="${l.id}">${esc(l.l)}</option>`).join("");s.disabled=list.filter(l=>l.a).length===0}
+let fMode=0;
+function initFiche(m){if(m!==undefined)fMode=m;$("fNew").classList.toggle("on",!fMode);$("fOld").classList.toggle("on",!!fMode);
+ fillF($("fD"),kids(null,"D"));fc(1);$("fArch").innerHTML="";
+ if(fMode){const ch=[];let x=L(1999);while(x){ch.unshift(x.id);x=L(x.p)}
+  ["fD","fA","fC"].forEach((s,i)=>{fillF($(s),i?kids(ch[i-1],"DAC"[i]):kids(null,"D"),ch[i]);$(s).value=ch[i]});fc(3);
+  $("fArch").innerHTML=`<div class="alert a-w" style="margin:0 0 1rem">Cette fiche (déjà soumise) est localisée à <b>Ancienne commune (exemple archivé)</b>, désactivée depuis. La valeur est <b>conservée</b> et affichée avec la mention « archivé ». À la prochaine modification de la fiche, l'utilisateur peut la garder ou choisir un lieu actif.</div>`}}
+function fillF(s,list,keep){const L2=list.filter(l=>l.a||l.id===keep);s.innerHTML=`<option value="">— Choisir —</option>`+L2.map(l=>`<option value="${l.id}">${esc(l.l)}${l.a?"":" (archivé)"}</option>`).join("");s.disabled=L2.length===0}
 function fc(k){const ids=["fD","fA","fC","fS"],lb=["département","arrondissement","commune","section"],nv=["D","A","C","S"];
- for(let i=k;i<4;i++){const p=+$(ids[i-1]).value;if(i===k&&p)fillF($(ids[i]),kids(p,nv[i]),lb[i]);else{$(ids[i]).innerHTML=`<option value="">—</option>`;$(ids[i]).disabled=true}}}
+ for(let i=k;i<4;i++){const p=+$(ids[i-1]).value;if(i===k&&p)fillF($(ids[i]),kids(p,nv[i]));else{$(ids[i]).innerHTML=`<option value="">—</option>`;$(ids[i]).disabled=true}}}
 
 go("org");
 </script>
