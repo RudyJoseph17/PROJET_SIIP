@@ -47,35 +47,52 @@ namespace InvestissementsPublics.Starter.Web.Data
             // =========================
             // 2. USER ADMIN
             // =========================
-            var adminUserName = "rudyjoseph";
-            var adminEmail = "admin@site.com";
+            // Les identifiants de l'administrateur initial ne sont PAS dans le code :
+            // section "AdminInitial" de la configuration propre à chaque machine
+            // (appsettings.Development.json, user-secrets ou variables d'environnement).
+            var config = sp.GetRequiredService<IConfiguration>();
+            var adminCfg = config.GetSection("AdminInitial");
+            var adminUserName = adminCfg["UserName"];
+            var adminPassword = adminCfg["Password"];
 
-            var admin = await userManager.FindByNameAsync(adminUserName);
+            ApplicationUser? admin = null;
 
-            if (admin == null)
+            if (string.IsNullOrWhiteSpace(adminUserName) || string.IsNullOrWhiteSpace(adminPassword))
             {
-                admin = new ApplicationUser
-                {
-                    UserName = adminUserName,
-                    NomUtilisateur = adminUserName,
-                    Email = adminEmail,
-                    EmailConfirmed = true,
-                    Nom = "Joseph",
-                    Prenom = "Rudy",
-                    Ministere = "MPCE",
-                    Entite = "Direction Generale",
-                    MustChangePassword = false
-                };
+                Console.WriteLine("⚠ AdminInitial:UserName / AdminInitial:Password non configurés : " +
+                                  "aucun administrateur initial créé (voir docs/CONFIGURATION_LOCALE.md).");
+            }
+            else
+            {
+                admin = await userManager.FindByNameAsync(adminUserName);
 
-                var createRes = await userManager.CreateAsync(admin, "Admin@123");
-
-                if (!createRes.Succeeded)
+                if (admin == null)
                 {
-                    Console.WriteLine($"Erreur création admin: {string.Join(", ", createRes.Errors.Select(e => e.Description))}");
-                    return;
+                    admin = new ApplicationUser
+                    {
+                        UserName = adminUserName,
+                        NomUtilisateur = adminUserName,
+                        Email = adminCfg["Email"],
+                        EmailConfirmed = true,
+                        Nom = adminCfg["Nom"] ?? "Administrateur",
+                        Prenom = adminCfg["Prenom"] ?? "Systeme",
+                        Ministere = adminCfg["Ministere"] ?? "MPCE",
+                        Entite = adminCfg["Entite"] ?? "Direction Generale",
+                        MustChangePassword = false
+                    };
+
+                    var createRes = await userManager.CreateAsync(admin, adminPassword);
+
+                    if (!createRes.Succeeded)
+                    {
+                        Console.WriteLine($"Erreur création admin: {string.Join(", ", createRes.Errors.Select(e => e.Description))}");
+                        admin = null;
+                    }
+                    else
+                    {
+                        Console.WriteLine("✅ Utilisateur admin créé");
+                    }
                 }
-
-                Console.WriteLine("✅ Utilisateur admin créé");
             }
 
             // =========================

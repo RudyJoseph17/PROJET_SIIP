@@ -1,4 +1,4 @@
-using InvestissementsPublics.Starter.Web.Data;
+﻿using InvestissementsPublics.Starter.Web.Data;
 using InvestissementsPublics.Starter.Web.Controllers;
 using InvestissementsPublics.Starter.Web.Service;
 using BanqueProjet.Infrastructure;
@@ -23,12 +23,20 @@ builder.Services.AddControllersWithViews()
 //.AddApplicationPart(typeof(InvestissementsPublics.Starter.Web.Controllers.RoleController).Assembly)
 .AddRazorRuntimeCompilation();
 builder.Services.AddTransient<IEmailSender, EmailSender>();
+// La chaîne de connexion est propre à chaque machine (jamais dans appsettings.json versionné) :
+// user-secrets, appsettings.Development.json ou ConnectionStrings__DefaultConnection.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(
+        "Chaîne de connexion 'DefaultConnection' non configurée sur cette machine. Voir docs/CONFIGURATION_LOCALE.md.");
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseOracle(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseOracle(connectionString));
 
 // Module "Identification projet" (tables objet Oracle : Modules/IdentificationProjet/Database)
-builder.Services.AddIdentificationProjet(builder.Configuration.GetConnectionString("DefaultConnection")!);
+builder.Services.AddIdentificationProjet(connectionString);
 // Module "Banque de projets" (projets validés : vue V_BP_PROJET_VALIDE)
+builder.Services.AddBanqueProjet(connectionString);
 builder.Services.AddBanqueProjet(builder.Configuration.GetConnectionString("DefaultConnection")!);
 // Module "Programmation" (projets inscrits : vue V_PR_PROJET ; scripts Modules/Programmation/Database)
 builder.Services.AddProgrammation(builder.Configuration.GetConnectionString("DefaultConnection")!);
