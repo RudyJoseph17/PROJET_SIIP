@@ -1,0 +1,28 @@
+@* Montants programmés (programmation validée) et montants votés en vigueur, source par source *@
+@model ProgrammationAnnuelle
+@{
+    string M(decimal v) => v.ToString("N0", CultureInfo.GetCultureInfo("fr-FR"));
+}
+<div class="table-responsive">
+    <table class="table table-sm table-bordered pr-table mb-2">
+        <thead class="thead-light"><tr><th>Source</th><th class="num">Programmé</th><th class="num">Voté</th><th class="num">Écart</th></tr></thead>
+        <tbody>
+            @foreach (var s in Listes.Sources)
+            {
+                var p = Model.Source(s.Code); var v = Model.Vote(s.Code);
+                if (p == 0 && v == 0) { continue; }
+                <tr>
+                    <td>@s.Libelle <span class="text-muted small">(@s.Categorie)</span></td>
+                    <td class="num">@M(p)</td>
+                    <td class="num">@(Model.AVoteEnVigueur ? M(v) : "—")</td>
+                    <td class="num @(Model.AVoteEnVigueur && p != v ? "pr-ecart" : "")">@(Model.AVoteEnVigueur ? M(v - p) : "—")</td>
+                </tr>
+            }
+            <tr class="pr-total">
+                <td>Total</td><td class="num">@M(Model.Total)</td>
+                <td class="num">@(Model.AVoteEnVigueur ? M(Model.TotalVote) : "—")</td>
+                <td class="num">@(Model.AVoteEnVigueur ? M(Model.TotalVote - Model.Total) : "")</td>
+            </tr>
+        </tbody>
+    </table>
+</div>

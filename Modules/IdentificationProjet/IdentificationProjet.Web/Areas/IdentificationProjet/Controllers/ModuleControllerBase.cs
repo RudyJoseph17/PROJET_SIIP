@@ -14,7 +14,8 @@ namespace IdentificationProjet.Web.Areas.IdentificationProjet.Controllers;
 [Authorize]
 public abstract class ModuleControllerBase : Controller
 {
-    private const string CleCacheLieux = "IdentificationProjet.Lieux";
+    /// <summary>Clé de cache du référentiel géographique (vidée par Administration > Localisation).</summary>
+    public const string CleCacheLieux = "IdentificationProjet.Lieux";
     private ContexteUtilisateur? _utilisateur;
 
     protected UserManager<ApplicationUser> Users { get; }
@@ -43,14 +44,17 @@ public abstract class ModuleControllerBase : Controller
 
     /// <summary>
     /// Référentiel géographique au format JSON compact pour les listes en cascade :
-    /// { "<idParent ou 0>": [[id, "libellé"], ...] } — mis en cache 6 heures.
+    /// { "<idParent ou 0>": [[id, "libellé"(, 0 si archivé)], ...] } — mis en cache 6 heures
+    /// (vidé par l'écran Administration > Localisation à chaque modification).
     /// </summary>
     protected async Task<string> LieuxJsonAsync(IFicheIdentificationRepository repo, IMemoryCache cache, CancellationToken ct)
     {
         if (cache.TryGetValue(CleCacheLieux, out string? json) && json is not null) return json;
         var lieux = await repo.ListerLieuxAsync(ct);
         var arbre = lieux.GroupBy(l => (l.IdParent ?? 0).ToString())
-                         .ToDictionary(g => g.Key, g => g.OrderBy(l => l.Ordre).Select(l => new object[] { l.IdLieu, l.Libelle }).ToList());
+                         // Lieu archivé : 3e élément 0 (proposé seulement s'il est la valeur déjà enregistrée)
+                         .ToDictionary(g => g.Key, g => g.OrderBy(l => l.Ordre)
+                             .Select(l => l.Actif ? new object[] { l.IdLieu, l.Libelle } : new object[] { l.IdLieu, l.Libelle, 0 }).ToList());
         json = JsonSerializer.Serialize(arbre);
         cache.Set(CleCacheLieux, json, TimeSpan.FromHours(6));
         return json;

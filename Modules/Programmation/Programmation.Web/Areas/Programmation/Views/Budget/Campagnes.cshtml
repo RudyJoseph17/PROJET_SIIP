@@ -1,0 +1,102 @@
+@model CampagnesViewModel
+@{
+    ViewData["Title"] = "Campagnes de programmation";
+    ViewData["Subtitle"] = "Date limite de soumission des programmations initiales ou rectificatives, fixée par le Directeur de la DIP";
+    var gerer = ReglesCampagne.PeutGerer(Model.Utilisateur);
+    var demain = DateTime.Today.AddDays(30).AddHours(16).ToString("yyyy-MM-ddTHH:mm");
+}
+@section Styles { <partial name="_Styles" /> }
+
+<partial name="_NavModule" />
+
+@foreach (var c in Model.Ouvertes) { <partial name="_CompteARebours" model="c" /> }
+
+<div class="alert alert-light border small">
+    <i class="fas fa-info-circle mr-1"></i> Une programmation ne peut être <strong>soumise pour la première fois</strong> que pendant une campagne ouverte pour son exercice
+    (décret du 6 janvier 2016, art. 7 : au plus tard le 30 novembre précédant l'exercice). Après la date limite, les nouvelles soumissions sont bloquées ;
+    les programmations déjà en circuit continuent, y compris les resoumissions après correction, et les ajustements au budget voté.
+    Pendant une campagne <strong>rectificative</strong>, le promoteur peut demander à modifier une programmation validée.
+</div>
+
+@if (gerer)
+{
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">Ouvrir une campagne</div>
+        <div class="card-body">
+            <form asp-action="OuvrirCampagne" method="post" class="form-row align-items-end">
+                <div class="form-group col-md-2">
+                    <label for="exercice" class="small font-weight-bold">Exercice</label>
+                    <select id="exercice" name="exercice" class="custom-select custom-select-sm">@foreach (var e in Model.Exercices) { <option>@e</option> }</select>
+                </div>
+                <div class="form-group col-md-2">
+                    <label for="type" class="small font-weight-bold">Type</label>
+                    <select id="type" name="type" class="custom-select custom-select-sm">
+                        <option value="@TypeCampagne.Initiale">Initiale</option>
+                        <option value="@TypeCampagne.Rectificative">Rectificative</option>
+                    </select>
+                </div>
+                <div class="form-group col-md-4">
+                    <label for="libelle" class="small font-weight-bold">Libellé (facultatif)</label>
+                    <input id="libelle" name="libelle" class="form-control form-control-sm" maxlength="300" />
+                </div>
+                <div class="form-group col-md-2">
+                    <label for="dateLimite" class="small font-weight-bold">Date limite</label>
+                    <input id="dateLimite" name="dateLimite" type="datetime-local" class="form-control form-control-sm" value="@demain" required />
+                </div>
+                <div class="form-group col-md-2">
+                    <button type="submit" class="btn btn-sm btn-success btn-block"><i class="fas fa-play mr-1"></i> Ouvrir</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">Campagnes</div>
+    <div class="card-body p-0">
+        @if (Model.Campagnes.Count == 0) { <p class="pr-vide small m-3">Aucune campagne.</p> }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm pr-table mb-0">
+                    <thead class="thead-light"><tr><th>Exercice</th><th>Campagne</th><th>Ouverte le</th><th>Date limite</th><th>État</th><th>Ouverte par</th>@if (gerer) { <th>Gérer</th> }</tr></thead>
+                    <tbody>
+                        @foreach (var c in Model.Campagnes)
+                        {
+                            <tr>
+                                <td>@c.Exercice</td>
+                                <td>@c.Libelle<div class="small text-muted">@TypeCampagne.Libelle(c.TypeCampagne) n° @c.Numero</div></td>
+                                <td>@c.DateOuverture.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@c.DateLimite.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    @if (c.EstOuverte) { <span class="badge badge-success">Ouverte</span> }
+                                    else if (c.Statut == "OUVERTE") { <span class="badge badge-warning">Échéance dépassée</span> }
+                                    else { <span class="badge badge-secondary">Close le @c.DateCloture?.ToString("dd/MM/yyyy")</span> }
+                                </td>
+                                <td>@c.OuvertePar</td>
+                                @if (gerer)
+                                {
+                                    <td>
+                                        <form asp-action="ModifierEcheance" asp-route-id="@c.IdCampagne" method="post" class="form-inline flex-nowrap mb-1">
+                                            <label class="sr-only" for="dl-@c.IdCampagne">Nouvelle date limite</label>
+                                            <input id="dl-@c.IdCampagne" name="dateLimite" type="datetime-local" class="form-control form-control-sm mr-1" value="@c.DateLimite.AddDays(7).ToString("yyyy-MM-ddTHH:mm")" required />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">@(c.Statut == "OUVERTE" ? "Prolonger" : "Rouvrir")</button>
+                                        </form>
+                                        @if (c.Statut == "OUVERTE")
+                                        {
+                                            <form asp-action="CloreCampagne" asp-route-id="@c.IdCampagne" method="post" onsubmit="return confirm('Clore la campagne ? Les nouvelles soumissions seront bloquées.');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Clore</button>
+                                            </form>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts { <partial name="_CompteurScript" /> }

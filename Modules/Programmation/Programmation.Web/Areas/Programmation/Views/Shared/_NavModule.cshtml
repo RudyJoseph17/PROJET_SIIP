@@ -1,0 +1,33 @@
+@* Onglets du module Programmation *@
+@{
+    var u = ViewData["Utilisateur"] as ContexteUtilisateur;
+    var controleur = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Actif(string c, string? a = null) => controleur == c && (a is null || action == a) ? "active" : "";
+}
+<ul class="nav nav-tabs mb-4 d-print-none">
+    <li class="nav-item">
+        <a class="nav-link @Actif("Programmations")" asp-controller="Programmations" asp-action="Index"><i class="fas fa-calendar-alt mr-1"></i> Programmations</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @Actif("Decaissements")" asp-controller="Decaissements" asp-action="Index"><i class="fas fa-hand-holding-usd mr-1"></i> Décaissements</a>
+    </li>
+    @if (u?.EstMpce == true)
+    {
+        <li class="nav-item">
+            <a class="nav-link @Actif("Grilles")" asp-controller="Grilles" asp-action="Index"><i class="fas fa-clipboard-list mr-1"></i> Grilles d'analyse (MPCE)</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @Actif("Budget", "Votes") @Actif("Budget", "Saisir")" asp-controller="Budget" asp-action="Votes"><i class="fas fa-landmark mr-1"></i> Montants votés</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @Actif("Budget", "Campagnes")" asp-controller="Budget" asp-action="Campagnes"><i class="fas fa-hourglass-half mr-1"></i> Campagnes</a>
+        </li>
+    }
+    @if (u?.EstAdministrateurReferentiels == true)
+    {
+        <li class="nav-item">
+            <a class="nav-link @Actif("Referentiels")" asp-controller="Referentiels" asp-action="Index"><i class="fas fa-sitemap mr-1"></i> Critères des grilles</a>
+        </li>
+    }
+</ul>

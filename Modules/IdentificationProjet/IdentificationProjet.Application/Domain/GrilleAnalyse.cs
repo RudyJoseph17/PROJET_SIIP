@@ -94,6 +94,8 @@ public class Lieu
     public string Libelle { get; set; } = "";
     public int? IdParent { get; set; }
     public int Ordre { get; set; }
+    /// <summary>false = archivé : n'est plus proposé à la saisie, conservé par les projets déjà localisés.</summary>
+    public bool Actif { get; set; } = true;
 }
 
 public static class StatutGrille

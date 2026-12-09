@@ -73,7 +73,12 @@
 
     // Référentiels
     var refs = function (liste, niveau, parent) { return (liste || []).filter(function (r) { return r.niveau === niveau && (parent === undefined || r.parent === parent); }).map(function (r) { return { key: r.id, value: r.libelle }; }); };
-    var lieux = function (parent) { return (LIEUX[String(parent || 0)] || []).map(function (l) { return { key: l[0], value: l[1] }; }); };
+    // Lieu archivé (3e élément = 0) : proposé seulement s'il est la valeur déjà choisie (courant)
+    var lieux = function (parent, courant) {
+        return (LIEUX[String(parent || 0)] || [])
+            .filter(function (l) { return l[2] !== 0 || String(l[0]) === String(courant); })
+            .map(function (l) { return { key: l[0], value: l[1] + (l[2] === 0 ? " (archivé)" : "") }; });
+    };
     var optRubriques = function (p) {
         var v = getP(p);
         return '<select id="' + idp(p) + '" class="custom-select custom-select-sm rubsel" data-p="' + p + '"><option value="">— rubrique —</option>'
@@ -155,10 +160,10 @@
         if (S.typeLocalisation !== "INTANGIBLE") {
             h += tableau('<th>Département</th><th>Arrondissement</th><th>Commune</th><th>Section communale</th><th>Habitation / localité / quartier</th><th></th>', S.sites.map(function (s, i) {
                 var b = "S.sites." + i + ".";
-                return '<tr><td>' + sel(b + "idDepartement", lieux(0), true, 'data-rerender="resume" data-enfants="' + b + 'idArrondissement,' + b + 'idCommune,' + b + 'idSection"')
-                    + '</td><td>' + sel(b + "idArrondissement", s.idDepartement ? lieux(s.idDepartement) : [], true, 'data-rerender="resume" data-enfants="' + b + 'idCommune,' + b + 'idSection"')
-                    + '</td><td>' + sel(b + "idCommune", s.idArrondissement ? lieux(s.idArrondissement) : [], true, 'data-rerender="resume" data-enfants="' + b + 'idSection"')
-                    + '</td><td>' + sel(b + "idSection", s.idCommune ? lieux(s.idCommune) : [])
+                return '<tr><td>' + sel(b + "idDepartement", lieux(0, s.idDepartement), true, 'data-rerender="resume" data-enfants="' + b + 'idArrondissement,' + b + 'idCommune,' + b + 'idSection"')
+                    + '</td><td>' + sel(b + "idArrondissement", s.idDepartement ? lieux(s.idDepartement, s.idArrondissement) : [], true, 'data-rerender="resume" data-enfants="' + b + 'idCommune,' + b + 'idSection"')
+                    + '</td><td>' + sel(b + "idCommune", s.idArrondissement ? lieux(s.idArrondissement, s.idCommune) : [], true, 'data-rerender="resume" data-enfants="' + b + 'idSection"')
+                    + '</td><td>' + sel(b + "idSection", s.idCommune ? lieux(s.idCommune, s.idSection) : [])
                     + '</td><td>' + inp(b + "localite", "text", 'maxlength="200"') + '</td><td>' + retrait("sites", i) + '</td></tr>';
             }).join("")) + ajout("sites", "Ajouter un site")
                 + '<div class="form-row mt-2">' + fld("Localisation géoréférencée (GPS : latitude, longitude)", inp("S.gps", "text", 'maxlength="100" placeholder="19.6656, -71.8394"'), { chip: fiop(21) }) + '</div>';

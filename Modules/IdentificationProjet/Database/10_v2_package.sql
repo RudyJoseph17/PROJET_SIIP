@@ -212,18 +212,27 @@ CREATE OR REPLACE PACKAGE BODY pkg_ip_identification AS
         WHEN NO_DATA_FOUND THEN RETURN NULL;
     END libelle_lieu;
 
-    -- Chaque niveau renseigné doit appartenir au niveau supérieur
-    PROCEDURE verifier_lieu (p_id IN NUMBER, p_niveau IN VARCHAR2, p_parent IN NUMBER) IS
-        v_nb PLS_INTEGER;
+    -- Chaque niveau renseigné doit appartenir au niveau supérieur et être actif.
+    -- Une valeur déjà enregistrée dans la fiche et inchangée (même lieu, même niveau supérieur)
+    -- est toujours acceptée : les fiches localisées avant l'archivage ou le rattachement d'un
+    -- lieu à un autre niveau supérieur conservent leur localisation (v4).
+    PROCEDURE verifier_lieu (p_id IN NUMBER, p_niveau IN VARCHAR2, p_parent IN NUMBER,
+                             p_actuel IN NUMBER DEFAULT NULL, p_parent_actuel IN NUMBER DEFAULT NULL) IS
+        v_actif tb_ip_lieu.actif%TYPE;
     BEGIN
         IF p_id IS NULL THEN RETURN; END IF;
-        SELECT COUNT(*) INTO v_nb FROM tb_ip_lieu l
+        IF p_id = p_actuel AND NVL(p_parent, -1) = NVL(p_parent_actuel, -1) THEN RETURN; END IF;
+        SELECT NVL(l.actif, 1) INTO v_actif FROM tb_ip_lieu l
          WHERE l.id_lieu = p_id AND l.niveau = p_niveau
            AND (p_niveau = 'DEPARTEMENT' OR l.id_parent = p_parent);
-        IF v_nb = 0 THEN
+        IF v_actif = 0 THEN
+            RAISE_APPLICATION_ERROR(-20012,
+                'Localisation : ce lieu est archivé et ne peut plus être choisi. Sélectionnez un lieu actif.');
+        END IF;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
             RAISE_APPLICATION_ERROR(-20012,
                 'Localisation incohérente : vérifiez le département, l''arrondissement, la commune et la section communale.');
-        END IF;
     END verifier_lieu;
 
     -- =========================================================================
@@ -272,18 +281,24 @@ CREATE OR REPLACE PACKAGE BODY pkg_ip_identification AS
         p_consequences         IN CLOB,
         p_conclusions          IN CLOB)
     IS
+        v_loc t_ip_localisation;
     BEGIN
         verifier_modifiable(p_id_fiche);
+        SELECT f.localisation INTO v_loc FROM tb_ip_fiche f WHERE f.id_fiche = p_id_fiche;
+        IF v_loc IS NULL THEN
+            v_loc := t_ip_localisation(NULL, NULL, NULL, NULL, NULL, NULL);
+        END IF;
 
-        verifier_lieu(p_id_departement, 'DEPARTEMENT', NULL);
+        verifier_lieu(p_id_departement, 'DEPARTEMENT', NULL, v_loc.id_departement, NULL);
         IF p_id_arrondissement IS NOT NULL AND p_id_departement IS NULL
            OR p_id_commune IS NOT NULL AND p_id_arrondissement IS NULL
            OR p_id_section IS NOT NULL AND p_id_commune IS NULL THEN
             RAISE_APPLICATION_ERROR(-20012, 'Localisation incomplète : renseignez les niveaux supérieurs.');
         END IF;
-        verifier_lieu(p_id_arrondissement, 'ARRONDISSEMENT', p_id_departement);
-        verifier_lieu(p_id_commune, 'COMMUNE', p_id_arrondissement);
-        verifier_lieu(p_id_section, 'SECTION', p_id_commune);
+        verifier_lieu(p_id_arrondissement, 'ARRONDISSEMENT', p_id_departement,
+                      v_loc.id_arrondissement, v_loc.id_departement);
+        verifier_lieu(p_id_commune, 'COMMUNE', p_id_arrondissement, v_loc.id_commune, v_loc.id_arrondissement);
+        verifier_lieu(p_id_section, 'SECTION', p_id_commune, v_loc.id_section, v_loc.id_commune);
 
         UPDATE tb_ip_fiche f
            SET f.contact = t_ip_contact(p_nom_organisation, p_nom_contact,

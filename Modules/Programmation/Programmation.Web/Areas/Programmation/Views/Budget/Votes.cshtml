@@ -1,0 +1,82 @@
+@model VotesViewModel
+@{
+    ViewData["Title"] = "Montants votés";
+    ViewData["Subtitle"] = $"Exercice {Model.Exercice} — saisie par le Chef de Service DIP, approbation par le Directeur DIP";
+    var u = Model.Utilisateur;
+    var fr = CultureInfo.GetCultureInfo("fr-FR");
+    string M(decimal v) => v.ToString("N0", fr);
+}
+@section Styles { <partial name="_Styles" /> }
+
+<partial name="_NavModule" />
+
+<form method="get" asp-action="Votes" class="form-inline mb-3">
+    <label for="exercice" class="mr-2 small font-weight-bold">Exercice</label>
+    <select id="exercice" name="exercice" class="custom-select custom-select-sm mr-2" onchange="this.form.submit()">
+        @foreach (var e in Model.Exercices) { <option selected="@(e == Model.Exercice)">@e</option> }
+    </select>
+</form>
+
+@if (Model.AApprouver.Count > 0)
+{
+    <div class="card shadow mb-4 border-left-warning">
+        <div class="card-header py-3">À approuver (Directeur DIP) <span class="badge badge-warning">@Model.AApprouver.Count</span></div>
+        <div class="card-body">
+            @foreach (var v in Model.AApprouver)
+            {
+                <div class="border rounded p-2 mb-3">
+                    <div class="font-weight-bold">@v.TitreProjet <span class="text-muted small">(@v.CodeDossier)</span></div>
+                    <div class="small mb-2">@v.LibelleLoi · @v.ReferenceLoi · code PIP <strong>@v.CodePip</strong> · saisi par @v.SaisiPar le @v.DateSaisie?.ToString("dd/MM/yyyy")</div>
+                    <table class="table table-sm table-bordered pr-table mb-2" style="max-width:36rem">
+                        <tbody>
+                            @foreach (var s in Listes.Sources.Where(s => v.Source(s.Code) != 0)) { <tr><td>@s.Libelle</td><td class="num">@M(v.Source(s.Code))</td></tr> }
+                            <tr class="pr-total"><td>Total voté</td><td class="num">@M(v.Total)</td></tr>
+                        </tbody>
+                    </table>
+                    <form asp-action="TraiterVote" asp-route-id="@v.IdVote" method="post" class="form-inline">
+                        <input name="commentaire" class="form-control form-control-sm mr-2 mb-1" style="min-width:20rem" placeholder="Commentaire (obligatoire pour un renvoi)" />
+                        <button type="submit" name="operation" value="@ActionVote.Approuver" class="btn btn-sm btn-success mr-1 mb-1" onclick="return confirm('Approuver ces montants votés ? Ils seront visibles de l\'UEP et du promoteur.');"><i class="fas fa-check mr-1"></i> Approuver</button>
+                        <button type="submit" name="operation" value="@ActionVote.Renvoyer" class="btn btn-sm btn-outline-danger mb-1"><i class="fas fa-reply mr-1"></i> Renvoyer au Chef de Service</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">Programmations validées de l'exercice @Model.Exercice</div>
+    <div class="card-body p-0">
+        @if (Model.Lignes.Count == 0) { <p class="pr-vide small m-3">Aucune programmation validée pour cet exercice.</p> }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover pr-table mb-0">
+                    <thead class="thead-light"><tr><th>Projet</th><th>Code PIP</th><th class="num">Programmé</th><th class="num">Voté en vigueur</th><th>Conformité</th><th>Saisie en cours</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var l in Model.Lignes)
+                        {
+                            var p = l.Programmation;
+                            <tr>
+                                <td>@p.TitreProjet<div class="small text-muted">@p.CodeDossier · @p.CodeProgrammation (v@(p.NumVersion)) · @p.MinistereInstitution</div></td>
+                                <td>@(p.CodePip ?? "—")</td>
+                                <td class="num">@M(p.Total)</td>
+                                <td class="num">@(l.EnVigueur is null ? "—" : M(l.EnVigueur.Total))</td>
+                                <td>
+                                    @if (l.EnVigueur is null) { <span class="badge badge-light">Non voté</span> }
+                                    else if (p.Conforme) { <span class="badge badge-success">Voté = programmé</span> }
+                                    else { <span class="badge badge-danger">Écart : ajustement attendu</span> }
+                                </td>
+                                <td>@if (l.EnPreparation is { } ep) { <span class="badge badge-@StatutVote.Couleur(ep.Statut)">@StatutVote.Libelle(ep.Statut)</span> @if (ep.Commentaire is not null) { <div class="small text-danger">Renvoyé : @ep.Commentaire</div> } }</td>
+                                <td class="text-right">
+                                    <a asp-action="Saisir" asp-route-idProgrammation="@p.IdProgrammation" class="btn btn-sm @(ReglesVote.PeutSaisir(u) ? "btn-primary" : "btn-outline-secondary")">
+                                        @(ReglesVote.PeutSaisir(u) ? (l.EnVigueur is null ? "Saisir le vote" : "Vote rectificatif") : "Consulter")</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

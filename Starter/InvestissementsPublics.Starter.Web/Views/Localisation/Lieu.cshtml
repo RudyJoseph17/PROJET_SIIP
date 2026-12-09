@@ -1,0 +1,102 @@
+@model LieuFormViewModel
+@{
+    var creation = Model.Id is null;
+    var nomNiveau = NiveauLieu.Libelle(Model.Niveau);
+    var niveauParent = NiveauLieu.Parent(Model.Niveau);
+    ViewData["Title"] = (creation ? "Ajouter : " : "Modifier : ") + nomNiveau.ToLowerInvariant();
+    ViewData["Subtitle"] = Model.Chemin.Count > 0 ? string.Join(" › ", Model.Chemin.Select(c => c.Libelle)) : "Référentiels communs — Localisation";
+    var retour = Model.Chemin.Where(c => c.IdLieu != Model.Id).Select(c => (int?)c.IdLieu).ToList();
+}
+<partial name="Referentiels/_Onglets" />
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card shadow mb-4">
+            <div class="card-body">
+                <form asp-action="@(creation ? "Creer" : "Modifier")" asp-route-id="@Model.Id" method="post">
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+                    }
+                    <input type="hidden" asp-for="Niveau" />
+                    @if (!creation)
+                    {
+                        <p class="mb-3">Statut : <partial name="Referentiels/_Statut" model="Model.Actif" />
+                            <span class="small text-muted ml-2">@Model.NbEnfants sous-niveau(x) · @Model.NbFiches fiche(s) localisée(s) ici</span></p>
+                    }
+                    @if (niveauParent is not null)
+                    {
+                        <div class="form-group">
+                            <label asp-for="IdParent">@NiveauLieu.Libelle(niveauParent) de rattachement</label> <span class="text-danger">*</span>
+                            <select asp-for="IdParent" asp-items="Model.ParentsDisponibles" class="custom-select">
+                                <option value="">— Choisir —</option>
+                            </select>
+                            @if (!creation)
+                            {
+                                <small class="form-text text-muted">Changer ce champ déplace le lieu (et ses sous-niveaux). Les projets déjà localisés conservent leur localisation enregistrée.</small>
+                            }
+                            <span asp-validation-for="IdParent" class="text-danger small champ-erreur"></span>
+                        </div>
+                    }
+                    <div class="form-group">
+                        <label asp-for="Libelle"></label> <span class="text-danger">*</span>
+                        <input asp-for="Libelle" class="form-control" maxlength="150" />
+                        <span asp-validation-for="Libelle" class="text-danger small champ-erreur"></span>
+                    </div>
+                    <div class="form-group" style="max-width:14rem">
+                        <label asp-for="Ordre"></label>
+                        <input asp-for="Ordre" class="form-control" type="number" min="0" placeholder="À la fin" />
+                        <span asp-validation-for="Ordre" class="text-danger small champ-erreur"></span>
+                    </div>
+                    <a asp-action="Index" asp-route-dep="@retour.ElementAtOrDefault(0)" asp-route-arr="@retour.ElementAtOrDefault(1)" asp-route-com="@retour.ElementAtOrDefault(2)" class="btn btn-outline-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Enregistrer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    @if (!creation)
+    {
+        <div class="col-lg-5">
+            <div class="card shadow mb-4">
+                <div class="card-body">
+                    <p class="small mb-2">@(Model.Actif ? "Pour retirer ce lieu de la saisie sans perdre les données :" : "Ce lieu est archivé. Pour le proposer de nouveau à la saisie :")</p>
+                    <form asp-action="Statut" asp-route-id="@Model.Id" method="post"
+                          data-confirm="@(Model.Actif ? $"Désactiver (archiver) « {Model.Libelle} » ? Il ne sera plus proposé à la saisie{(Model.NbEnfants > 0 ? ", ni ses sous-niveaux" : "")}. Les projets déjà localisés le conservent." : $"Réactiver « {Model.Libelle} » ?")">
+                        <input type="hidden" name="actif" value="@(Model.Actif ? "false" : "true")" />
+                        @if (Model.Actif)
+                        {
+                            <button type="submit" class="btn btn-warning"><i class="fas fa-pause mr-1"></i> Désactiver (archiver)</button>
+                        }
+                        else
+                        {
+                            <button type="submit" class="btn btn-outline-success"><i class="fas fa-play mr-1"></i> Réactiver</button>
+                        }
+                    </form>
+                </div>
+            </div>
+            <div class="card shadow mb-4">
+                <div class="card-header py-3"><i class="fas fa-history mr-1"></i> Historique des modifications</div>
+                <div class="card-body">
+                    @if (Model.Historique.Count == 0)
+                    {
+                        <p class="text-muted small mb-0">Aucune modification enregistrée (lieu issu du chargement initial).</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered mb-0 small">
+                                <thead><tr><th>Date</th><th>Par</th><th>Action</th><th>Ancienne valeur</th><th>Nouvelle valeur</th></tr></thead>
+                                <tbody>
+                                    @foreach (var h in Model.Historique)
+                                    {
+                                        <tr><td class="text-nowrap">@h.DateAction.ToString("dd/MM/yyyy HH:mm")</td><td>@h.ActeurNom</td><td>@h.LibelleAction</td><td>@h.AncienneValeur</td><td>@h.NouvelleValeur</td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
