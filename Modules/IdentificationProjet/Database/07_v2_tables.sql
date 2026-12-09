@@ -10,7 +10,8 @@ CREATE TABLE tb_ip_lieu OF t_ip_lieu (
     CONSTRAINT pk_ip_lieu        PRIMARY KEY (id_lieu),
     CONSTRAINT fk_ip_lieu_parent FOREIGN KEY (id_parent) REFERENCES tb_ip_lieu (id_lieu),
     CONSTRAINT ck_ip_lieu_niveau CHECK (niveau IN ('DEPARTEMENT', 'ARRONDISSEMENT', 'COMMUNE', 'SECTION')),
-    CONSTRAINT nn_ip_lieu_lib    CHECK (libelle IS NOT NULL)
+    CONSTRAINT nn_ip_lieu_lib    CHECK (libelle IS NOT NULL),
+    CONSTRAINT ck_ip_lieu_actif  CHECK (actif IN (0, 1))
 )
 OBJECT IDENTIFIER IS PRIMARY KEY;
 

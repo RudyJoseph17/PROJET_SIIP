@@ -14,7 +14,8 @@ CREATE OR REPLACE TYPE t_ip_lieu AS OBJECT (
     niveau    VARCHAR2(15),   -- DEPARTEMENT | ARRONDISSEMENT | COMMUNE | SECTION
     libelle   VARCHAR2(150),
     id_parent NUMBER(6),
-    ordre     NUMBER(5)
+    ordre     NUMBER(5),
+    actif     NUMBER(1)       -- 1 = proposé à la saisie ; 0 = archivé (v4)
 );
 /
 

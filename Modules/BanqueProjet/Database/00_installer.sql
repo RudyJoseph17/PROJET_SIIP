@@ -1,6 +1,6 @@
 -- =============================================================================
 -- SIIP - Module "Banque de projets" : INSTALLATION (dossier de projet FIOP + DIP)
--- Prérequis : module Identification projet installé (v3) dans le même schéma.
+-- Prérequis : module Identification projet installé (v4) dans le même schéma.
 -- SQL*Plus / SQLcl / SQL Developer (F5), connecté au schéma applicatif :
 --   SQL> @00_installer.sql
 -- =============================================================================

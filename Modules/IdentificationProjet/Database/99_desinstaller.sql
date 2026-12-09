@@ -11,6 +11,7 @@ DECLARE
         WHEN OTHERS THEN NULL;   -- objet déjà absent
     END;
 BEGIN
+    executer('DROP PACKAGE pkg_ip_lieu');
     executer('DROP PACKAGE pkg_ip_etude');
     executer('DROP PACKAGE pkg_ip_identification');
     FOR v IN (SELECT view_name FROM user_views WHERE view_name LIKE 'V\_IP\_%' ESCAPE '\' OR view_name = 'V_BP_PROJET_VALIDE') LOOP
@@ -26,6 +27,7 @@ BEGIN
     executer('DROP TABLE tb_ip_idee_possible PURGE');
     executer('DROP TABLE tb_ip_fiche PURGE');
     executer('DROP TABLE tb_ip_question PURGE');
+    executer('DROP TABLE tb_ip_lieu_historique PURGE');
     executer('DROP TABLE tb_ip_lieu PURGE');
     FOR s IN (SELECT sequence_name FROM user_sequences WHERE sequence_name LIKE 'SEQ\_IP\_%' ESCAPE '\') LOOP
         executer('DROP SEQUENCE ' || s.sequence_name);

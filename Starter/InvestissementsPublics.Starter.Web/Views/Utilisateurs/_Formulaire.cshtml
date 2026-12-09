@@ -27,15 +27,28 @@
     </div>
     <div class="form-group col-md-6">
         <label asp-for="Ministere"></label> <span class="text-danger">*</span>
-        <input asp-for="Ministere" class="form-control" />
+        <select asp-for="Ministere" class="custom-select" data-organismes="ministere" data-valeur="@Model.Ministere">
+            <option value="">— Choisir un ministère / une institution —</option>
+        </select>
+        <small class="form-text text-muted">Liste gérée dans Administration › Référentiels › Ministères et entités.</small>
         <span asp-validation-for="Ministere" class="text-danger small champ-erreur"></span>
     </div>
     <div class="form-group col-md-6">
         <label asp-for="Entite"></label> <span class="text-danger">*</span>
-        <input asp-for="Entite" class="form-control" />
+        <select asp-for="Entite" class="custom-select" data-organismes="entite" data-valeur="@Model.Entite">
+            <option value="">— Choisir d'abord le ministère —</option>
+        </select>
         <span asp-validation-for="Entite" class="text-danger small champ-erreur"></span>
     </div>
 </div>
+@if (!string.IsNullOrWhiteSpace(Model.MinistereEnregistre))
+{
+    <p class="small text-muted mt-n2" id="organisme-enregistre">
+        <i class="fas fa-info-circle mr-1"></i>Valeurs enregistrées dans ce compte : <strong>@Model.MinistereEnregistre</strong> / <strong>@Model.EntiteEnregistree</strong>.
+        Elles sont conservées, même si elles ont été archivées ou renommées dans le référentiel, tant que vous ne choisissez pas d'autres valeurs.
+    </p>
+}
+<script type="application/json" id="organismes-listes">@Html.Raw(Model.OrganismesJson)</script>
 
 <div class="form-group">
     <label class="d-block">Rôles</label>

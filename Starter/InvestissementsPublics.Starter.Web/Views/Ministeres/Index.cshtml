@@ -1,0 +1,129 @@
+@model MinisteresIndexViewModel
+@{
+    ViewData["Title"] = "Ministères et entités";
+    ViewData["Subtitle"] = "Référentiels communs — listes proposées à l'enregistrement des utilisateurs";
+    var sel = Model.Selection;
+}
+@functions {
+    static string ConfirmationMinistere(MinistereLigneViewModel m) => m.Actif
+        ? "Désactiver (archiver) « " + m.Nom + " » ?\n\nIl ne sera plus proposé à l'enregistrement des utilisateurs, ni ses "
+          + m.NbEntitesActives + " entité(s) active(s).\n"
+          + (m.NbUtilisateurs > 0 ? "Les " + m.NbUtilisateurs + " compte(s) enregistré(s) avec ce nom le conservent." : "Aucun compte n'est enregistré avec ce nom.")
+          + "\nVous pourrez le réactiver à tout moment."
+        : "Réactiver « " + m.Nom + " » ?";
+
+    static string ConfirmationEntite(EntiteLigneViewModel e) => e.Actif
+        ? "Désactiver (archiver) l'entité « " + e.Nom + " » ?\n\nElle ne sera plus proposée."
+          + (e.NbUtilisateurs > 0 ? " Les " + e.NbUtilisateurs + " compte(s) enregistré(s) avec ce nom la conservent." : "")
+          + "\nVous pourrez la réactiver à tout moment."
+        : "Réactiver l'entité « " + e.Nom + " » ?";
+}
+@section PageActions {
+    <a asp-action="Creer" class="btn btn-sm btn-primary shadow-sm"><i class="fas fa-plus fa-sm mr-1"></i> Ajouter un ministère / une institution</a>
+}
+<partial name="Referentiels/_Onglets" />
+
+<div class="alert alert-light border small">
+    <i class="fas fa-info-circle text-primary mr-1"></i>
+    Aucun élément n'est supprimé : <strong>désactivez</strong>-le pour l'archiver. Il n'est plus proposé dans les listes
+    (un ministère désactivé masque aussi ses entités), mais reste en base et peut être <strong>réactivé</strong>.
+    Les comptes existants <strong>gardent le nom enregistré</strong>, même après un renommage ou une désactivation.
+    Chaque modification est inscrite dans l'historique de l'élément (bouton <i class="fas fa-pen fa-xs"></i>).
+</div>
+
+<div class="row">
+    <div class="col-xl-7">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex align-items-center justify-content-between">
+                <span>Ministères / Institutions <span class="badge badge-primary ml-1">@Model.NbActifs actifs</span>
+                    @if (Model.NbArchives > 0) { <span class="badge badge-secondary ml-1">@Model.NbArchives archivés</span> }</span>
+                @if (Model.AfficherArchives)
+                {
+                    <a asp-action="Index" asp-route-id="@sel?.Id" class="small"><i class="fas fa-eye-slash mr-1"></i>Masquer les archivés</a>
+                }
+                else
+                {
+                    <a asp-action="Index" asp-route-id="@sel?.Id" asp-route-archives="true" class="small"><i class="fas fa-archive mr-1"></i>Afficher les archivés</a>
+                }
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover table-sm datatable" style="width:100%" data-page-length="50" data-order="[]">
+                        <thead>
+                            <tr><th>Ministère / institution</th><th title="Entités actives / total" class="text-nowrap">Entités</th><th title="Comptes enregistrés avec ce nom">Util.</th><th data-orderable="false"></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var m in Model.Ministeres)
+                            {
+                                <tr class="ligne-lien @(m.Id == sel?.Id ? "table-primary" : "") @(m.Actif ? "" : "text-muted")"
+                                    data-href="@Url.Action("Index", new { id = m.Id, archives = Model.AfficherArchives ? true : (bool?)null })">
+                                    <td>
+                                        <span class="font-weight-bold">@m.Sigle</span>
+                                        @if (!m.Actif) { <partial name="Referentiels/_Statut" model="m.Actif" /> }
+                                        <div class="small">@m.Nom</div>
+                                    </td>
+                                    <td class="text-nowrap">@m.NbEntitesActives / @m.NbEntites</td>
+                                    <td>@(m.NbUtilisateurs > 0 ? m.NbUtilisateurs.ToString() : "")</td>
+                                    <td class="text-nowrap text-right">
+                                        <a asp-action="Modifier" asp-route-id="@m.Id" class="btn btn-sm btn-outline-primary" title="Modifier / historique"><i class="fas fa-pen"></i></a>
+                                        <partial name="Referentiels/_BoutonStatut" model="@(new BoutonStatutViewModel(m.Actif, Url.Action("Statut", new { id = m.Id })!, ConfirmationMinistere(m)))" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-5">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex align-items-center justify-content-between">
+                <span>Entités @(sel is null ? "" : "de " + (string.IsNullOrWhiteSpace(sel.Sigle) ? sel.Nom : sel.Sigle))
+                    <span class="badge badge-primary ml-1">@Model.Entites.Count</span></span>
+                @if (sel is not null)
+                {
+                    <a asp-action="CreerEntite" asp-route-ministere="@sel.Id" class="btn btn-sm btn-primary"><i class="fas fa-plus fa-sm mr-1"></i> Ajouter une entité</a>
+                }
+            </div>
+            <div class="card-body">
+                @if (sel is null)
+                {
+                    <p class="text-muted mb-0">Aucun ministère. Commencez par en ajouter un.</p>
+                }
+                else
+                {
+                    <p class="small mb-3"><strong>@sel.Nom</strong> <partial name="Referentiels/_Statut" model="sel.Actif" />
+                        @if (!sel.Actif) { <br /><span class="text-muted">Ministère archivé : ses entités ne sont plus proposées, quel que soit leur statut.</span> }</p>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm mb-0">
+                            <thead><tr><th>Entité</th><th title="Comptes enregistrés avec ce nom">Util.</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var e in Model.Entites)
+                                {
+                                    <tr class="@(e.Actif ? "" : "text-muted")">
+                                        <td>
+                                            <span class="font-weight-bold">@e.Sigle</span>
+                                            @if (!e.Actif) { <partial name="Referentiels/_Statut" model="e.Actif" /> }
+                                            <div class="small">@e.Nom</div>
+                                        </td>
+                                        <td>@(e.NbUtilisateurs > 0 ? e.NbUtilisateurs.ToString() : "")</td>
+                                        <td class="text-nowrap text-right">
+                                            <a asp-action="ModifierEntite" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary" title="Modifier / historique"><i class="fas fa-pen"></i></a>
+                                            <partial name="Referentiels/_BoutonStatut" model="@(new BoutonStatutViewModel(e.Actif, Url.Action("StatutEntite", new { id = e.Id })!, ConfirmationEntite(e)))" />
+                                        </td>
+                                    </tr>
+                                }
+                                @if (Model.Entites.Count == 0)
+                                {
+                                    <tr><td colspan="3" class="text-center text-muted small py-3">Aucune entité — utilisez « Ajouter une entité ».</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

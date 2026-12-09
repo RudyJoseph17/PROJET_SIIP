@@ -10,7 +10,9 @@ WHENEVER SQLERROR EXIT SQL.SQLCODE
 @@16_v3_types_corps.sql
 @@17_v3_vues.sql
 @@18_v3_package_etude.sql
--- Le package de la fiche est mis à jour (historique + ouverture de la préfaisabilité)
+-- Le package de la fiche est mis à jour (historique + ouverture de la préfaisabilité) ;
+-- il utilise l'attribut ACTIF des lieux (v4), ajouté d'abord s'il manque
+@@20_v4_lieu.sql
 @@10_v2_package.sql
 @@19_v3_migration.sql
 PROMPT === Vérification : aucun objet invalide

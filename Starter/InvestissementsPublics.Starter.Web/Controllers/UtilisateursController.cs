@@ -1,5 +1,6 @@
 using InvestissementsPublics.Starter.Web.Models.Securite;
 using InvestissementsPublics.Starter.Web.Securite;
+using InvestissementsPublics.Starter.Web.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -16,14 +17,17 @@ namespace InvestissementsPublics.Starter.Web.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<ApplicationRole> _roleManager;
         private readonly IPasswordGenerator _passwordGenerator;
+        private readonly IReferentielOrganismes _organismes;
 
         public UtilisateursController(UserManager<ApplicationUser> userManager,
                                       RoleManager<ApplicationRole> roleManager,
-                                      IPasswordGenerator passwordGenerator)
+                                      IPasswordGenerator passwordGenerator,
+                                      IReferentielOrganismes organismes)
         {
             _userManager = userManager;
             _roleManager = roleManager;
             _passwordGenerator = passwordGenerator;
+            _organismes = organismes;
         }
 
         // GET /Utilisateurs
@@ -63,6 +67,7 @@ namespace InvestissementsPublics.Starter.Web.Controllers
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(UtilisateurFormViewModel model)
         {
+            await VerifierOrganismeAsync(model, null, null);
             if (!ModelState.IsValid) return View(await AvecRolesAsync(model));
 
             var motDePasse = _passwordGenerator.Generate();
@@ -107,6 +112,8 @@ namespace InvestissementsPublics.Starter.Web.Controllers
                 Prenom = user.Prenom ?? "",
                 Ministere = user.Ministere ?? "",
                 Entite = user.Entite ?? "",
+                MinistereEnregistre = user.Ministere,
+                EntiteEnregistree = user.Entite,
                 RoleIds = await _roleManager.Roles.Where(r => r.Name != null && nomsRoles.Contains(r.Name))
                                                   .Select(r => r.Id).ToListAsync(),
             };
@@ -119,6 +126,9 @@ namespace InvestissementsPublics.Starter.Web.Controllers
             var user = await _userManager.FindByIdAsync(id);
             if (user is null) return NotFound();
             model.Id = id;
+            model.MinistereEnregistre = user.Ministere;
+            model.EntiteEnregistree = user.Entite;
+            await VerifierOrganismeAsync(model, user.Ministere, user.Entite);
             if (!ModelState.IsValid) return View(await AvecRolesAsync(model));
 
             // On ne retire pas le rôle Admin au dernier administrateur
@@ -184,7 +194,17 @@ namespace InvestissementsPublics.Starter.Web.Controllers
         private async Task<UtilisateurFormViewModel> AvecRolesAsync(UtilisateurFormViewModel model)
         {
             model.RolesDisponibles = await _roleManager.Roles.AsNoTracking().OrderBy(r => r.Name).ToListAsync();
+            model.OrganismesJson = await _organismes.ListesJsonAsync(model.MinistereEnregistre, model.EntiteEnregistree);
             return model;
+        }
+
+        /// <summary>Ministère et entité : choisis dans le référentiel (ou valeurs déjà enregistrées du compte).</summary>
+        private async Task VerifierOrganismeAsync(UtilisateurFormViewModel model, string? ministereActuel, string? entiteActuelle)
+        {
+            if (string.IsNullOrWhiteSpace(model.Ministere) || string.IsNullOrWhiteSpace(model.Entite)) return;
+            var (erreurMinistere, erreurEntite) = await _organismes.VerifierAsync(model.Ministere, model.Entite, ministereActuel, entiteActuelle);
+            if (erreurMinistere is not null) ModelState.AddModelError(nameof(model.Ministere), erreurMinistere);
+            if (erreurEntite is not null) ModelState.AddModelError(nameof(model.Entite), erreurEntite);
         }
 
         private async Task<bool> EstDernierAdministrateurAsync(ApplicationUser user) =>

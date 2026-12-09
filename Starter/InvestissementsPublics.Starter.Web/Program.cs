@@ -56,6 +56,8 @@ builder.Services.AddRazorPages();
 
 builder.Services.AddScoped<IUserRegistrationService, UserRegistrationService>();
 builder.Services.AddScoped<IPasswordGenerator, PasswordGenerator>();
+// Référentiel Ministères / entités (listes de l'enregistrement des utilisateurs)
+builder.Services.AddScoped<IReferentielOrganismes, ReferentielOrganismes>();
 
 
 

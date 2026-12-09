@@ -1,0 +1,74 @@
+@model OrganismeFormViewModel
+@{
+    var creation = Model.Id is null;
+    ViewData["Title"] = creation ? "Ajouter un ministère / une institution" : "Modifier le ministère / l'institution";
+    ViewData["Subtitle"] = creation ? "Référentiels communs — Ministères et entités" : Model.Nom;
+}
+<partial name="Referentiels/_Onglets" />
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card shadow mb-4">
+            <div class="card-body">
+                <form asp-action="@(creation ? "Creer" : "Modifier")" asp-route-id="@Model.Id" method="post">
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+                    }
+                    @if (!creation)
+                    {
+                        <p class="mb-3">Statut : <partial name="Referentiels/_Statut" model="Model.Actif" />
+                            @if (Model.NbUtilisateurs > 0)
+                            {
+                                <span class="small text-muted ml-2"><i class="fas fa-users mr-1"></i>@Model.NbUtilisateurs compte(s) enregistré(s) avec ce nom : ils le <strong>garderont</strong> si vous le renommez.</span>
+                            }
+                        </p>
+                    }
+                    <div class="form-group">
+                        <label asp-for="Nom"></label> <span class="text-danger">*</span>
+                        <input asp-for="Nom" class="form-control" maxlength="250" placeholder="Ex. : MINISTERE DE LA PLANIFICATION ET DE LA COOPERATION EXTERNE" />
+                        <span asp-validation-for="Nom" class="text-danger small champ-erreur"></span>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label asp-for="Sigle"></label>
+                            <input asp-for="Sigle" class="form-control" maxlength="50" placeholder="Ex. : MPCE" />
+                            <span asp-validation-for="Sigle" class="text-danger small champ-erreur"></span>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label asp-for="Ordre"></label>
+                            <input asp-for="Ordre" class="form-control" type="number" min="0" />
+                            <small class="form-text text-muted">Position dans les listes déroulantes.</small>
+                            <span asp-validation-for="Ordre" class="text-danger small champ-erreur"></span>
+                        </div>
+                    </div>
+                    <a asp-action="Index" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Enregistrer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    @if (!creation)
+    {
+        <div class="col-lg-5">
+            <div class="card shadow mb-4">
+                <div class="card-body">
+                    <p class="small mb-2">@(Model.Actif ? "Pour retirer ce ministère des listes sans perdre les données :" : "Ce ministère est archivé. Pour le proposer de nouveau :")</p>
+                    <form asp-action="Statut" asp-route-id="@Model.Id" method="post"
+                          data-confirm="@(Model.Actif ? $"Désactiver (archiver) « {Model.Nom} » ? Il ne sera plus proposé, ni ses entités. Les comptes existants le conservent." : $"Réactiver « {Model.Nom} » ?")">
+                        <input type="hidden" name="actif" value="@(Model.Actif ? "false" : "true")" />
+                        @if (Model.Actif)
+                        {
+                            <button type="submit" class="btn btn-warning"><i class="fas fa-pause mr-1"></i> Désactiver (archiver)</button>
+                        }
+                        else
+                        {
+                            <button type="submit" class="btn btn-outline-success"><i class="fas fa-play mr-1"></i> Réactiver</button>
+                        }
+                    </form>
+                </div>
+            </div>
+            <partial name="Referentiels/_HistoriqueOrganisme" model="Model.Historique" />
+        </div>
+    }
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

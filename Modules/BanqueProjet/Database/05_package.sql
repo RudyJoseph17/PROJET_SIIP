@@ -189,17 +189,39 @@ CREATE OR REPLACE PACKAGE BODY pkg_bp_dossier AS
         END IF;
     END verifier_ref;
 
-    PROCEDURE verifier_lieu (p_id IN NUMBER, p_niveau IN VARCHAR2, p_parent IN NUMBER) IS
-        v_nb PLS_INTEGER;
+    -- Lieu d'un site : du bon niveau, rattaché au niveau supérieur et actif. Un lieu archivé
+    -- (référentiel Administration > Localisation) n'est accepté que s'il figurait déjà, avec le
+    -- même niveau supérieur, dans un site enregistré du dossier (p_id_dossier).
+    PROCEDURE verifier_lieu (p_id IN NUMBER, p_niveau IN VARCHAR2, p_parent IN NUMBER,
+                             p_id_dossier IN NUMBER DEFAULT NULL) IS
+        v_actif tb_ip_lieu.actif%TYPE;
+        v_nb    PLS_INTEGER;
     BEGIN
         IF p_id IS NULL THEN
             RETURN;
         END IF;
-        SELECT COUNT(*) INTO v_nb FROM tb_ip_lieu l
-         WHERE l.id_lieu = p_id AND l.niveau = p_niveau AND (p_parent IS NULL OR l.id_parent = p_parent);
-        IF v_nb = 0 THEN
-            RAISE_APPLICATION_ERROR(-20017, 'Localisation non valide : vérifiez le département, l''arrondissement, la commune et la section.');
+        IF p_id_dossier IS NOT NULL THEN
+            SELECT COUNT(*) INTO v_nb
+              FROM tb_bp_dossier d, TABLE(d.sites) s
+             WHERE d.id_dossier = p_id_dossier
+               AND CASE p_niveau
+                       WHEN 'DEPARTEMENT'    THEN CASE WHEN s.id_departement = p_id THEN 1 END
+                       WHEN 'ARRONDISSEMENT' THEN CASE WHEN s.id_arrondissement = p_id AND s.id_departement = p_parent THEN 1 END
+                       WHEN 'COMMUNE'        THEN CASE WHEN s.id_commune = p_id AND s.id_arrondissement = p_parent THEN 1 END
+                       WHEN 'SECTION'        THEN CASE WHEN s.id_section = p_id AND s.id_commune = p_parent THEN 1 END
+                   END = 1;
+            IF v_nb > 0 THEN
+                RETURN;   -- valeur déjà enregistrée : conservée même si le lieu a été archivé ou déplacé
+            END IF;
         END IF;
+        SELECT NVL(l.actif, 1) INTO v_actif FROM tb_ip_lieu l
+         WHERE l.id_lieu = p_id AND l.niveau = p_niveau AND (p_parent IS NULL OR l.id_parent = p_parent);
+        IF v_actif = 0 THEN
+            RAISE_APPLICATION_ERROR(-20017, 'Localisation : un lieu choisi est archivé et ne peut plus être sélectionné. Choisissez un lieu actif.');
+        END IF;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(-20017, 'Localisation non valide : vérifiez le département, l''arrondissement, la commune et la section.');
     END verifier_lieu;
 
 
@@ -471,10 +493,10 @@ CREATE OR REPLACE PACKAGE BODY pkg_bp_dossier AS
             verifier_valeur(v_emplois(i).periode, 'EXECUTION,POST_PROJET', 'Période d''emploi');
         END LOOP;
         FOR i IN 1 .. v_sites.COUNT LOOP
-            verifier_lieu(v_sites(i).id_departement, 'DEPARTEMENT', NULL);
-            verifier_lieu(v_sites(i).id_arrondissement, 'ARRONDISSEMENT', v_sites(i).id_departement);
-            verifier_lieu(v_sites(i).id_commune, 'COMMUNE', v_sites(i).id_arrondissement);
-            verifier_lieu(v_sites(i).id_section, 'SECTION', v_sites(i).id_commune);
+            verifier_lieu(v_sites(i).id_departement, 'DEPARTEMENT', NULL, p_id_dossier);
+            verifier_lieu(v_sites(i).id_arrondissement, 'ARRONDISSEMENT', v_sites(i).id_departement, p_id_dossier);
+            verifier_lieu(v_sites(i).id_commune, 'COMMUNE', v_sites(i).id_arrondissement, p_id_dossier);
+            verifier_lieu(v_sites(i).id_section, 'SECTION', v_sites(i).id_commune, p_id_dossier);
         END LOOP;
         FOR i IN 1 .. v_activites.COUNT LOOP
             IF v_activites(i).annees IS NOT NULL

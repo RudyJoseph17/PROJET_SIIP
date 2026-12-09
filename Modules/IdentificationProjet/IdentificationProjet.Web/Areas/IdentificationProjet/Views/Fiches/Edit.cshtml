@@ -362,9 +362,12 @@
             var items = parent === null ? [] : (arbre[String(parent)] || []);
             sel.innerHTML = '<option value="">' + (parent === null ? '—' : '— Choisir —') + '</option>';
             items.forEach(function (it) {
+                var choisi = String(it[0]) === String(valeur);
+                // Lieu archivé (it[2] === 0) : proposé seulement s'il est déjà enregistré dans la fiche
+                if (it[2] === 0 && !choisi) return;
                 var o = document.createElement('option');
-                o.value = it[0]; o.textContent = it[1];
-                if (String(it[0]) === String(valeur)) o.selected = true;
+                o.value = it[0]; o.textContent = it[1] + (it[2] === 0 ? ' (archivé)' : '');
+                if (choisi) o.selected = true;
                 sel.appendChild(o);
             });
             sel.disabled = parent === null;

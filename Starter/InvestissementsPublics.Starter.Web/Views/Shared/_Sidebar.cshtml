@@ -74,7 +74,7 @@
         <hr class="sidebar-divider" />
         <div class="sidebar-heading">Administration</div>
 
-        var pagesSecurite = new[] { "Utilisateurs", "Roles", "Privileges", "Role" };
+        var pagesSecurite = new[] { "Utilisateurs", "Roles", "Privileges", "Role", "Ministeres", "Localisation" };
         var securiteActive = currentArea == "" && pagesSecurite.Contains(currentController, StringComparer.OrdinalIgnoreCase);
         string Item(string controleur) => securiteActive && string.Equals(currentController, controleur, StringComparison.OrdinalIgnoreCase) ? "active" : "";
 
@@ -90,6 +90,9 @@
                     <a class="collapse-item @Item("Utilisateurs")" asp-area="" asp-controller="Utilisateurs" asp-action="Index">Utilisateurs</a>
                     <a class="collapse-item @Item("Roles")" asp-area="" asp-controller="Roles" asp-action="Index">Rôles</a>
                     <a class="collapse-item @Item("Privileges")" asp-area="" asp-controller="Privileges" asp-action="Index">Privilèges</a>
+                    <h6 class="collapse-header">Référentiels communs</h6>
+                    <a class="collapse-item @Item("Ministeres")" asp-area="" asp-controller="Ministeres" asp-action="Index">Ministères et entités</a>
+                    <a class="collapse-item @Item("Localisation")" asp-area="" asp-controller="Localisation" asp-action="Index">Localisation</a>
                     @if (registeredAreas.Contains("BanqueProjet"))
                     {
                         <h6 class="collapse-header">Banque de projets</h6>

@@ -1,0 +1,14 @@
+@* Bouton Désactiver (archiver) / Réactiver, avec confirmation (data-confirm, voir site.js) *@
+@model BoutonStatutViewModel
+<form action="@Model.Url" method="post" class="d-inline" data-confirm="@Model.Confirmation">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="actif" value="@(Model.Actif ? "false" : "true")" />
+    @if (Model.Actif)
+    {
+        <button type="submit" class="btn btn-sm btn-warning" title="Désactiver (archiver)"><i class="fas fa-pause"></i></button>
+    }
+    else
+    {
+        <button type="submit" class="btn btn-sm btn-outline-success" title="Réactiver"><i class="fas fa-play"></i></button>
+    }
+</form>

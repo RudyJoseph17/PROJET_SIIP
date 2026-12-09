@@ -79,6 +79,11 @@ namespace InvestissementsPublics.Starter.Web.Data
             }
 
             // =========================
+            // 2 bis. RÉFÉRENTIEL MINISTÈRES / ENTITÉS (chargement initial, table vide uniquement)
+            // =========================
+            await SeedOrganismesAsync(db);
+
+            // =========================
             // 3. PRIVILEGES
             // =========================
             var privileges = new[]
@@ -165,5 +170,32 @@ namespace InvestissementsPublics.Starter.Web.Data
 
             Console.WriteLine("Seed Identity terminé.");
         }
-    }
+    
+        /// <summary>Charge le référentiel des ministères et entités s'il est vide (première installation).</summary>
+        private static async Task SeedOrganismesAsync(ApplicationDbContext db)
+        {
+            try
+            {
+                if (await db.Ministeres.AnyAsync()) return;
+            }
+            catch (Exception ex)
+            {
+                // Migration « ReferentielOrganismes » pas encore appliquée : l'application démarre quand même
+                Console.WriteLine($"Référentiel des ministères non chargé (table absente ?) : {ex.Message}");
+                return;
+            }
+
+            var ordreEntite = 0;
+            var ordre = 0;
+            foreach (var (nom, sigle, entites) in ReferentielOrganismesInitial.Donnees)
+            {
+                var m = new Ministere { Nom = nom, Sigle = sigle, Ordre = ++ordre, Actif = true };
+                foreach (var (nomEntite, sigleEntite) in entites)
+                    m.Entites.Add(new Entite { Nom = nomEntite, Sigle = sigleEntite, Ordre = ++ordreEntite, Actif = true });
+                db.Ministeres.Add(m);
+            }
+            await db.SaveChangesAsync();
+            Console.WriteLine($"Référentiel des ministères chargé : {ordre} ministères / institutions, {ordreEntite} entités");
+        }
+}
 }

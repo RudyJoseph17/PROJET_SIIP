@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<IFicheIdentificationRepository, FicheIdentificationRepository>();
         services.AddScoped<IGrilleAnalyseRepository, GrilleAnalyseRepository>();
         services.AddScoped<IEtudeRepository, EtudeRepository>();
+        services.AddScoped<ILieuRepository, LieuRepository>();
         services.AddSingleton<IGrilleExcelExporter, GrilleExcelExporter>();
         services.AddMemoryCache();   // référentiel géographique
         return services;

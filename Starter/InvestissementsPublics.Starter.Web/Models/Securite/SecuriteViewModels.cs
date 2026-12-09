@@ -39,12 +39,12 @@ namespace InvestissementsPublics.Starter.Web.Models.Securite
         [StringLength(100), Display(Name = "Prénom")]
         public string Prenom { get; set; } = "";
 
-        [Required(ErrorMessage = "Le ministère est obligatoire.")]
-        [StringLength(200), Display(Name = "Ministère")]
+        [Required(ErrorMessage = "Le ministère / l'institution est obligatoire.")]
+        [StringLength(250), Display(Name = "Ministère / Institution")]
         public string Ministere { get; set; } = "";
 
         [Required(ErrorMessage = "L'entité est obligatoire.")]
-        [StringLength(200), Display(Name = "Entité")]
+        [StringLength(250), Display(Name = "Entité")]
         public string Entite { get; set; } = "";
 
         [Display(Name = "Rôles")]
@@ -52,6 +52,12 @@ namespace InvestissementsPublics.Starter.Web.Models.Securite
 
         /// <summary>Liste des rôles proposés (affichage).</summary>
         public List<ApplicationRole> RolesDisponibles { get; set; } = new();
+
+        /// <summary>Listes en cascade Ministère > Entité (référentiel), JSON (affichage).</summary>
+        public string OrganismesJson { get; set; } = "[]";
+        /// <summary>Valeurs enregistrées dans le compte (modification) : conservées même archivées.</summary>
+        public string? MinistereEnregistre { get; set; }
+        public string? EntiteEnregistree { get; set; }
     }
 
     public class UtilisateurDetailsViewModel
