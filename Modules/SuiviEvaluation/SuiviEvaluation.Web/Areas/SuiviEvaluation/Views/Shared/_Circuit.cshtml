@@ -1,0 +1,9 @@
+@model CircuitViewModel
+<ol class="list-unstyled se-jalons small mb-0">
+    @for (var i = 0; i < Model.Etapes.Count; i++)
+    {
+        <li class="@(i == Model.Jalon ? "font-weight-bold text-primary" : i < Model.Jalon ? "text-success" : "text-muted")">
+            <i class="fas @(i < Model.Jalon ? "fa-check-circle" : i == Model.Jalon ? "fa-dot-circle" : "fa-circle") mr-1"></i>@Model.Etapes[i]
+        </li>
+    }
+</ol>

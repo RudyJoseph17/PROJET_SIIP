@@ -1,0 +1,29 @@
+<style>
+    .se-texte { white-space: pre-line; }
+    .se-table { font-size: .8rem; }
+    .se-table th { white-space: nowrap; vertical-align: middle; }
+    .se-table td.num, .se-table th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .se-table td.calc { background: #eef2f8; font-weight: 700; text-align: right; white-space: nowrap; }
+    .se-table tr.se-groupe td { background: #f3f5f9; font-weight: 700; }
+    .se-table tr.se-total td { background: #e8eef8; font-weight: 800; }
+    .se-table thead tr.se-num th { font-weight: 400; color: #858796; font-size: .72rem; text-align: right; }
+    .se-table td.on { background: #1f4e8c; }
+    .se-table td.t, .se-table th.t { background: #f6f8fc; }
+    .se-table input.form-control-sm { min-width: 7rem; }
+    .se-section { font-weight: 800; color: #3a3b45; margin: 1.25rem 0 .5rem; font-size: .98rem; }
+    .se-section:first-child { margin-top: 0; }
+    .se-sous { font-weight: 700; font-size: .88rem; margin: .8rem 0 .3rem; }
+    .se-vide { color: #858796; font-style: italic; }
+    .se-chip { display: inline-block; font-size: .68rem; font-weight: 700; border-radius: 1rem; padding: .05rem .45rem; vertical-align: middle; background: #eef2f8; color: #5a5c69; }
+    .se-chip-saisie { background: #fdf3dc; color: #a86b00; }
+    .se-ro { background: #eef2f8; border-radius: .35rem; padding: .5rem .7rem; font-size: .86rem; white-space: pre-line; }
+    tr.se-projet { cursor: pointer; }
+    tr.se-projet.ouvert td { background: #e8eef8; }
+    tr.se-menu > td { background: #f8f9fc; }
+    .se-jalons li { padding: .15rem 0; }
+    .se-formule { border: 1px solid #dde3ec; border-radius: .4rem; padding: .5rem .7rem; margin-bottom: .4rem; font-size: .86rem; }
+    @@media print {
+        #accordionSidebar, .topbar, .sticky-footer, .scroll-to-top, .d-print-none { display: none !important; }
+        .card { box-shadow: none !important; border: 0 !important; }
+    }
+</style>

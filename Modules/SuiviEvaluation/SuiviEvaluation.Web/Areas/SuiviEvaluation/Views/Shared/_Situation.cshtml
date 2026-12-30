@@ -1,0 +1,37 @@
+@* Situation financière du projet sur plusieurs exercices (modèle « SANS CHIFFRE ») *@
+@model (ProjetViewModel Vm, string Titre, string? Source, IReadOnlyList<LigneSituation> Lignes)
+<h6 class="se-sous">@Model.Titre</h6>
+<div class="table-responsive">
+    <table class="table table-sm table-bordered se-table mb-3">
+        <thead class="thead-light">
+            <tr><th>Exercice fiscal</th><th class="num">Solde antérieur</th><th class="num">Prévision PIP</th><th class="num">Requête ou AP</th><th class="num">% mobilisé</th>
+                <th class="num">Décaissement</th><th class="num">% financé</th><th class="num">Disponibilité</th><th class="num">Dépenses justifiées</th><th class="num">% absorbé</th>
+                <th class="num">Chèques non retrouvés</th><th class="num">Solde fin d'exercice</th></tr>
+            <tr class="se-num"><th></th><th>1</th><th>2</th><th>3</th><th>4 = 3 / 2</th><th>5</th><th>6 = 5 / 2</th><th>7 = 1 + 5</th><th>8</th><th>9 = 8 / 7</th><th>10</th><th>11 = (7 - 8) + 10</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var l in Model.Lignes)
+            {
+                <tr>
+                    <td class="font-weight-bold">@l.Exercice</td>
+                    <td class="num">@Format.M(l.SoldeAnterieur)</td><td class="num">@Format.M(l.Prevision)</td><td class="num">@Format.M(l.Requete)</td><td class="calc">@Format.P(l.Mobilise)</td>
+                    <td class="num">@Format.M(l.Decaissement)</td><td class="calc">@Format.P(l.Finance)</td><td class="calc">@Format.M(l.Disponibilite)</td>
+                    <td class="num">@Format.M(l.Depenses)</td><td class="calc">@Format.P(l.Absorbe)</td>
+                    <td class="num">
+                        @if (Model.Source is not null && Model.Vm.PeutSaisirCheques)
+                        {
+                            <form method="post" asp-controller="Projets" asp-action="Cheque" asp-route-id="@Model.Vm.Projet.IdDossier" class="form-inline flex-nowrap d-print-none">
+                                <input type="hidden" name="exercice" value="@l.Exercice" /><input type="hidden" name="source" value="@Model.Source" />
+                                <input type="number" name="montant" min="0" step="0.01" class="form-control form-control-sm" value="@Format.Saisie(l.Cheques)" aria-label="Chèques non retrouvés @l.Exercice" style="width:8rem" />
+                                <button class="btn btn-sm btn-link px-1" title="Enregistrer"><i class="fas fa-save"></i></button>
+                            </form>
+                        }
+                        else { @Format.M(l.Cheques) }
+                    </td>
+                    <td class="calc">@Format.M(l.SoldeFin)</td>
+                </tr>
+            }
+            @if (Model.Lignes.Count == 0) { <tr><td colspan="12" class="se-vide">Aucun exercice voté à ce jour.</td></tr> }
+        </tbody>
+    </table>
+</div>

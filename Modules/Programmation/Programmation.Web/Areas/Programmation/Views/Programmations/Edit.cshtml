@@ -100,7 +100,8 @@ else if (p.Statut == StatutProgrammation.Brouillon && p.TypeVersion != TypeVersi
                                 <div class="sec">
                                     <h6>Pièces jointes</h6>
                                     <p class="aide">Obligatoires : organigramme des rapports hiérarchiques et plan de passation de marchés de l'exercice ;
-                                        à partir de l'année 2, le bilan d'exécution de l'exercice précédent (FIOP 2e partie), en attendant le module Suivi-évaluation.</p>
+                                        à partir de l'année 2, le bilan d'exécution de l'exercice précédent : le bilan annuel validé dans le module
+                                        Suivi-évaluation en tient lieu@(p.BilanSuiviValide ? " (validé pour cet exercice)" : "") ; à défaut, joignez-le ici.</p>
                                     <partial name="_PiecesJointes" model='new PiecesJointesViewModel { Annexes = p.Annexes, Categories = Listes.CategoriesAnnexe, Controleur = "Programmations", IdObjet = p.IdProgrammation, Modifiable = true, DansFormulaire = true }' />
                                 </div>
                             }

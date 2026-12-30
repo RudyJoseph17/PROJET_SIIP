@@ -1,0 +1,66 @@
+@model RapportViewModel
+@{
+    var r = Model.Rapport;
+}
+<div class="card shadow mb-4" id="pieces-jointes">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <span>Pièces jointes (@r.Annexes.Count / @LimitesAnnexes.NombreMax)</span>
+        <a class="btn btn-sm btn-outline-success d-print-none" asp-action="Releve" asp-route-id="@r.IdRapport"><i class="fas fa-file-excel mr-1"></i> Relevé de dépenses pré-rempli</a>
+    </div>
+    <div class="card-body">
+        <div class="alert @(r.ReleveJoint ? "alert-success" : "alert-danger") small">
+            @if (r.ReleveJoint) { <text><i class="fas fa-check mr-1"></i>Relevé de dépenses signé joint.</text> }
+            else { <text><strong>Obligatoire :</strong> le relevé de dépenses (modèle « VF-Canevas Relevé de Dépenses avec Note »). Téléchargez le relevé pré-rempli, faites-le signer, puis téléversez-le ci-dessous en choisissant « Relevé de dépenses signé ».</text> }
+        </div>
+        @if (r.Annexes.Count == 0)
+        {
+            <p class="se-vide small">Aucune pièce jointe.</p>
+        }
+        else
+        {
+            <ul class="list-group list-group-flush small mb-3">
+                @foreach (var a in r.Annexes)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span>
+                            <span class="badge @(a.Categorie == CategorieAnnexe.Releve ? "badge-success" : "badge-light") mr-1">@CategorieAnnexe.Libelle(a.Categorie)</span>
+                            <a asp-action="Annexe" asp-route-id="@r.IdRapport" asp-route-idAnnexe="@a.IdAnnexe">@a.NomFichier</a>
+                            <span class="text-muted">(@((a.Taille / 1048576m).ToString("0.0", Format.Fr)) Mo · @a.AjoutePar · @Format.D(a.DateAjout))</span>
+                            @if (!string.IsNullOrWhiteSpace(a.Description)) { <span class="text-muted"> — @a.Description</span> }
+                        </span>
+                        @if (Model.PeutModifier)
+                        {
+                            <form method="post" asp-action="SupprimerPiece" asp-route-id="@r.IdRapport" class="d-print-none">
+                                <input type="hidden" name="idAnnexe" value="@a.IdAnnexe" />
+                                <button class="btn btn-sm btn-link text-danger" title="Retirer"><i class="fas fa-times"></i></button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+        @if (Model.PeutModifier && r.Annexes.Count < LimitesAnnexes.NombreMax)
+        {
+            <form method="post" asp-action="AjouterPieces" asp-route-id="@r.IdRapport" enctype="multipart/form-data" class="d-print-none">
+                <div class="form-row">
+                    <div class="col-md-4 mb-2">
+                        <label class="small font-weight-bold" for="categorie">Type de pièce</label>
+                        <select class="form-control form-control-sm" name="categorie" id="categorie">
+                            <option value="@CategorieAnnexe.Releve" selected="@(!r.ReleveJoint)">Relevé de dépenses signé (obligatoire)</option>
+                            <option value="@CategorieAnnexe.Autre" selected="@r.ReleveJoint">Autre pièce justificative</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <label class="small font-weight-bold" for="fichiers">Fichiers (20 Mo chacun au maximum)</label>
+                        <input type="file" class="form-control-file" name="fichiers" id="fichiers" multiple accept="@LimitesAnnexes.Accept" />
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <label class="small font-weight-bold" for="description">Description (facultative)</label>
+                        <input type="text" class="form-control form-control-sm" name="description" id="description" maxlength="300" />
+                    </div>
+                </div>
+                <button class="btn btn-sm btn-outline-primary"><i class="fas fa-upload mr-1"></i> Ajouter</button>
+            </form>
+        }
+    </div>
+</div>

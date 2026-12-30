@@ -55,6 +55,31 @@ EXCEPTION
 END;
 /
 
+-- Lien avec le module Suivi-évaluation, installé après celui-ci : F_SE_BILAN_ANNUEL_VALIDE est appelée par SQL
+-- dynamique. Renvoie 1 si le bilan annuel de l'exercice est validé par la DSEIP, 0 sinon, NULL si le module
+-- Suivi-évaluation n'est pas installé (les contrôles qui en dépendent sont alors ignorés).
+CREATE OR REPLACE FUNCTION f_pr_bilan_suivi (p_id_dossier IN NUMBER, p_exercice IN VARCHAR2) RETURN NUMBER IS
+    v_nb PLS_INTEGER;
+    v    NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO v_nb FROM user_objects WHERE object_name = 'F_SE_BILAN_ANNUEL_VALIDE' AND object_type = 'FUNCTION';
+    IF v_nb = 0 OR p_exercice IS NULL THEN
+        RETURN NULL;
+    END IF;
+    EXECUTE IMMEDIATE 'BEGIN :r := f_se_bilan_annuel_valide(:d, :e); END;' USING OUT v, IN p_id_dossier, IN p_exercice;
+    RETURN v;
+EXCEPTION
+    WHEN OTHERS THEN RETURN NULL;
+END;
+/
+
+-- Exercice précédent : « 2026-2027 » -> « 2025-2026 »
+CREATE OR REPLACE FUNCTION f_pr_exercice_precedent (p_exercice IN VARCHAR2) RETURN VARCHAR2 DETERMINISTIC IS
+BEGIN
+    RETURN (f_pr_debut_exercice(p_exercice) - 1) || '-' || f_pr_debut_exercice(p_exercice);
+END;
+/
+
 CREATE OR REPLACE TYPE BODY t_pr_trim AS
     MEMBER FUNCTION total RETURN NUMBER IS
     BEGIN
@@ -538,9 +563,12 @@ CREATE OR REPLACE TYPE BODY t_pr_programmation AS
         IF v_nb = 0 THEN manque(9, 'Pièce jointe : organigramme des rapports hiérarchiques'); END IF;
         SELECT COUNT(*) INTO v_nb FROM tb_pr_annexe a WHERE a.id_programmation = SELF.id_programmation AND a.categorie = 'PPM';
         IF v_nb = 0 THEN manque(9, 'Pièce jointe : plan de passation de marchés de l''exercice'); END IF;
+        -- Bilan d'exécution de l'exercice précédent : le bilan annuel validé du module Suivi-évaluation en tient lieu
         IF v_an > 1 THEN
             SELECT COUNT(*) INTO v_nb FROM tb_pr_annexe a WHERE a.id_programmation = SELF.id_programmation AND a.categorie = 'BILAN';
-            IF v_nb = 0 THEN manque(9, 'Pièce jointe : bilan d''exécution de l''exercice précédent'); END IF;
+            IF v_nb = 0 AND NVL(f_pr_bilan_suivi(id_dossier, f_pr_exercice_precedent(exercice)), 0) = 0 THEN
+                manque(9, 'Bilan d''exécution de l''exercice précédent : bilan annuel validé (Suivi-évaluation) ou pièce jointe');
+            END IF;
         END IF;
 
         RETURN SUBSTR(v_res, 1, 4000);

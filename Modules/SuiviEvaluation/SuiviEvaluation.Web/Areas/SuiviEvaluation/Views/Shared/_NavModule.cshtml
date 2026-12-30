@@ -1,0 +1,27 @@
+@* Onglets du module Suivi-évaluation *@
+@{
+    var u = ViewData["Utilisateur"] as ContexteUtilisateur;
+    var controleur = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Actif(string c, string? a = null) => controleur == c && (a is null || action == a) ? "active" : "";
+}
+<ul class="nav nav-tabs mb-4 d-print-none">
+    <li class="nav-item">
+        <a class="nav-link @(controleur == "Projets" && action != "AExaminer" ? "active" : "")" asp-controller="Projets" asp-action="Index"><i class="fas fa-tasks mr-1"></i> Projets en exécution</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(controleur == "Rapports" ? "active" : "")" asp-controller="Rapports" asp-action="Index" asp-route-id=""><i class="fas fa-file-alt mr-1"></i> Rapports et bilans</a>
+    </li>
+    @if (u?.EstUep == true || u?.EstAdmin == true)
+    {
+        <li class="nav-item">
+            <a class="nav-link @Actif("Projets", "AExaminer")" asp-controller="Projets" asp-action="AExaminer"><i class="fas fa-inbox mr-1"></i> À examiner (UEP)</a>
+        </li>
+    }
+    @if (u?.EstMpce == true)
+    {
+        <li class="nav-item">
+            <a class="nav-link @Actif("Grilles")" asp-controller="Grilles" asp-action="Index"><i class="fas fa-clipboard-list mr-1"></i> Grilles DSEIP</a>
+        </li>
+    }
+</ul>

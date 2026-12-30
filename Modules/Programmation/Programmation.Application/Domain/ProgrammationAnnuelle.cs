@@ -99,6 +99,8 @@ public class ProgrammationAnnuelle
     public int NbAnnexes { get; set; }
     public int NbGrilles { get; set; }
     public int NbVersionsEnCours { get; set; }
+    /// <summary>Bilan annuel de l'exercice précédent validé dans le module Suivi-évaluation (tient lieu de pièce jointe « bilan »).</summary>
+    public bool BilanSuiviValide { get; set; }
 
     // Vote en vigueur
     public int? IdVote { get; set; }

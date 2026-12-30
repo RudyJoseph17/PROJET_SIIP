@@ -1,0 +1,57 @@
+@model ProjetViewModel
+@{
+    var p = Model.Projet;
+    var s = Model.Synthese;
+    var d = Model.Donnees;
+    ViewData["Title"] = p.TitreProjet;
+    ViewData["Subtitle"] = $"{p.CodeDossier} · {p.MinistereInstitution ?? p.Ministere} · coût {Format.M(p.CoutTotal)} HTG · démarrage {Format.D(p.DateDemarrage)}";
+    var ex = Model.Exercice;
+}
+@section Styles { <partial name="_Styles" /> }
+
+<partial name="_NavModule" />
+<partial name="_BoutonsProjet" model="Model" />
+
+<form method="get" class="form-inline mb-3 d-print-none">
+    <input type="hidden" name="id" value="@p.IdDossier" />
+    <label class="small font-weight-bold mr-2" for="exercice">Exercice de référence</label>
+    <select class="form-control form-control-sm mr-2" id="exercice" name="exercice" onchange="this.form.submit()">
+        @foreach (var e in d.ExercicesEchus) { <option selected="@(e == ex)">@e</option> }
+    </select>
+    <span class="small text-muted">Les colonnes « exercice » des tableaux FIOP portent sur cet exercice, « antérieurs » sur les précédents.</span>
+</form>
+
+<div class="card shadow mb-4" id="situation">
+    <div class="card-header py-3">Situation financière du projet sur plusieurs exercices</div>
+    <div class="card-body">
+        @foreach (var src in d.Sources.Where(x => Sources.Par(x.Source) is not null).OrderBy(x => Sources.Toutes.ToList().FindIndex(t => t.Code == x.Source)))
+        {
+            var code = src.Source;
+            <partial name="_Situation" model='(Model, "Financement " + Sources.Libelle(code), (string?)code, s.SituationFinanciere(c => c == code))' />
+        }
+        <partial name="_Situation" model='(Model, "Total des sources", (string?)null, s.SituationFinanciere(Synthese.Tout))' />
+        <p class="small text-muted mb-0">1re ligne : solde antérieur = coût du projet (prévision de la source) ; ensuite, solde de fin de l'exercice précédent.
+            Requête ou AP : autorisations soumises ou validées. Décaissement : autorisations validées par l'UEP. Dépenses justifiées : dépenses validées.
+            Les chèques non retrouvés sont saisis par l'Analyste DSEIP.</p>
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">Bilan physique et financier du projet (FIOP 2e partie, exercice @ex)</div>
+    <div class="card-body">
+        <h6 class="se-sous">42. Avancement physique des activités du projet <span class="se-chip">Bilan #14</span></h6>
+        <partial name="_LignesPhysiques" model='("Quantité prévue", "Exercices antérieurs", "Exercice " + ex, s.PhysiqueProjet(ex))' />
+        <p class="small text-muted">Réalisations issues des rapports trimestriels validés.</p>
+        <h6 class="se-sous">43. Avancement financier des activités du projet <span class="se-chip">Bilan #15</span></h6>
+        <partial name="_LignesFinancieres" model='("Activités", "Montant prévu", "Dépenses exercices antérieurs", "Dépenses exercice " + ex, s.FinancierProjet(ex), false, true)' />
+        <h6 class="se-sous">44. Avancement du budget total du projet sur financement national <span class="se-chip">Bilan #16 et #17</span></h6>
+        <partial name="_LignesFinancieres" model='("Rubriques de dépenses", "Montant prévu", "Dépenses exercices antérieurs", "Dépenses exercice " + ex, s.ParRubrique(ex, "RN"), false, false)' />
+        <h6 class="se-sous">45. Avancement du budget total du projet sur financement externe <span class="se-chip">Bilan #18 et #19</span></h6>
+        <partial name="_LignesFinancieres" model='("Rubriques de dépenses", "Montant prévu", "Dépenses exercices antérieurs", "Dépenses exercice " + ex, s.ParRubrique(ex, "RE"), false, false)' />
+        <h6 class="se-sous">46. Avancement du budget total du projet (national et externe) <span class="se-chip">Bilan #20 et #21</span></h6>
+        <partial name="_LignesFinancieres" model='("Rubriques de dépenses", "Montant prévu", "Dépenses exercices antérieurs", "Dépenses exercice " + ex, s.ParRubrique(ex), false, false)' />
+        <p class="small text-muted mb-0">Montant prévu : Banque de projets (coût par article et par activité) ; pour le financement national ou externe, au prorata des sources du dossier.</p>
+    </div>
+</div>
+
+<partial name="_PartieAnnuelle" model="Model" />

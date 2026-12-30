@@ -23,7 +23,9 @@ namespace InvestissementsPublics.Starter.Web.Data
             // =========================
             // Module IdentificationProjet : UEP (examen sectoriel) ; MPCE/DIP : DIP (consultation),
             // DIP_ANALYSTE, DIP_CHEF_SERVICE, DIP_DIRECTEUR (circuit de la grille d'analyse)
-            var roles = new[] { "Gestionnaire systeme", "Admin", "UEP", "DIP", "DIP_ANALYSTE", "DIP_CHEF_SERVICE", "DIP_DIRECTEUR" };
+            // Module Suivi-évaluation : DSEIP_ANALYSTE, SESPIP_CHEF_SERVICE, DSEIP_DIRECTEUR (grille de la DSEIP)
+            var roles = new[] { "Gestionnaire systeme", "Admin", "UEP", "DIP", "DIP_ANALYSTE", "DIP_CHEF_SERVICE", "DIP_DIRECTEUR",
+                                "DSEIP_ANALYSTE", "SESPIP_CHEF_SERVICE", "DSEIP_DIRECTEUR" };
 
             foreach (var roleName in roles)
             {

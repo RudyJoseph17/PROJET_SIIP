@@ -1,0 +1,110 @@
+@* Tableaux de la 3e partie de la FIOP (tranche annuelle, n° 44 à 50) : lecture seule, programmation validée de l'exercice *@
+@model ProjetViewModel
+@{
+    var d = Model.Donnees;
+    var ex = Model.Exercice;
+    var prog = d.Programmation(ex);
+    var vote = d.Exercice(ex);
+    var groupes = d.Nomenclature.Where(r => r.Groupe is null).OrderBy(r => r.Ordre).ToList();
+    string? GroupeDe(string? art) => d.Article(art)?.Groupe;
+}
+@if (prog is null)
+{
+    <div class="alert alert-warning small">Aucune programmation validée pour l'exercice @ex.</div>
+    return;
+}
+<div class="card shadow mb-4">
+    <div class="card-header py-3">Tranche annuelle @ex (FIOP 3e partie) <span class="se-chip">Programmation validée · lecture seule</span></div>
+    <div class="card-body">
+        <h6 class="se-sous">44. Dépenses prévisionnelles de l'exercice <span class="se-chip">Annuel #22</span></h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered se-table" style="max-width:48rem">
+                <thead class="thead-light"><tr><th>Ressources</th><th>Sources</th><th>Type</th><th class="num">Prévisions totales (voté)</th><th class="num">Poids</th></tr></thead>
+                <tbody>
+                    @foreach (var src in Sources.Toutes)
+                    {
+                        var v = vote?.Montant(src.Code) ?? 0;
+                        <tr><td>@(src.EstRn ? "Nationales" : "Externes")</td><td>@src.Libelle</td><td>@src.Type</td><td class="num">@Format.M(v)</td><td class="calc">@Format.P(vote is null || vote.Total == 0 ? null : v / vote.Total)</td></tr>
+                    }
+                    <tr class="se-total"><td colspan="3">Montant total</td><td class="num">@Format.M(vote?.Total ?? 0)</td><td class="num">100 %</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h6 class="se-sous">45. Coût d'exécution des activités <span class="se-chip">Annuel #23</span></h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered se-table">
+                <thead class="thead-light"><tr><th>#</th><th>Activités</th><th>Unité</th><th class="num">Quantité</th><th class="num">Coût unitaire</th><th class="num">Total (RN + RE)</th><th class="num">Ressources nationales</th><th class="num">Ressources externes</th></tr></thead>
+                <tbody>
+                    @foreach (var a in prog.Activites)
+                    {
+                        <tr><td>@a.NoActivite.ToString("00")</td><td>@(a.Titre ?? d.TitreActivite(a.NoActivite))</td><td>@a.Unite</td><td class="num">@Format.Q(a.Quantite)</td><td class="num">@Format.M(a.CoutUnitaire)</td>
+                            <td class="calc">@Format.M(a.Cout)</td><td class="num">@Format.M(prog.CoutActivite(a.NoActivite, Sources.EstRn))</td><td class="num">@Format.M(prog.CoutActivite(a.NoActivite, Sources.EstRe))</td></tr>
+                    }
+                    <tr class="se-total"><td colspan="5">Coût total de la tranche annuelle</td><td class="num">@Format.M(prog.Total)</td>
+                        <td class="num">@Format.M(prog.Activites.Sum(a => prog.CoutActivite(a.NoActivite, Sources.EstRn)))</td><td class="num">@Format.M(prog.Activites.Sum(a => prog.CoutActivite(a.NoActivite, Sources.EstRe)))</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h6 class="se-sous">46. Chronogramme d'exécution des activités <span class="se-chip">Annuel #24</span></h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered se-table">
+                <thead class="thead-light"><tr><th>#</th><th>Activités</th>@foreach (var m in Calendrier.Mois) { <th>@m</th> }</tr></thead>
+                <tbody>
+                    @foreach (var a in prog.Activites)
+                    {
+                        <tr><td>@a.NoActivite.ToString("00")</td><td>@(a.Titre ?? d.TitreActivite(a.NoActivite))</td>
+                            @for (var m = 1; m <= 12; m++) { <td class="@(a.MoisActif(m) ? "on" : "")"></td> }</tr>
+                    }
+                    <tr class="se-total"><td colspan="2">Coût prévisionnel par trimestre</td>
+                        @for (var q = 1; q <= 4; q++) { <td colspan="3" class="num">@Format.M(prog.Activites.Sum(a => a.Trimestre(q)))</td> }</tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h6 class="se-sous">47. Voies et moyens pour la réalisation des activités <span class="se-chip">Annuel #25 à #30</span></h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered se-table">
+                <thead class="thead-light"><tr><th>Article budgétaire</th><th>Détail</th><th>Activité</th><th class="num">Total</th>@foreach (var src in Sources.Toutes) { <th class="num">@src.Code</th> }</tr></thead>
+                <tbody>
+                    @foreach (var g in groupes)
+                    {
+                        var lignes = prog.Moyens.Where(m => GroupeDe(m.Rubrique) == g.Code).ToList();
+                        if (lignes.Count == 0) { continue; }
+                        <tr class="se-groupe"><td colspan="@(4 + Sources.Toutes.Count)">@g.Code - @g.Libelle</td></tr>
+                        @foreach (var m in lignes)
+                        {
+                            <tr><td>@d.LibelleArticle(m.Rubrique)</td><td>@m.Detail</td><td>@m.NoActivite?.ToString("00")</td><td class="calc">@Format.M(m.Total)</td>
+                                @foreach (var src in Sources.Toutes) { <td class="num">@Format.M(m.Montant(src.Code))</td> }</tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <h6 class="se-sous">48 à 50. Calendrier prévisionnel d'utilisation des ressources financières <span class="se-chip">Annuel #31 à #37</span></h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered se-table" style="max-width:56rem">
+                <thead class="thead-light"><tr><th>Rubriques de dépenses</th><th>Ressources</th><th class="num">1er trim.</th><th class="num">2e trim.</th><th class="num">3e trim.</th><th class="num">4e trim.</th><th class="num">Total</th></tr></thead>
+                <tbody>
+                    @foreach (var g in groupes)
+                    {
+                        foreach (var cat in new[] { "RN", "RE" })
+                        {
+                            var c = prog.Calendrier.FirstOrDefault(x => x.Groupe == g.Code && x.Categorie == cat);
+                            if (c is null) { continue; }
+                            <tr><td>@g.Code - @g.Libelle</td><td>@cat</td>@for (var q = 1; q <= 4; q++) { <td class="num">@Format.M(c.Trimestre(q))</td> }
+                                <td class="calc">@Format.M(Enumerable.Range(1, 4).Sum(q => c.Trimestre(q)))</td></tr>
+                        }
+                    }
+                    @foreach (var cat in new[] { "RN", "RE" })
+                    {
+                        <tr class="se-total"><td colspan="2">Total @cat</td>@for (var q = 1; q <= 4; q++) { var qq = q; <td class="num">@Format.M(prog.Calendrier.Where(x => x.Categorie == cat).Sum(x => x.Trimestre(qq)))</td> }
+                            <td class="num">@Format.M(prog.Calendrier.Where(x => x.Categorie == cat).Sum(x => Enumerable.Range(1, 4).Sum(q => x.Trimestre(q))))</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

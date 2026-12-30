@@ -1,0 +1,18 @@
+@model (string Prevu, string Precedent, string Actuel, IReadOnlyList<LignePhysique> Lignes)
+<div class="table-responsive">
+    <table class="table table-sm table-bordered se-table mb-2">
+        <thead class="thead-light">
+            <tr><th>#</th><th>Activité</th><th>Unité</th><th class="num">@Model.Prevu</th><th class="num">@Model.Precedent</th><th class="num">@Model.Actuel</th>
+                <th class="num">Réalisation cumulée</th><th class="num">Écart</th><th class="num">%</th></tr>
+            <tr class="se-num"><th></th><th></th><th style="text-align:left">1</th><th>2</th><th>3</th><th>4</th><th>5 = 3 + 4</th><th>6 = 2 - 5</th><th>7 = 5 / 2</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var l in Model.Lignes)
+            {
+                <tr><td>@l.No.ToString("00")</td><td>@l.Activite</td><td>@l.Unite</td><td class="num">@Format.Q(l.Prevu)</td><td class="num">@Format.Q(l.Precedent)</td>
+                    <td class="num">@Format.Q(l.Actuel)</td><td class="calc">@Format.Q(l.Cumul)</td><td class="calc">@Format.Q(l.Ecart)</td><td class="calc">@Format.P(l.Pourcentage)</td></tr>
+            }
+            @if (Model.Lignes.Count == 0) { <tr><td colspan="9" class="se-vide">Aucune activité.</td></tr> }
+        </tbody>
+    </table>
+</div>

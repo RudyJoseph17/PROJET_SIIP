@@ -1,0 +1,255 @@
+@* Corps d'un rapport trimestriel (Guide 7) ou d'un bilan annuel (Guide 8) ; Edition = champs de saisie, sinon texte *@
+@model (RapportViewModel Vm, bool Edition)
+@{
+    var vm = Model.Vm;
+    var r = vm.Rapport;
+    var d = vm.Projet.Donnees;
+    var s = vm.Projet.Synthese;
+    var p = d.Projet;
+    var ed = Model.Edition;
+    var ex = r.Exercice;
+    var t = r.Trimestre ?? 1;
+    var annuel = r.EstAnnuel;
+    var entetesFin = new[] { annuel ? "Coût total" : "Coût total du projet", annuel ? "Décaissements exercices précédents" : "Décaissements précédents",
+                             annuel ? "Décaissement exercice actuel" : "Dernier décaissement", "Décaissements cumulés", "Solde financier", "Taux de financement" };
+    var entetesAbs = new[] { "Décaissements cumulés", annuel ? "Dépenses exercices précédents" : "Dépenses précédentes",
+                             annuel ? "Dépenses exercice actuel" : "Dépenses actuelles", "Dépenses cumulées", "Valeur en livre", "Taux d'absorption" };
+    var finPeriode = annuel ? Calendrier.FinExercice(ex) : Calendrier.FinTrimestre(ex, t);
+    var ecoule = p.DateDemarrage is { } dd ? Math.Min(p.DureeMois, Calendrier.MoisEntre(dd, finPeriode)) : 0;
+    var nomTrim = Calendrier.NomTrimestre(t);
+}
+@functions {
+    // Zone de texte d'une section (CLE de TB_SE_RAPPORT.TEXTES)
+    private async Task Texte(RapportViewModel vm, bool ed, string cle)
+    {
+        var sec = SectionsRapport.Par(vm.Rapport.TypeRapport, cle)!;
+        var obligatoire = sec.Obligatoire && (!sec.SiRessourcesExternes || vm.RessourcesExternes);
+        var val = vm.Rapport.Texte(cle);
+        <div class="form-group">
+            <label class="small font-weight-bold @(obligatoire ? "" : "text-muted")" for="t_@cle">@sec.Libelle@(obligatoire ? " *" : "")</label>
+            @if (ed)
+            {
+                <textarea class="form-control form-control-sm" id="t_@cle" name="t_@cle" rows="3">@val</textarea>
+            }
+            else
+            {
+                <div class="se-ro">@(string.IsNullOrWhiteSpace(val) ? "—" : val)</div>
+            }
+        </div>
+        await Task.CompletedTask;
+    }
+}
+
+<div class="card shadow mb-4">
+    <div class="card-body text-center">
+        <div class="font-weight-bold">@p.MinistereInstitution</div>
+        <div class="small text-muted">UEP @p.Ministere</div>
+        <div class="font-weight-bold mt-2">@p.TitreProjet</div>
+        <div class="font-weight-bold">@(annuel ? $"Bilan annuel de projet · exercice {ex}" : $"Rapport du {nomTrim} de l'exercice {ex}")</div>
+        <div class="small text-muted">Code PIP @(d.Exercice(ex)?.CodePip ?? p.CodePip ?? "—") · date d'élaboration : @(r.DateSoumission is null ? "à la soumission" : Format.D(r.DateSoumission))</div>
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">1. Brève description du projet <span class="se-chip">Repris du dossier (Banque de projets)</span></div>
+    <div class="card-body">
+        <h6 class="se-sous">1.1 Préambule : justification, contexte, localisation, bénéficiaires</h6>
+        <div class="se-ro mb-2">@(p.Justification ?? "—")@(string.IsNullOrWhiteSpace(p.PopulationDescription) ? "" : "\nBénéficiaires : " + p.PopulationDescription)</div>
+        <h6 class="se-sous">1.2 Les objectifs</h6>
+        <div class="se-ro mb-2">Objectif général du projet : @(p.ObjectifGeneral ?? "—")@if (d.Objectifs.Count > 0) {<text>
+Objectifs spécifiques :
+</text>@string.Join("\n", d.Objectifs.Select(o => "• " + o.Texte))}</div>
+        <h6 class="se-sous">1.3 Résultats attendus</h6>
+        <div class="se-ro mb-2">@(d.Extrants.Count == 0 ? "—" : string.Join("\n", d.Extrants.Select(x => "• " + x.Extrant + (string.IsNullOrWhiteSpace(x.Indicateur) ? "" : " (IOV : " + x.Indicateur + ")"))))</div>
+        @if (annuel)
+        {
+            <h6 class="se-sous">1.4 Financements et sources <span class="se-chip">Calculé</span></h6>
+            <div class="se-ro mb-2">1.4.1 Coût prévisionnel total : @Format.M(p.CoutTotal) HTG
+1.4.2 Ressources nationales : @Format.M(p.CoutRn) HTG ; ressources externes : @Format.M(p.CoutRe) HTG
+@string.Join("\n", d.Sources.Select(x => "• " + Sources.Libelle(x.Source) + (string.IsNullOrWhiteSpace(x.Bailleurs) ? "" : " (" + x.Bailleurs + ")") + " : " + Format.M(x.Prevision) + " HTG"))</div>
+            await Texte(vm, ed, "N143");
+            <h6 class="se-sous">1.5 Durée totale du projet <span class="se-chip">Calculé</span></h6>
+            <div class="se-ro mb-2">Démarrage effectif : @Format.D(p.DateDemarrage) · achèvement prévu : @Format.D(p.DateFinPrevue) · temps écoulé : @Calendrier.Duree(ecoule) au @Format.D(finPeriode)</div>
+        }
+        else
+        {
+            <h6 class="se-sous">1.4 Durée du projet <span class="se-chip">Calculé</span></h6>
+            <div class="se-ro mb-2">1.4.1 Démarrage effectif : @Format.D(p.DateDemarrage) · achèvement prévu : @Format.D(p.DateFinPrevue)
+1.4.2 Temps écoulé : @Calendrier.Duree(ecoule) à la fin du trimestre
+1.4.3 Temps restant : @Calendrier.Duree(Math.Max(0, p.DureeMois - ecoule))</div>
+            <h6 class="se-sous">1.5 Financements et sources <span class="se-chip">Calculé</span></h6>
+            <div class="se-ro mb-2">1.5.1 Ressources nationales : @Format.M(p.CoutRn) HTG
+1.5.2 Ressources externes : @Format.M(p.CoutRe) HTG
+@string.Join("\n", d.Sources.Select(x => "• " + Sources.Libelle(x.Source) + (string.IsNullOrWhiteSpace(x.Bailleurs) ? "" : " (" + x.Bailleurs + ")") + " : " + Format.M(x.Prevision) + " HTG"))</div>
+            await Texte(vm, ed, "N151");
+        }
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">2. Résumé des opérations financières (R.O.F.) : du démarrage @(annuel ? "au 30 septembre " + (Calendrier.Debut(ex) + 1) : "à la fin du " + nomTrim) <span class="se-chip">Calculé à partir des autorisations et des dépenses validées</span></div>
+    <div class="card-body">
+        <h6 class="se-section">2.1 Taux de financement</h6>
+        <div class="se-sous">2.1.1 Ressources nationales</div>
+        <partial name="_Tableau6" model='(entetesFin, annuel ? s.FinancementAnnuel(ex, "RN") : s.FinancementCumule(ex, t, "RN"))' />
+        <div class="se-sous">2.1.2 Ressources externes</div>
+        <partial name="_Tableau6" model='(entetesFin, annuel ? s.FinancementAnnuel(ex, "RE") : s.FinancementCumule(ex, t, "RE"))' />
+        @if (annuel)
+        {
+            <div class="se-sous">2.1.3 Ressources nationales et externes</div>
+            <partial name="_Tableau6" model='(entetesFin, s.FinancementAnnuel(ex, null))' />
+            await Texte(vm, ed, "N214");
+        }
+        else { await Texte(vm, ed, "N213"); }
+
+        <h6 class="se-section">2.2 Taux d'absorption</h6>
+        <div class="se-sous">2.2.1 Ressources nationales</div>
+        <partial name="_Tableau6" model='(entetesAbs, annuel ? s.AbsorptionAnnuelle(ex, "RN") : s.AbsorptionCumulee(ex, t, "RN"))' />
+        <div class="se-sous">2.2.2 Ressources externes</div>
+        <partial name="_Tableau6" model='(entetesAbs, annuel ? s.AbsorptionAnnuelle(ex, "RE") : s.AbsorptionCumulee(ex, t, "RE"))' />
+        @if (annuel)
+        {
+            <div class="se-sous">2.2.3 Ressources nationales et externes</div>
+            <partial name="_Tableau6" model='(entetesAbs, s.AbsorptionAnnuelle(ex, null))' />
+            await Texte(vm, ed, "N224");
+
+            <h6 class="se-section">2.3 État d'avancement financier des activités du projet</h6>
+            <div class="se-sous">2.3.1 Ressources nationales</div>
+            <partial name="_LignesFinancieres" model='("Activités", "Prévision totale", "Dépenses exercices précédents", "Dépenses exercice actuel", s.FinancierProjet(ex, "RN"), true, true)' />
+            <div class="se-sous">2.3.2 Ressources externes</div>
+            <partial name="_LignesFinancieres" model='("Activités", "Prévision totale", "Dépenses exercices précédents", "Dépenses exercice actuel", s.FinancierProjet(ex, "RE"), true, true)' />
+            <div class="se-sous">2.3.3 Ressources nationales et externes</div>
+            <partial name="_LignesFinancieres" model='("Activités", "Prévision totale", "Dépenses exercices précédents", "Dépenses exercice actuel", s.FinancierProjet(ex), true, true)' />
+            await Texte(vm, ed, "N234");
+
+            var balance = s.Balance(r);
+            var restants = s.ExercicesRestants(ex);
+            <h6 class="se-section">Répartition de la balance prévisionnelle par source et par exercice fiscal restant <span class="se-chip se-chip-saisie">Saisie</span></h6>
+            <p class="small text-muted">Balance = prévision totale de la source − décaissements cumulés au 30 septembre. Sans saisie, le premier exercice restant reprend les montants votés. La répartition doit égaler la balance (contrôle bloquant).</p>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered se-table">
+                    <thead class="thead-light"><tr><th>Source</th><th class="num">Balance prévisionnelle</th>@foreach (var e in restants) { <th class="num">@e</th> }<th class="num">Total réparti</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in balance)
+                        {
+                            <tr><td>@l.Source.Libelle (@l.Source.Categorie)</td><td class="num">@Format.M(l.Balance)</td>
+                                @foreach (var (e, mt) in l.Repartition)
+                                {
+                                    <td class="num">@if (ed) { <input type="number" min="0" step="0.01" class="form-control form-control-sm text-right" name="b_@(l.Source.Code)_@e" value="@Format.Saisie(mt)" aria-label="@l.Source.Libelle @e" /> } else { @Format.M(mt) }</td>
+                                }
+                                <td class="calc @(l.Equilibree ? "" : "text-danger")">@Format.M(l.TotalReparti)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else { await Texte(vm, ed, "N223"); }
+    </div>
+</div>
+
+@if (!annuel)
+{
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">3. Analyse du @nomTrim de l'exercice @ex</div>
+        <div class="card-body">
+            <h6 class="se-section">3.2 Taux de financement de l'exercice <span class="se-chip">Calculé</span></h6>
+            <div class="se-sous">3.2.1 Ressources nationales</div>
+            <partial name="_Tableau6" model='(new[] { "Prévision de l\u0027exercice", "Décaissements précédents", "Dernier décaissement", "Décaissements cumulés", "Solde financier", "Taux de financement" }, s.FinancementExercice(ex, t, "RN"))' />
+            <div class="se-sous">3.2.2 Ressources externes</div>
+            <partial name="_Tableau6" model='(new[] { "Prévision de l\u0027exercice", "Décaissements précédents", "Dernier décaissement", "Décaissements cumulés", "Solde financier", "Taux de financement" }, s.FinancementExercice(ex, t, "RE"))' />
+            @{ await Texte(vm, ed, "N323"); }
+
+            <h6 class="se-section">3.3 Taux d'absorption de l'exercice <span class="se-chip">Calculé</span></h6>
+            <div class="se-sous">3.3.1 Ressources nationales</div>
+            <partial name="_Tableau6" model='(entetesAbs, s.AbsorptionExercice(ex, t, "RN"))' />
+            <div class="se-sous">3.3.2 Ressources externes</div>
+            <partial name="_Tableau6" model='(entetesAbs, s.AbsorptionExercice(ex, t, "RE"))' />
+            @{ await Texte(vm, ed, "N333"); }
+
+            <h6 class="se-section">3.4 État d'avancement financier de l'exercice par activité <span class="se-chip">Calculé à partir des dépenses</span></h6>
+            <partial name="_LignesFinancieres" model='("Activités", "Coût prévu (exercice)", "Dépenses trimestres antérieurs", "Dépenses trimestre actuel", s.FinancierTrimestre(ex, t), true, true)' />
+            @{ await Texte(vm, ed, "N342"); }
+
+            <h6 class="se-section">3.5 et 3.6 Analyse et état d'avancement physique des activités <span class="se-chip se-chip-saisie">Saisie : réalisation du trimestre</span></h6>
+            <p class="small text-muted">Unité et quantité prévue : programmation validée de l'exercice. Trimestres précédents : rapports validés.</p>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered se-table">
+                    <thead class="thead-light">
+                        <tr><th>#</th><th>Activité (IOV)</th><th>Unité</th><th class="num">Quantité prévue</th><th class="num">Réal. trimestres précédents</th><th class="num">Réal. trimestre actuel *</th>
+                            <th class="num">Réal. cumulée</th><th class="num">Écart</th><th class="num">%</th><th>Résultats obtenus (IOV)</th><th>Causes des écarts</th></tr>
+                        <tr class="se-num"><th></th><th></th><th style="text-align:left">1</th><th>2</th><th>3</th><th>4</th><th>5 = 3 + 4</th><th>6 = 2 - 5</th><th>7 = 5 / 2</th><th></th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var l in s.PhysiqueTrimestre(r))
+                        {
+                            var ph = r.PhysiqueDe(l.No);
+                            <tr><td>@l.No.ToString("00")</td><td>@l.Activite@if (!string.IsNullOrWhiteSpace(l.Indicateur)) { <br /><span class="text-muted">IOV : @l.Indicateur</span> }</td><td>@l.Unite</td>
+                                <td class="num">@Format.Q(l.Prevu)</td><td class="num">@Format.Q(l.Precedent)</td>
+                                <td class="num">@if (ed) { <input type="number" min="0" step="any" class="form-control form-control-sm text-right" name="q_@l.No" value="@Format.Saisie(ph?.Quantite)" aria-label="Réalisation du trimestre, activité @l.No" /> } else { @Format.Q(ph?.Quantite) }</td>
+                                <td class="calc">@Format.Q(l.Cumul)</td><td class="calc">@Format.Q(l.Ecart)</td><td class="calc">@Format.P(l.Pourcentage)</td>
+                                <td>@if (ed) { <input type="text" maxlength="4000" class="form-control form-control-sm" name="r_@l.No" value="@ph?.Resultats" aria-label="Résultats obtenus, activité @l.No" /> } else { @ph?.Resultats }</td>
+                                <td>@if (ed) { <input type="text" maxlength="4000" class="form-control form-control-sm" name="e_@l.No" value="@ph?.Ecarts" aria-label="Causes des écarts, activité @l.No" /> } else { @ph?.Ecarts }</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @{ await Texte(vm, ed, "N362"); }
+        </div>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">4. Récapitulation</div>
+        <div class="card-body">
+            <h6 class="se-sous">4.1 Analyse et commentaires d'ordre général sur l'évolution du projet</h6>
+            @{ await Texte(vm, ed, "R411"); await Texte(vm, ed, "R412"); await Texte(vm, ed, "R413"); await Texte(vm, ed, "R42"); }
+        </div>
+    </div>
+}
+else
+{
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">3. Rapport d'exécution physique (R.E.P.) <span class="se-chip">Calculé à partir des rapports trimestriels validés</span></div>
+        <div class="card-body">
+            <div class="se-sous">3.1.1 Ressources nationales</div>
+            <partial name="_LignesPhysiques" model='("Quantité prévue (durée totale)", "Réalisation exercices précédents", "Réalisation exercice actuel", s.PhysiqueAnnuel(ex, "RN"))' />
+            <div class="se-sous">3.1.2 Ressources externes</div>
+            <partial name="_LignesPhysiques" model='("Quantité prévue (durée totale)", "Réalisation exercices précédents", "Réalisation exercice actuel", s.PhysiqueAnnuel(ex, "RE"))' />
+            <div class="se-sous">3.1.3 Ressources nationales et externes</div>
+            <partial name="_LignesPhysiques" model='("Quantité prévue (durée totale)", "Réalisation exercices précédents", "Réalisation exercice actuel", s.PhysiqueAnnuel(ex))' />
+            <p class="small text-muted">3.1.1 et 3.1.2 listent les activités financées par chaque type de ressources (les quantités ne se répartissent pas entre RN et RE).</p>
+            @{ await Texte(vm, ed, "N314"); }
+
+            <h6 class="se-section">3.1 (bis) État d'avancement physique des activités du projet (sur la durée totale) <span class="se-chip se-chip-saisie">Saisie</span></h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered se-table">
+                    <thead class="thead-light"><tr><th>Description des activités du projet</th><th>Résultats attendus</th><th>Résultats obtenus *</th><th>Remarques</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in d.Activites)
+                        {
+                            var ph = r.PhysiqueDe(a.Ordre);
+                            <tr><td>@a.Ordre.ToString("00"). @a.Titre</td><td>@a.Resultats</td>
+                                <td>@if (ed) { <textarea rows="2" maxlength="4000" class="form-control form-control-sm" name="r_@a.Ordre" aria-label="Résultats obtenus, activité @a.Ordre">@ph?.Resultats</textarea> } else { <span class="se-texte">@ph?.Resultats</span> }</td>
+                                <td>@if (ed) { <textarea rows="2" maxlength="4000" class="form-control form-control-sm" name="m_@a.Ordre" aria-label="Remarques, activité @a.Ordre">@ph?.Remarques</textarea> } else { <span class="se-texte">@ph?.Remarques</span> }</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">4. Perspective : justification de la poursuite des activités du projet</div>
+        <div class="card-body">
+            @{ await Texte(vm, ed, "P41A"); await Texte(vm, ed, "P41B"); await Texte(vm, ed, "P41C"); await Texte(vm, ed, "P41D"); }
+            <p class="small text-muted mb-0">La section 4.2 du guide (plan d'opération de l'exercice suivant) est retirée.</p>
+        </div>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">5. Commentaires et recommandations</div>
+        <div class="card-body">
+            <h6 class="se-sous">5.1 Analyse et commentaires d'ordre général sur l'évolution du projet</h6>
+            @{ await Texte(vm, ed, "C511"); await Texte(vm, ed, "C512"); await Texte(vm, ed, "C513"); await Texte(vm, ed, "C52"); }
+        </div>
+    </div>
+}

@@ -1,0 +1,21 @@
+@* Les quatre boutons de la vue détaillée (Autorisations, Dépenses, Bilan trimestriel, Bilan annuel) *@
+@model ProjetViewModel
+@{
+    var p = Model.Projet;
+    var actif = ViewContext.RouteData.Values["controller"]?.ToString();
+    var type = Context.Request.Query["type"].ToString();
+}
+<div class="d-flex flex-wrap align-items-center mb-3 d-print-none" style="gap:.5rem">
+    <a class="btn btn-sm @(actif == "Projets" ? "btn-dark" : "btn-outline-dark")" asp-controller="Projets" asp-action="Details" asp-route-id="@p.IdDossier"><i class="fas fa-table mr-1"></i> Vue détaillée</a>
+    <a class="btn btn-sm @(actif == "Autorisations" ? "btn-primary" : "btn-outline-primary")" asp-controller="Autorisations" asp-action="Index" asp-route-id="@p.IdDossier"><i class="fas fa-stamp mr-1"></i> Autorisations</a>
+    <a class="btn btn-sm @(actif == "Depenses" ? "btn-primary" : "btn-outline-primary")" asp-controller="Depenses" asp-action="Index" asp-route-id="@p.IdDossier"><i class="fas fa-receipt mr-1"></i> Dépenses</a>
+    @if (p.DemarrageValide)
+    {
+        <a class="btn btn-sm @(actif == "Rapports" && type != TypeRapport.Annuel ? "btn-warning" : "btn-outline-warning")" asp-controller="Rapports" asp-action="Index" asp-route-id="@p.IdDossier" asp-route-type="@TypeRapport.Trimestriel"><i class="fas fa-calendar-check mr-1"></i> Bilan trimestriel</a>
+        <a class="btn btn-sm @(actif == "Rapports" && type == TypeRapport.Annuel ? "btn-warning" : "btn-outline-warning")" asp-controller="Rapports" asp-action="Index" asp-route-id="@p.IdDossier" asp-route-type="@TypeRapport.Annuel"><i class="fas fa-book mr-1"></i> Bilan annuel</a>
+    }
+    else
+    {
+        <span class="small text-muted"><i class="fas fa-lock mr-1"></i>Les bilans s'ouvrent quand la date de démarrage effective est validée par l'UEP.</span>
+    }
+</div>

@@ -1,0 +1,22 @@
+@* Tableau « prévu / précédent / actuel / cumul / balance / % » (activités ou rubriques) *@
+@model (string Libelle, string Prevu, string Precedent, string Actuel, IReadOnlyList<LigneFinanciere> Lignes, bool Pourcentage, bool Numeroter)
+<div class="table-responsive">
+    <table class="table table-sm table-bordered se-table mb-2">
+        <thead class="thead-light">
+            <tr><th>@Model.Libelle</th><th class="num">@Model.Prevu</th><th class="num">@Model.Precedent</th><th class="num">@Model.Actuel</th>
+                <th class="num">Cumulées</th><th class="num">Balance</th>@if (Model.Pourcentage) { <th class="num">%</th> }</tr>
+            <tr class="se-num"><th></th><th>1</th><th>2</th><th>3</th><th>4 = 2 + 3</th><th>5 = 1 - 4</th>@if (Model.Pourcentage) { <th>6 = 4 / 1</th> }</tr>
+        </thead>
+        <tbody>
+            @foreach (var l in Model.Lignes)
+            {
+                <tr class="@(l.EstTotal ? "se-total" : l.EstGroupe ? "se-groupe" : "")">
+                    <td style="@(l.EstGroupe || l.EstTotal ? "" : "padding-left:1rem")">@(Model.Numeroter && !l.EstTotal ? l.Cle + ". " : "")@l.Libelle</td>
+                    <td class="num">@Format.M(l.Prevu)</td><td class="num">@Format.M(l.Precedent)</td><td class="num">@Format.M(l.Actuel)</td>
+                    <td class="calc">@Format.M(l.Cumul)</td><td class="calc">@Format.M(l.Balance)</td>
+                    @if (Model.Pourcentage) { <td class="calc">@Format.P(l.Pourcentage)</td> }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -26,6 +26,7 @@ VALIDÉE ──vote du budget (Chef de Service DIP → Directeur DIP)──▶ m
 - **Durée** : l'exercice doit être compris dans la durée du projet. L'année 1 est le premier exercice programmé. Les mois du chronogramme au-delà de la fin du projet sont refusés.
 - **Exercice** : une seule programmation par projet et par exercice. Les nouvelles versions (ajustement, rectification) remplacent la version validée.
 - **Ajustement** : chaque source de financement doit être égale au montant voté en vigueur.
+- **Suivi-évaluation** : l'approbation de la demande de décaissement de l'exercice N exige le bilan annuel de N-1 validé par la DSEIP (sauf au premier exercice ; contrôle ignoré si le module n'est pas installé). Mise à jour d'une base existante : `@00_mise_a_jour_suivi.sql`.
 - **Décaissement** : aucune demande ne peut être créée, soumise ni validée sans programmation validée dont les montants sont égaux, source par source, aux montants votés en vigueur (`F_PR_CONFORME`).
 
 **Après le vote** :
@@ -79,7 +80,7 @@ Les critères sont administrés dans **Critères des grilles** (rôles Admin et 
 | 6. Voies et moyens | Lignes par article de la nomenclature budgétaire et par activité, réparties sur les 7 sources | FIOP 47 |
 | 7. Sources et calendrier | Prévision par source (calculée), calendriers trimestriels RN et RE par grande rubrique, rapprochement avec les activités | FIOP 44, 48-50 |
 | 8. Gestion, suivi, risques | Rôles des parties prenantes du document définitif, comité de gestion, cadres de référence, méthodes et agents de suivi, hypothèses / risques | PO 6-8 |
-| 9. Écarts et pièces jointes | Écarts avec le document définitif par activité (justification obligatoire s'il y en a), pièces jointes : organigramme et PPM obligatoires, bilan d'exécution dès l'année 2 (en attendant le module Suivi-évaluation) ; 10 fichiers de 20 Mo au maximum | Grille PO, décret 2016 |
+| 9. Écarts et pièces jointes | Écarts avec le document définitif par activité (justification obligatoire s'il y en a), pièces jointes : organigramme et PPM obligatoires, bilan d'exécution dès l'année 2 (le bilan annuel validé dans le module Suivi-évaluation en tient lieu) ; 10 fichiers de 20 Mo au maximum | Grille PO, décret 2016 |
 
 Le formulaire calcule les contrôles en direct. Les avertissements non bloquants (salaires au-delà de 20 %, cumul d'une activité au-delà de son coût prévu) sont laissés à l'appréciation de l'analyste.
 

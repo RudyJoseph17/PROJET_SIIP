@@ -1,0 +1,53 @@
+@model DemarrageViewModel
+@{
+    var p = Model.Projet;
+    ViewData["Title"] = "Date de démarrage effective";
+    ViewData["Subtitle"] = $"{p.CodeDossier} · {p.TitreProjet}";
+}
+@section Styles { <partial name="_Styles" /> }
+
+<partial name="_NavModule" />
+
+<div class="card shadow mb-4" style="max-width:44rem">
+    <div class="card-body">
+        @if (Model.ParAdmin)
+        {
+            <div class="alert alert-warning small"><i class="fas fa-user-shield mr-1"></i>La date est @StatutSuivi.Libelle(p.StatutDemarrage).ToLowerInvariant() : seule une modification par l'Admin est possible.</div>
+        }
+        <p class="small">Durée du projet (Banque de projets) : <strong>@Calendrier.Duree(p.DureeMois)</strong>. La date est validée par l'UEP du ministère ;
+            ensuite, seul l'Admin peut la modifier.</p>
+        <form method="post">
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label class="small font-weight-bold" for="date">Date de démarrage effective *</label>
+                    <input type="date" class="form-control" id="date" name="date" required max="@DateTime.Today.ToString("yyyy-MM-dd")" value="@Model.Date?.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="form-group col-md-6">
+                    <label class="small font-weight-bold" for="type">Type d'investissement (FIOP 37) *</label>
+                    <select class="form-control" id="type" name="type" required>
+                        @foreach (var (code, lib) in TypeInvestissement.Valeurs) { <option value="@code" selected="@(code == Model.Type)">@lib</option> }
+                    </select>
+                </div>
+            </div>
+            <p class="small text-muted" id="calc"></p>
+            <button class="btn btn-primary">@(Model.ParAdmin && p.StatutDemarrage == StatutSuivi.Valide ? "Enregistrer" : "Soumettre à l'UEP")</button>
+            <a class="btn btn-link" asp-action="Index">Annuler</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var duree = @p.DureeMois, champ = document.getElementById("date"), sortie = document.getElementById("calc");
+    function maj() {
+        if (!champ.value) { sortie.textContent = ""; return; }
+        var d = new Date(champ.value + "T00:00:00"), fin = new Date(d); fin.setMonth(fin.getMonth() + duree);
+        var auj = new Date(), mois = (auj.getFullYear() - d.getFullYear()) * 12 + auj.getMonth() - d.getMonth() - (auj.getDate() < d.getDate() ? 1 : 0);
+        mois = Math.max(0, Math.min(duree, mois));
+        sortie.textContent = "Achèvement prévu : " + fin.toLocaleDateString("fr-FR") + " · temps écoulé : " + mois + " mois · temps restant : " + (duree - mois) + " mois";
+    }
+    champ.addEventListener("input", maj); maj();
+})();
+</script>
+}

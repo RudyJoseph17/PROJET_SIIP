@@ -1,0 +1,89 @@
+@model AExaminerViewModel
+@{
+    ViewData["Title"] = "À examiner (UEP)";
+    ViewData["Subtitle"] = "Saisies et rapports soumis par les promoteurs de votre ministère";
+}
+@section Styles { <partial name="_Styles" /> }
+
+<partial name="_NavModule" />
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">Dates de démarrage effectives (@Model.Demarrages.Count)</div>
+    <div class="card-body">
+        @if (Model.Demarrages.Count == 0) { <p class="se-vide small mb-0">Aucune.</p> }
+        @foreach (var p in Model.Demarrages)
+        {
+            <div class="border-bottom pb-2 mb-2 small">
+                <strong>@p.CodeDossier</strong> · @p.TitreProjet — démarrage le <strong>@Format.D(p.DateDemarrage)</strong> (@TypeInvestissement.Libelle(p.TypeInvestissement)), saisi par @p.DemarrageSaisiPar
+                <form method="post" asp-action="ActionDemarrage" asp-route-id="@p.IdDossier" class="form-inline mt-1" style="gap:.25rem">
+                    <input type="hidden" name="retour" value="examen" />
+                    <input type="text" name="commentaire" class="form-control form-control-sm" placeholder="Commentaire (obligatoire pour un complément)" style="min-width:20rem" />
+                    <button name="action" value="@ActionSuivi.UepValider" class="btn btn-sm btn-success">Valider</button>
+                    <button name="action" value="@ActionSuivi.UepComplement" class="btn btn-sm btn-outline-warning">Demander un complément</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">Autorisations de paiement (@Model.Autorisations.Count)</div>
+    <div class="card-body">
+        @if (Model.Autorisations.Count == 0) { <p class="se-vide small mb-0">Aucune.</p> }
+        else
+        {
+            <div class="table-responsive"><table class="table table-sm table-bordered se-table">
+                <thead class="thead-light"><tr><th>Projet</th><th>Exercice</th><th>Date</th><th>N° AP</th><th>Source</th><th class="num">Montant</th><th>Contrôles</th><th>Décision</th></tr></thead>
+                <tbody>
+                @foreach (var (a, p) in Model.Autorisations)
+                {
+                    <tr><td>@p.CodeDossier · @p.TitreProjet</td><td>@a.Exercice</td><td>@Format.D(a.DateAutorisation)</td><td>@a.Reference</td><td>@Sources.Libelle(a.Source)</td><td class="num">@Format.M(a.Montant)</td>
+                        <td>@foreach (var m in a.ListeManques) { <div class="@(m.Bloquant ? "text-danger" : "text-muted")">@m.Libelle</div> }</td>
+                        <td><form method="post" asp-controller="Autorisations" asp-action="Action" class="form-inline" style="gap:.25rem">
+                            <input type="hidden" name="idAutorisation" value="@a.IdAutorisation" /><input type="hidden" name="retour" value="examen" />
+                            <input type="text" name="commentaire" class="form-control form-control-sm" placeholder="Commentaire" />
+                            <button name="action" value="@ActionSuivi.UepValider" class="btn btn-sm btn-success">Valider</button>
+                            <button name="action" value="@ActionSuivi.UepComplement" class="btn btn-sm btn-outline-warning">Complément</button></form></td></tr>
+                }
+                </tbody></table></div>
+        }
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">Dépenses (@Model.Depenses.Count)</div>
+    <div class="card-body">
+        @if (Model.Depenses.Count == 0) { <p class="se-vide small mb-0">Aucune.</p> }
+        else
+        {
+            <div class="table-responsive"><table class="table table-sm table-bordered se-table">
+                <thead class="thead-light"><tr><th>Projet</th><th>Exercice</th><th>Date</th><th>N° réq.</th><th>Description</th><th>Bénéficiaire</th><th>Ligne</th><th>Source</th><th class="num">Montant</th><th>Contrôles</th><th>Décision</th></tr></thead>
+                <tbody>
+                @foreach (var (x, p) in Model.Depenses)
+                {
+                    <tr><td>@p.CodeDossier</td><td>@x.Exercice</td><td>@Format.D(x.DateDepense)</td><td>@x.Reference</td><td>@x.Description</td><td>@x.Beneficiaire</td><td>@x.NoActivite?.ToString("00") · @x.Rubrique</td>
+                        <td>@x.Source</td><td class="num">@Format.M(x.Montant)</td>
+                        <td>@foreach (var m in x.ListeManques) { <div class="@(m.Bloquant ? "text-danger" : "text-muted")">@m.Libelle</div> }</td>
+                        <td><form method="post" asp-controller="Depenses" asp-action="Action" class="form-inline" style="gap:.25rem">
+                            <input type="hidden" name="idDepense" value="@x.IdDepense" /><input type="hidden" name="retour" value="examen" />
+                            <input type="text" name="commentaire" class="form-control form-control-sm" placeholder="Commentaire" />
+                            <button name="action" value="@ActionSuivi.UepValider" class="btn btn-sm btn-success">Valider</button>
+                            <button name="action" value="@ActionSuivi.UepComplement" class="btn btn-sm btn-outline-warning">Complément</button></form></td></tr>
+                }
+                </tbody></table></div>
+        }
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">Rapports trimestriels et bilans annuels (@Model.Rapports.Count)</div>
+    <div class="card-body">
+        @if (Model.Rapports.Count == 0) { <p class="se-vide small mb-0">Aucun.</p> }
+        @foreach (var r in Model.Rapports)
+        {
+            <div class="small border-bottom pb-2 mb-2">
+                <a asp-controller="Rapports" asp-action="Details" asp-route-id="@r.IdRapport"><strong>@r.CodeRapport</strong> · @r.Libelle</a> — @r.TitreProjet, soumis le @Format.D(r.DateSoumission) par @r.PromoteurNom
+            </div>
+        }
+    </div>
+</div>

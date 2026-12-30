@@ -935,6 +935,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_pr_programmation AS
         v_manques VARCHAR2(4000);
         v_prog    NUMBER;
         v_vote    NUMBER;
+        v_prec    VARCHAR2(9);
+        v_nb      PLS_INTEGER;
 
         PROCEDURE exiger_commentaire IS
         BEGIN
@@ -973,6 +975,15 @@ CREATE OR REPLACE PACKAGE BODY pkg_pr_programmation AS
                 v_attendu := 'TRANSMISE_DIP'; v_nouveau := 'APPROUVEE_DIP';
                 IF f_pr_conforme(v.id_programmation) = 0 THEN
                     RAISE_APPLICATION_ERROR(-20021, 'Validation impossible : les montants votés en vigueur ne sont plus égaux aux montants programmés.');
+                END IF;
+                -- Suivi-évaluation : le bilan annuel de l'exercice précédent doit être validé par la DSEIP
+                -- (sauf au premier exercice du projet ; contrôle ignoré si le module n'est pas installé)
+                v_prec := f_pr_exercice_precedent(v.exercice);
+                SELECT COUNT(*) INTO v_nb FROM tb_pr_programmation p
+                 WHERE p.id_dossier = v.id_dossier AND p.exercice = v_prec AND p.statut IN ('APPROUVEE_DIP', 'ARCHIVEE');
+                IF v_nb > 0 AND f_pr_bilan_suivi(v.id_dossier, v_prec) = 0 THEN
+                    RAISE_APPLICATION_ERROR(-20021, 'Validation impossible : le bilan annuel de l''exercice ' || v_prec
+                        || ' n''est pas validé par la DSEIP (module Suivi-évaluation).');
                 END IF;
             WHEN 'DIP_COMPLEMENT' THEN v_attendu := 'TRANSMISE_DIP'; v_nouveau := 'COMPLEMENT_DIP'; exiger_commentaire;
             ELSE

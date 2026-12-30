@@ -1,0 +1,109 @@
+@model RapportsIndexViewModel
+@{
+    var d = Model.Donnees;
+    ViewData["Title"] = d is null ? "Rapports et bilans" : (Model.Type == TypeRapport.Annuel ? "Bilans annuels" : Model.Type == TypeRapport.Trimestriel ? "Rapports trimestriels" : "Rapports et bilans");
+    ViewData["Subtitle"] = d is null ? "Rapports trimestriels (Guide 7) et bilans annuels (Guide 8) que vous pouvez consulter"
+                                     : $"{d.Projet.CodeDossier} · {d.Projet.TitreProjet}";
+    var aujourdhui = DateTime.Today;
+    var voirTrim = Model.Type != TypeRapport.Annuel;
+    var voirAnn = Model.Type != TypeRapport.Trimestriel;
+}
+@section Styles { <partial name="_Styles" /> }
+
+<partial name="_NavModule" />
+@if (d is not null)
+{
+    <partial name="_BoutonsProjet" model='new ProjetViewModel { Utilisateur = Model.Utilisateur, Donnees = d, Synthese = new Synthese(d), Exercice = d.ExerciceCourant }' />
+
+    @if (voirTrim)
+    {
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Rapports trimestriels (Guide d'élaboration du rapport trimestriel)</div>
+            <div class="card-body">
+                <p class="small text-muted">Échéances : 15 janvier (T1), 15 avril (T2), 15 juillet (T3), 15 octobre (T4), sans blocage. Un trimestre peut être soumis avant la validation du précédent (avertissement).</p>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered se-table mb-0">
+                        <thead class="thead-light"><tr><th>Exercice</th>@for (var t = 1; t <= 4; t++) { <th>@Calendrier.NomTrimestre(t)</th> }</tr></thead>
+                        <tbody>
+                            @foreach (var ex in d.ExercicesEchus.Reverse())
+                            {
+                                <tr><td class="font-weight-bold">@ex</td>
+                                    @for (var t = 1; t <= 4; t++)
+                                    {
+                                        var tt = t;
+                                        var r = Model.Rapports.FirstOrDefault(x => !x.EstAnnuel && x.Exercice == ex && x.Trimestre == tt);
+                                        var ech = Calendrier.EcheanceTrimestre(ex, t);
+                                        <td>
+                                            @if (r is not null)
+                                            {
+                                                <a asp-action="Details" asp-route-id="@r.IdRapport">@r.CodeRapport</a> <partial name="_StatutBadge" model="r.Statut" />
+                                            }
+                                            else if (Calendrier.DebutTrimestre(ex, t) <= aujourdhui && d.Programmation(ex) is not null && Model.PeutCreer)
+                                            {
+                                                <form method="post" asp-action="Creer" asp-route-id="@d.Projet.IdDossier" class="d-inline">
+                                                    <input type="hidden" name="type" value="@TypeRapport.Trimestriel" /><input type="hidden" name="exercice" value="@ex" /><input type="hidden" name="trimestre" value="@t" />
+                                                    <button class="btn btn-sm btn-outline-warning">Créer</button></form>
+                                            }
+                                            else { <span class="text-muted small">—</span> }
+                                            <div class="small text-muted">Échéance @Format.D(ech)</div>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    @if (voirAnn)
+    {
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Bilans annuels (Guide d'élaboration du bilan annuel)</div>
+            <div class="card-body">
+                <p class="small text-muted">Le bilan annuel s'établit après le 30 septembre ; échéance au 30 octobre. Son approbation par la DSEIP conditionne l'approbation de la demande de décaissement de l'exercice suivant (module Programmation).</p>
+                <table class="table table-sm table-bordered se-table mb-0" style="max-width:48rem">
+                    <thead class="thead-light"><tr><th>Exercice</th><th>Bilan</th><th>Échéance</th></tr></thead>
+                    <tbody>
+                        @foreach (var ex in d.ExercicesTermines.Reverse())
+                        {
+                            var b = Model.Rapports.FirstOrDefault(x => x.EstAnnuel && x.Exercice == ex);
+                            var (txt, cls) = Format.Rebours(Calendrier.EcheanceAnnuelle(ex), aujourdhui);
+                            <tr><td class="font-weight-bold">@ex</td>
+                                <td>@if (b is not null) { <a asp-action="Details" asp-route-id="@b.IdRapport">@b.CodeRapport</a> <partial name="_StatutBadge" model="b.Statut" /> }
+                                    else if (Model.PeutCreer && d.Programmation(ex) is not null)
+                                    {
+                                        <form method="post" asp-action="Creer" asp-route-id="@d.Projet.IdDossier" class="d-inline">
+                                            <input type="hidden" name="type" value="@TypeRapport.Annuel" /><input type="hidden" name="exercice" value="@ex" />
+                                            <button class="btn btn-sm btn-outline-warning">Créer le bilan annuel</button></form>
+                                    }
+                                    else { <span class="text-muted small">—</span> }</td>
+                                <td>@Format.D(Calendrier.EcheanceAnnuelle(ex)) @if (b is null || b.Statut is StatutSuivi.Brouillon or StatutSuivi.ComplementUep) { <span class="small font-weight-bold @cls">@txt</span> }</td></tr>
+                        }
+                        @if (!d.ExercicesTermines.Any()) { <tr><td colspan="3" class="se-vide">Aucun exercice terminé.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+else
+{
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered se-table mb-0">
+                    <thead class="thead-light"><tr><th>Code</th><th>Projet</th><th>Document</th><th>Statut</th><th>Échéance</th><th>Promoteur</th><th>Dernière modification</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Rapports)
+                        {
+                            <tr><td><a asp-action="Details" asp-route-id="@r.IdRapport">@r.CodeRapport</a></td><td>@r.CodeDossier · @r.TitreProjet</td><td>@r.Libelle</td>
+                                <td><partial name="_StatutBadge" model="r.Statut" /></td><td>@Format.D(r.Echeance)</td><td>@r.PromoteurNom</td><td>@Format.D(r.DateModification)</td></tr>
+                        }
+                        @if (Model.Rapports.Count == 0) { <tr><td colspan="7" class="se-vide">Aucun rapport.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}

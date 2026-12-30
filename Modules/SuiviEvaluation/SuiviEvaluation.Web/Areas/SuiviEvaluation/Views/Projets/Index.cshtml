@@ -1,0 +1,109 @@
+@model ProjetsIndexViewModel
+@{
+    ViewData["Title"] = "Suivi-évaluation";
+    ViewData["Subtitle"] = "Projets aux programmations validées · cliquez sur une ligne pour afficher la feuille « liste » de la FIOP";
+    var aujourdhui = DateTime.Today;
+}
+@section Styles { <partial name="_Styles" /> }
+
+<partial name="_NavModule" />
+
+@if (Model.NbAExaminer > 0)
+{
+    <div class="alert alert-info shadow-sm small"><i class="fas fa-inbox mr-1"></i>
+        <a asp-action="AExaminer">@Model.NbAExaminer élément(s) à examiner</a> par l'UEP (dates de démarrage, autorisations, dépenses, rapports).</div>
+}
+
+<div class="card shadow mb-4">
+    <div class="card-body">
+        <form method="get" class="form-inline mb-3">
+            <label class="sr-only" for="q">Rechercher</label>
+            <input type="search" class="form-control form-control-sm mr-2" id="q" name="q" value="@Model.Recherche" placeholder="Code, titre, ministère" style="min-width:18rem" />
+            <button class="btn btn-sm btn-outline-primary"><i class="fas fa-search"></i></button>
+        </form>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered se-table mb-0">
+                <thead class="thead-light">
+                    <tr><th>Code</th><th>Projet</th><th>Exercices votés</th><th class="num">Coût total</th><th>Démarrage effectif</th>
+                        <th class="num">Taux de financement</th><th class="num">Taux d'absorption</th><th>Prochaine échéance</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in Model.Lignes)
+                    {
+                        var p = l.Projet;
+                        <tr class="se-projet" data-id="@p.IdDossier" data-url="@Url.Action("Liste", new { id = p.IdDossier })" tabindex="0" aria-expanded="false">
+                            <td class="text-nowrap"><i class="fas fa-caret-right mr-1 text-muted"></i><strong>@p.CodeDossier</strong></td>
+                            <td><strong>@p.TitreProjet</strong><br /><span class="text-muted">@p.Ministere · @p.MinistereInstitution</span></td>
+                            <td class="text-nowrap">@Html.Raw(string.Join("<br />", l.Exercices.Select(e => System.Net.WebUtility.HtmlEncode(e))))</td>
+                            <td class="num">@Format.M(p.CoutTotal)</td>
+                            <td class="text-nowrap" data-stop="1">
+                                @if (p.DateDemarrage is not null)
+                                {
+                                    <div>@Format.D(p.DateDemarrage) · @TypeInvestissement.Libelle(p.TypeInvestissement)</div>
+                                    <partial name="_StatutBadge" model="p.StatutDemarrage" />
+                                }
+                                @if (l.PeutSaisirDemarrage)
+                                {
+                                    <div class="mt-1">
+                                        <a class="btn btn-sm @(p.DateDemarrage is null ? "btn-warning" : "btn-outline-secondary")" asp-action="Demarrage" asp-route-id="@p.IdDossier">
+                                            @(p.DateDemarrage is null ? "Ajouter date de démarrage effective"
+                                              : p.StatutDemarrage == StatutSuivi.ComplementUep ? "Corriger et resoumettre" : "Modifier (Admin)")
+                                        </a>
+                                    </div>
+                                }
+                                else if (p.DateDemarrage is null) { <span class="badge badge-light border">Non saisie</span> }
+                                @if (l.PeutExaminerDemarrage)
+                                {
+                                    <div class="mt-1 d-flex" style="gap:.25rem">
+                                        <form method="post" asp-action="ActionDemarrage" asp-route-id="@p.IdDossier"><input type="hidden" name="action" value="@ActionSuivi.UepValider" />
+                                            <button class="btn btn-sm btn-success">Valider</button></form>
+                                        <a class="btn btn-sm btn-outline-warning" asp-action="AExaminer">Complément…</a>
+                                    </div>
+                                }
+                            </td>
+                            <td class="calc">@Format.P(p.CoutTotal == 0 ? null : p.DecaisseTotal / p.CoutTotal)</td>
+                            <td class="calc">@Format.P(p.DecaisseTotal == 0 ? null : p.DepenseTotal / p.DecaisseTotal)</td>
+                            <td>
+                                @if (l.Echeance is { } e)
+                                {
+                                    var (txt, cls) = Format.Rebours(e.Date, aujourdhui);
+                                    <div>@e.Libelle</div><span class="font-weight-bold @cls">@txt</span> <span class="text-muted">(@Format.D(e.Date))</span>
+                                }
+                                else { <span class="text-muted">—</span> }
+                            </td>
+                            <td data-stop="1"><a class="btn btn-sm btn-primary" asp-action="Details" asp-route-id="@p.IdDossier">Détails</a></td>
+                        </tr>
+                        <tr class="se-menu d-none" id="menu-@p.IdDossier"><td colspan="9"><div class="se-vide small">Chargement…</div></td></tr>
+                    }
+                    @if (Model.Lignes.Count == 0) { <tr><td colspan="9" class="se-vide">Aucun projet aux programmations validées.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-muted mt-2 mb-0">Taux de financement = décaissements cumulés (autorisations validées) / coût total ; taux d'absorption = dépenses validées / décaissements.</p>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    "use strict";
+    function basculer(tr) {
+        var menu = document.getElementById("menu-" + tr.dataset.id);
+        var ouvert = !menu.classList.contains("d-none");
+        menu.classList.toggle("d-none", ouvert);
+        tr.classList.toggle("ouvert", !ouvert);
+        tr.setAttribute("aria-expanded", String(!ouvert));
+        if (!ouvert && !menu.dataset.charge) {
+            fetch(tr.dataset.url, { credentials: "same-origin" })
+                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+                .then(function (html) { menu.firstElementChild.innerHTML = html; menu.dataset.charge = "1"; })
+                .catch(function () { menu.firstElementChild.innerHTML = '<div class="text-danger small">Impossible de charger les informations.</div>'; });
+        }
+    }
+    document.querySelectorAll("tr.se-projet").forEach(function (tr) {
+        tr.addEventListener("click", function (e) { if (!e.target.closest("[data-stop], a, button, form")) basculer(tr); });
+        tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); basculer(tr); } });
+    });
+})();
+</script>
+}

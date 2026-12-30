@@ -1,0 +1,16 @@
+@* Choix de l'exercice fiscal : exercices pour lesquels la Programmation a des montants votés approuvés (loi de finances, Le Moniteur) *@
+@model ProjetViewModel
+@{
+    var v = Model.Donnees.Exercice(Model.Exercice);
+}
+<form method="get" class="form-inline mb-3 d-print-none" style="gap:.5rem">
+    <input type="hidden" name="id" value="@Model.Projet.IdDossier" />
+    <label class="small font-weight-bold" for="exercice">Exercice fiscal *</label>
+    <select class="form-control form-control-sm" id="exercice" name="exercice" onchange="this.form.submit()">
+        @foreach (var e in Model.Donnees.Exercices) { <option selected="@(e.Exercice == Model.Exercice)">@e.Exercice</option> }
+    </select>
+    @if (v is not null)
+    {
+        <span class="small text-muted">@v.ReferenceLoi · code PIP <strong>@(v.CodePip ?? "—")</strong></span>
+    }
+</form>

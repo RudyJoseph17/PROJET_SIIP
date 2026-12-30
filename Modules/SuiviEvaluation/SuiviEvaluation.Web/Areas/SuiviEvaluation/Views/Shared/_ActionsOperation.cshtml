@@ -1,0 +1,24 @@
+@* Boutons d'une autorisation ou d'une dépense : modifier / soumettre / supprimer (promoteur), valider / complément (UEP) *@
+@model (string Controleur, string Champ, int Id, string Statut, bool Modifiable, bool Examinable, int IdDossier, string Exercice)
+<div class="d-flex flex-wrap d-print-none" style="gap:.25rem">
+    @if (Model.Modifiable)
+    {
+        <a class="btn btn-sm btn-outline-secondary" asp-controller="@Model.Controleur" asp-action="Index" asp-route-id="@Model.IdDossier" asp-route-exercice="@Model.Exercice" asp-route-modifier="@Model.Id">Modifier</a>
+        <form method="post" asp-controller="@Model.Controleur" asp-action="Action"><input type="hidden" name="@Model.Champ" value="@Model.Id" />
+            <button name="action" value="@ActionSuivi.Soumettre" class="btn btn-sm btn-primary">Soumettre à l'UEP</button></form>
+        @if (Model.Statut == StatutSuivi.Brouillon)
+        {
+            <form method="post" asp-controller="@Model.Controleur" asp-action="Supprimer" onsubmit="return confirm('Supprimer ce brouillon ?')">
+                <input type="hidden" name="@Model.Champ" value="@Model.Id" /><button class="btn btn-sm btn-link text-danger" title="Supprimer"><i class="fas fa-trash"></i></button></form>
+        }
+    }
+    @if (Model.Examinable)
+    {
+        <form method="post" asp-controller="@Model.Controleur" asp-action="Action" class="form-inline" style="gap:.25rem">
+            <input type="hidden" name="@Model.Champ" value="@Model.Id" />
+            <input type="text" name="commentaire" class="form-control form-control-sm" placeholder="Commentaire (complément)" />
+            <button name="action" value="@ActionSuivi.UepValider" class="btn btn-sm btn-success">Valider</button>
+            <button name="action" value="@ActionSuivi.UepComplement" class="btn btn-sm btn-outline-warning">Complément</button>
+        </form>
+    }
+</div>
