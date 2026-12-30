@@ -98,7 +98,7 @@
         var pjx = P.annexes || [];
         if (pjx.indexOf("ORGANIGRAMME") < 0) M.push([9, "Pièce jointe : organigramme"]);
         if (pjx.indexOf("PPM") < 0) M.push([9, "Pièce jointe : plan de passation de marchés"]);
-        if (a > 1 && pjx.indexOf("BILAN") < 0) M.push([9, "Pièce jointe : bilan d'exécution de l'exercice précédent"]);
+        if (a > 1 && pjx.indexOf("BILAN") < 0 && !P.bilanSuivi) M.push([9, "Bilan d'exécution de l'exercice précédent : bilan annuel validé (Suivi-évaluation) ou pièce jointe"]);
         if (total() && salaires() / total() > 0.2) W.push([6, "Salaires = " + pct(salaires(), total()) + " du montant de l'exercice (plafond indicatif : 20 %)"]);
         return { M: M, B: B, W: W };
     }

@@ -125,6 +125,8 @@ SELECT CAST(p.id_programmation AS NUMBER(10))      AS id_programmation,
        CAST(vv.montants.mu  AS NUMBER(17,2))       AS vote_mu,
        CAST(vv.montants.pr  AS NUMBER(17,2))       AS vote_pr,
        CAST(f_pr_conforme(p.id_programmation) AS NUMBER(1)) AS conforme,
+       -- Bilan annuel de l'exercice précédent validé dans le module Suivi-évaluation (0 si absent ou non installé)
+       CAST(NVL(f_pr_bilan_suivi(p.id_dossier, f_pr_exercice_precedent(p.exercice)), 0) AS NUMBER(1)) AS bilan_suivi_valide,
        -- Demande de décaissement du projet pour l'exercice
        CAST((SELECT MAX(x.id_decaissement) FROM tb_pr_decaissement x
               WHERE x.id_dossier = p.id_dossier AND x.exercice = p.exercice AND x.statut <> 'REJETEE_UEP') AS NUMBER(10)) AS id_decaissement,

@@ -439,6 +439,7 @@ public class ProgrammationsController : ModuleControllerBase
                 vote = p.TypeVersion == TypeVersion.Ajustement && p.AVoteEnVigueur
                     ? Listes.Sources.ToDictionary(s => s.Code, s => p.Vote(s.Code)) : null,
                 annexes = p.Annexes.Select(a => a.Categorie).ToList(),
+                bilanSuivi = p.BilanSuiviValide,
             },
             projet = new
             {

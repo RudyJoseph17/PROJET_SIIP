@@ -25,6 +25,8 @@ BEGIN
     executer('DROP TABLE tb_pr_programmation PURGE');
     executer('DROP TABLE tb_pr_question PURGE');
     executer('DROP FUNCTION f_pr_conforme');
+    executer('DROP FUNCTION f_pr_bilan_suivi');
+    executer('DROP FUNCTION f_pr_exercice_precedent');
     executer('DROP FUNCTION f_pr_vote_vigueur');
     executer('DROP FUNCTION f_pr_debut_exercice');
     FOR s IN (SELECT sequence_name FROM user_sequences WHERE sequence_name LIKE 'SEQ\_PR\_%' ESCAPE '\') LOOP
