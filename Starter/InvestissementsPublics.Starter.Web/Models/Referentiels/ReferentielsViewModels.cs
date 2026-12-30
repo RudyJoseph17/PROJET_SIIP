@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using IdentificationProjet.Application.Domain;
+using InvestissementsPublics.Starter.Web.Service;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Shared.Domain.Entities;
 
@@ -69,6 +70,15 @@ namespace InvestissementsPublics.Starter.Web.Models.Referentiels
         public bool EstEntite { get; set; }
         public List<Ministere> MinisteresDisponibles { get; set; } = new();
         public List<HistoriqueOrganisme> Historique { get; set; } = new();
+    }
+
+    /// <summary>Import CSV : choix du fichier puis aperçu.</summary>
+    public class ImportOrganismesViewModel
+    {
+        public string? NomFichier { get; set; }
+        /// <summary>Fichier vérifié, en base64 : renvoyé tel quel à la confirmation.</summary>
+        public string? Contenu { get; set; }
+        public ResultatImport? Resultat { get; set; }
     }
 
     // ============================================================ Localisation

@@ -19,6 +19,7 @@
         : "Réactiver l'entité « " + e.Nom + " » ?";
 }
 @section PageActions {
+    <a asp-action="Importer" class="btn btn-sm btn-outline-primary shadow-sm"><i class="fas fa-file-import fa-sm mr-1"></i> Importer un fichier CSV</a>
     <a asp-action="Creer" class="btn btn-sm btn-primary shadow-sm"><i class="fas fa-plus fa-sm mr-1"></i> Ajouter un ministère / une institution</a>
 }
 <partial name="Referentiels/_Onglets" />
