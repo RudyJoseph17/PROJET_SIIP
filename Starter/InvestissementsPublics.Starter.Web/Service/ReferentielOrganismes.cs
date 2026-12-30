@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain.Entities;
+using InvestissementsPublics.Starter.Web.Data;
 using Shared.Infrastructure;
 
 namespace InvestissementsPublics.Starter.Web.Service
@@ -38,15 +39,42 @@ namespace InvestissementsPublics.Starter.Web.Service
 
         public async Task<List<Ministere>> ListerActifsAsync(CancellationToken ct = default)
         {
-            var ministeres = await _db.Ministeres.AsNoTracking()
-                .Where(m => m.Actif)
-                .Include(m => m.Entites.Where(e => e.Actif))
-                .OrderBy(m => m.Ordre).ThenBy(m => m.Nom)
-                .ToListAsync(ct);
+            List<Ministere> ministeres;
+            try
+            {
+                ministeres = await _db.Ministeres.AsNoTracking()
+                    .Where(m => m.Actif)
+                    .Include(m => m.Entites.Where(e => e.Actif))
+                    .OrderBy(m => m.Ordre).ThenBy(m => m.Nom)
+                    .ToListAsync(ct);
+            }
+            catch (Exception ex) when (TableAbsente(ex))
+            {
+                // Migration « ReferentielOrganismes » non appliquée : liste initiale (fichier LISTES_ORGANISMES)
+                return ListeInitiale();
+            }
             foreach (var m in ministeres)
                 m.Entites = m.Entites.OrderBy(e => e.Ordre).ThenBy(e => e.Nom).ToList();
             return ministeres;
         }
+
+        /// <summary>
+        /// Vrai si l'erreur signale que les tables du référentiel n'existent pas encore
+        /// (ORA-00942 : migration EF « ReferentielOrganismes » non appliquée).
+        /// </summary>
+        public static bool TableAbsente(Exception ex)
+        {
+            for (var e = ex; e is not null; e = e.InnerException)
+                if (e.Message.Contains("ORA-00942") || e.Message.Contains("no such table")) return true;
+            return false;
+        }
+
+        private static List<Ministere> ListeInitiale() =>
+            ReferentielOrganismesInitial.Donnees.Select((m, i) => new Ministere
+            {
+                Nom = m.Nom, Sigle = m.Sigle, Ordre = i + 1, Actif = true,
+                Entites = m.Entites.Select((e, j) => new Entite { Nom = e.Nom, Sigle = e.Sigle, Ordre = j + 1, Actif = true }).ToList(),
+            }).ToList();
 
         public async Task<string> ListesJsonAsync(string? ministereActuel, string? entiteActuelle, CancellationToken ct = default)
         {
@@ -79,9 +107,17 @@ namespace InvestissementsPublics.Starter.Web.Service
             entite = entite.Trim();
             if (ministere == ministereActuel?.Trim() && entite == entiteActuelle?.Trim()) return (null, null);
 
-            var m = await _db.Ministeres.AsNoTracking()
-                .Include(x => x.Entites)
-                .FirstOrDefaultAsync(x => x.Nom == ministere, ct);
+            Ministere? m;
+            try
+            {
+                m = await _db.Ministeres.AsNoTracking()
+                    .Include(x => x.Entites)
+                    .FirstOrDefaultAsync(x => x.Nom == ministere, ct);
+            }
+            catch (Exception ex) when (TableAbsente(ex))
+            {
+                m = ListeInitiale().FirstOrDefault(x => x.Nom == ministere);
+            }
             if (m is null || !m.Actif && ministere != ministereActuel?.Trim())
                 return ("Choisissez un ministère / une institution dans la liste (éléments actifs).", null);
 
