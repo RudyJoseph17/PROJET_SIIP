@@ -1,0 +1,28 @@
+@{
+    ViewData["Title"] = "Ministères et entités";
+}
+<div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h3 mb-0 text-gray-800">Ministères et entités</h1>
+        <small class="text-muted">Référentiels communs — listes proposées à l'enregistrement des utilisateurs</small>
+    </div>
+</div>
+
+<div class="card shadow border-left-warning">
+    <div class="card-body">
+        <h5 class="text-warning"><i class="fas fa-database mr-2"></i>Le référentiel n'est pas encore installé dans la base</h5>
+        <p>Les tables <code>Ministeres</code>, <code>Entites</code> et <code>HistoriqueOrganismes</code> n'existent pas
+            (erreur Oracle ORA-00942). En attendant, le formulaire des utilisateurs propose la liste initiale
+            (fichier LISTES_ORGANISMES), qui ne peut pas être modifiée.</p>
+        <p class="mb-2">Pour installer le référentiel, au choix :</p>
+        <ol>
+            <li class="mb-2">depuis la racine de la solution :
+                <pre class="bg-light p-2 mt-1 mb-0">dotnet ef database update --context ApplicationDbContext --project Shared/Shared.Infrastructure --startup-project Starter/InvestissementsPublics.Starter.Web</pre>
+            </li>
+            <li class="mb-2">ou exécuter dans SQL Developer / SQL*Plus, avec le compte de l'application, le script
+                <code>Shared/Shared.Infrastructure/Database/01_referentiel_organismes.sql</code>.</li>
+        </ol>
+        <p class="mb-0">Redémarrez ensuite l'application : les 28 ministères / institutions et leurs entités sont chargés
+            automatiquement au démarrage, puis deviennent modifiables ici.</p>
+    </div>
+</div>

@@ -19,6 +19,7 @@ namespace InvestissementsPublics.Starter.Web.Controllers
     /// localisés) ou réactivé. Écritures et historique : package Oracle PKG_IP_LIEU.
     /// </summary>
     [AdministrationUniquement]
+    [ReferentielNonInstalle(Localisation = true)]
     public class LocalisationController : Controller
     {
         private readonly ILieuRepository _lieux;

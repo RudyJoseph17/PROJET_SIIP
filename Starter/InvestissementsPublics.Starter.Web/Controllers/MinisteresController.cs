@@ -14,6 +14,7 @@ namespace InvestissementsPublics.Starter.Web.Controllers
     /// Les comptes gardent le nom recopié à l'enregistrement ; chaque modification est historisée.
     /// </summary>
     [AdministrationUniquement]
+    [ReferentielNonInstalle]
     public class MinisteresController : Controller
     {
         private readonly ApplicationDbContext _db;

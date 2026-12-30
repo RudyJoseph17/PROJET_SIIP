@@ -1,0 +1,23 @@
+@{
+    ViewData["Title"] = "Localisation";
+}
+<div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h1 class="h3 mb-0 text-gray-800">Localisation</h1>
+        <small class="text-muted">Référentiels communs — découpage territorial utilisé par les fiches d'identification et la Banque de projets</small>
+    </div>
+</div>
+
+<div class="card shadow border-left-warning">
+    <div class="card-body">
+        <h5 class="text-warning"><i class="fas fa-database mr-2"></i>La gestion de la localisation n'est pas encore installée dans la base</h5>
+        <p>Les objets Oracle de la version 4 du module Identification projet sont absents (attribut <code>ACTIF</code>
+            des lieux, vue <code>V_IP_LIEU_ADMIN</code>, historique ou package <code>PKG_IP_LIEU</code>).</p>
+        <p class="mb-2">Exécutez dans SQL Developer / SQL*Plus, avec le compte propriétaire des objets du module, dans cet ordre :</p>
+        <ol>
+            <li><code>Modules/IdentificationProjet/Database/00_mise_a_jour_v4.sql</code></li>
+            <li><code>Modules/BanqueProjet/Database/00_mise_a_jour_lieux.sql</code></li>
+        </ol>
+        <p class="mb-0">Puis redémarrez l'application. Les lieux existants sont conservés et marqués actifs.</p>
+    </div>
+</div>
