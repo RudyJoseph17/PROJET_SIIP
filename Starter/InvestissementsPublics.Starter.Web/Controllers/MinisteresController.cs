@@ -1,5 +1,6 @@
 using InvestissementsPublics.Starter.Web.Models.Referentiels;
 using InvestissementsPublics.Starter.Web.Securite;
+using InvestissementsPublics.Starter.Web.Service;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,9 +20,11 @@ namespace InvestissementsPublics.Starter.Web.Controllers
     {
         private readonly ApplicationDbContext _db;
         private readonly UserManager<ApplicationUser> _users;
+        private readonly IImportOrganismes _import;
 
-        public MinisteresController(ApplicationDbContext db, UserManager<ApplicationUser> users)
+        public MinisteresController(ApplicationDbContext db, UserManager<ApplicationUser> users, IImportOrganismes import)
         {
+            _import = import;
             _db = db;
             _users = users;
         }
@@ -222,6 +225,74 @@ namespace InvestissementsPublics.Starter.Web.Controllers
                 ? $"Entité « {e.Nom} » réactivée."
                 : $"Entité « {e.Nom} » désactivée (archivée) : elle n'est plus proposée. Les comptes existants la conservent.";
             return RedirectToAction(nameof(Index), new { id = e.IdMinistere });
+        }
+
+        // ================================================================ import CSV
+
+        public IActionResult Importer() => View(new ImportOrganismesViewModel());
+
+        /// <summary>Étape 1 : analyse du fichier et aperçu, sans rien enregistrer.</summary>
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Importer(IFormFile? fichier, CancellationToken ct)
+        {
+            var vm = new ImportOrganismesViewModel { NomFichier = fichier?.FileName };
+            // Le message du champ obligatoire est remplacé par le nôtre
+            ModelState.Clear();
+            if (fichier is null || fichier.Length == 0)
+                ModelState.AddModelError("", "Choisissez un fichier CSV non vide.");
+            else if (fichier.Length > ImportOrganismes.TailleMax)
+                ModelState.AddModelError("", "Fichier trop volumineux (1 Mo au maximum).");
+            if (!ModelState.IsValid) return View(vm);
+
+            using var memoire = new MemoryStream();
+            await fichier!.CopyToAsync(memoire, ct);
+            return await ApercuAsync(vm, memoire.ToArray(), ct);
+        }
+
+        /// <summary>Étape 2 : enregistrement du fichier vérifié (renvoyé par l'aperçu, et analysé de nouveau).</summary>
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConfirmerImport(string? contenu, CancellationToken ct)
+        {
+            byte[] octets;
+            try { octets = Convert.FromBase64String(contenu ?? ""); }
+            catch (FormatException) { return BadRequest(); }
+            if (octets.Length is 0 or > ImportOrganismes.TailleMax) return BadRequest();
+
+            ResultatImport r;
+            try
+            {
+                r = await _import.ImporterAsync(octets, _users.GetUserId(User), User.Identity?.Name, ct);
+            }
+            catch (DbUpdateException ex) when (!ReferentielOrganismes.TableAbsente(ex))
+            {
+                TempData["Error"] = "Import annulé, rien n'a été enregistré : la base a refusé les données (le référentiel a peut-être été modifié entre-temps). Vérifiez de nouveau le fichier.";
+                return RedirectToAction(nameof(Importer));
+            }
+            if (r.ErreurFichier is not null) return BadRequest();
+
+            TempData["Success"] = $"Import terminé : {r.NbMinisteres} ministère(s) et {r.NbEntites} entité(s) ajoutés.";
+            if (r.NbErreurs > 0) TempData["Warning"] = $"{r.NbErreurs} ligne(s) en erreur n'ont pas été importées.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        /// <summary>Modèle CSV à remplir (UTF-8 avec BOM et « ; » : s'ouvre directement dans Excel en français).</summary>
+        public IActionResult ModeleImport()
+        {
+            const string modele = "Ministere;Sigle ministere;Entite;Sigle entite\r\n";
+            var utf8 = System.Text.Encoding.UTF8;
+            return File(utf8.GetPreamble().Concat(utf8.GetBytes(modele)).ToArray(), "text/csv", "modele_ministeres_entites.csv");
+        }
+
+        private async Task<IActionResult> ApercuAsync(ImportOrganismesViewModel vm, byte[] octets, CancellationToken ct)
+        {
+            var r = await _import.AnalyserAsync(octets, ct);
+            if (r.ErreurFichier is not null) ModelState.AddModelError("", r.ErreurFichier);
+            else
+            {
+                vm.Resultat = r;
+                vm.Contenu = Convert.ToBase64String(octets);
+            }
+            return View(nameof(Importer), vm);
         }
 
         // ================================================================ utilitaires

@@ -1,0 +1,88 @@
+@using InvestissementsPublics.Starter.Web.Service
+@model ImportOrganismesViewModel
+@{
+    ViewData["Title"] = "Importer des ministères et entités";
+    ViewData["Subtitle"] = "Référentiels communs — import d'un fichier CSV";
+    var r = Model.Resultat;
+}
+<partial name="Referentiels/_Onglets" />
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">1. Choisir le fichier CSV</div>
+    <div class="card-body">
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+        }
+        <p class="small mb-2">Une ligne par entité, avec ces en-têtes sur la première ligne :</p>
+        <pre class="border rounded bg-light p-2 small">Ministere;Sigle ministere;Entite;Sigle entite
+MINISTERE DE LA PLANIFICATION ET DE LA COOPERATION EXTERNE;MPCE;CONSEIL NATIONAL DES COOPERATIVES;CNC</pre>
+        <ul class="small">
+            <li>Seule la colonne <strong>Ministere</strong> est obligatoire. Laissez l'entité vide pour un ministère sans entité.</li>
+            <li>Ministère vide : l'entité est rattachée au ministère de la ligne précédente.</li>
+            <li>L'import ne fait qu'<strong>ajouter</strong> : les éléments déjà présents ne sont ni modifiés, ni supprimés.</li>
+        </ul>
+        <form asp-action="Importer" method="post" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="fichier">Fichier CSV (1 Mo au maximum)</label>
+                <input type="file" id="fichier" name="fichier" class="form-control-file" accept=".csv,.txt,text/csv" required />
+            </div>
+            <a asp-action="Index" class="btn btn-outline-secondary">Retour</a>
+            <a asp-action="ModeleImport" class="btn btn-outline-primary"><i class="fas fa-download mr-1"></i> Télécharger un modèle</a>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-search mr-1"></i> Vérifier le fichier</button>
+        </form>
+    </div>
+</div>
+
+@if (r is not null)
+{
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">2. Vérifier puis importer <span class="small text-muted ml-1">@Model.NomFichier</span></div>
+        <div class="card-body">
+            <p>
+                <span class="badge badge-success">@r.NbMinisteres nouveau(x) ministère(s)</span>
+                <span class="badge badge-success">@r.NbEntites nouvelle(s) entité(s)</span>
+                <span class="badge badge-secondary">@r.NbExistants ligne(s) déjà présente(s)</span>
+                @if (r.NbErreurs > 0) { <span class="badge badge-danger">@r.NbErreurs ligne(s) en erreur</span> }
+            </p>
+            @if (r.ColonnesIgnorees.Count > 0)
+            {
+                <p class="small text-muted">Colonnes ignorées : @string.Join(", ", r.ColonnesIgnorees)</p>
+            }
+            @if (r.NbErreurs > 0)
+            {
+                <div class="alert alert-warning small">Les lignes en erreur ne seront pas importées. Vous pouvez corriger le fichier et le vérifier de nouveau, ou importer les autres lignes.</div>
+            }
+            @if (r.RienAImporter)
+            {
+                <div class="alert alert-info mb-3">Rien à importer : aucun nouvel élément valide dans ce fichier.</div>
+            }
+            else
+            {
+                <form asp-action="ConfirmerImport" method="post" class="mb-3">
+                    <input type="hidden" name="contenu" value="@Model.Contenu" />
+                    <button type="submit" class="btn btn-success"><i class="fas fa-file-import mr-1"></i> Importer @r.NbMinisteres ministère(s) et @r.NbEntites entité(s)</button>
+                </form>
+            }
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm small mb-0">
+                    <thead><tr><th>Ligne</th><th>Ministère</th><th>Entité</th><th>Résultat</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in r.Lignes)
+                        {
+                            <tr class="@(l.Statut == StatutLigneImport.Erreur ? "table-danger" : l.Statut == StatutLigneImport.Existant ? "text-muted" : "")">
+                                <td>@l.Numero</td>
+                                <td><strong>@l.SigleMinistere</strong> @l.Ministere</td>
+                                <td><strong>@l.SigleEntite</strong> @l.Entite</td>
+                                <td>
+                                    @if (l.Statut == StatutLigneImport.Existant) { <span>Déjà présent.</span> }
+                                    @string.Join(" ", l.Messages)
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
