@@ -1,0 +1,109 @@
+@model OperationsViewModel
+@{
+    var vm = Model.Projet;
+    var p = vm.Projet;
+    var d = vm.Donnees;
+    var s = vm.Synthese;
+    var ex = vm.Exercice;
+    var u = vm.Utilisateur;
+    var f = Model.FormAutorisation;
+    ViewData["Title"] = "Autorisations de paiement";
+    ViewData["Subtitle"] = $"{p.CodeDossier} · {p.TitreProjet} · exercice {ex}";
+    var sources = Sources.Toutes.Where(x => s.Vote(ex, c => c == x.Code) != 0 || d.Autorisations.Any(a => a.Exercice == ex && a.Source == x.Code)).ToList();
+    var mouvements = d.Autorisations.Where(a => a.Exercice == ex && (a.Statut == StatutSuivi.Valide || (Model.InclureSoumises && a.Statut == StatutSuivi.SoumisUep)))
+                                    .Select(a => (a.Source, a.DateAutorisation, a.Montant));
+    var index = s.IndexMensuel(mouvements, sources.Select(x => (x.Code, x.Libelle + " (" + x.Categorie + ")", s.Vote(ex, c => c == x.Code))));
+}
+@section Styles { <partial name="_Styles" /> }
+
+<partial name="_NavModule" />
+<partial name="_BoutonsProjet" model="vm" />
+<partial name="_ChoixExercice" model="vm" />
+
+<div class="row">
+    @foreach (var x in sources)
+    {
+        var vote = s.Vote(ex, c => c == x.Code);
+        var dec = d.Autorisations.Where(a => a.Exercice == ex && a.Source == x.Code && a.Statut == StatutSuivi.Valide).Sum(a => a.Montant);
+        <div class="col-xl-3 col-md-4 mb-3"><div class="card shadow h-100"><div class="card-body py-2">
+            <div class="small text-muted font-weight-bold">@x.Libelle · programmé (voté)</div>
+            <div class="h5 mb-0">@Format.M(vote)</div>
+            <div class="small text-muted">Validé : @Format.M(dec) (@Format.P(vote == 0 ? null : dec / vote))</div>
+        </div></div></div>
+    }
+</div>
+
+@if (f is not null)
+{
+    <div class="card shadow mb-4 border-left-warning">
+        <div class="card-header py-3">@(f.IdAutorisation is null ? "Nouvelle autorisation de paiement" : "Modifier l'autorisation") <span class="se-chip se-chip-saisie">Saisie : promoteur · validation : UEP</span></div>
+        <div class="card-body">
+            <form method="post" asp-action="Enregistrer" asp-route-id="@p.IdDossier">
+                <input type="hidden" name="idAutorisation" value="@f.IdAutorisation" />
+                <input type="hidden" name="exercice" value="@ex" />
+                <div class="form-row">
+                    <div class="form-group col-md-3"><label class="small font-weight-bold" for="date">Date de l'autorisation *</label>
+                        <input type="date" class="form-control form-control-sm" id="date" name="date" required value="@f.Date?.ToString("yyyy-MM-dd")"
+                               min="@Calendrier.DebutExercice(ex).ToString("yyyy-MM-dd")" max="@Calendrier.FinExercice(ex).ToString("yyyy-MM-dd")" /></div>
+                    <div class="form-group col-md-3"><label class="small font-weight-bold" for="reference">N° de l'autorisation *</label>
+                        <input type="text" class="form-control form-control-sm" id="reference" name="reference" maxlength="60" required value="@f.Reference" /></div>
+                    <div class="form-group col-md-3"><label class="small font-weight-bold" for="source">Source de financement *</label>
+                        <select class="form-control form-control-sm" id="source" name="source" required>
+                            <option value="">—</option>
+                            @foreach (var x in sources) { <option value="@x.Code" selected="@(x.Code == f.Source)">@x.Libelle (@x.Categorie)</option> }
+                        </select></div>
+                    <div class="form-group col-md-3"><label class="small font-weight-bold" for="montant">Montant (HTG) *</label>
+                        <input type="number" class="form-control form-control-sm" id="montant" name="montant" min="0.01" step="0.01" required value="@Format.Saisie(f.Montant)" /></div>
+                    <div class="form-group col-12"><label class="small font-weight-bold" for="objet">Objet / observation</label>
+                        <input type="text" class="form-control form-control-sm" id="objet" name="objet" maxlength="500" value="@f.Objet" /></div>
+                </div>
+                <p class="small text-muted">Contrôle bloquant : la date doit être comprise dans l'exercice @ex. Avertissement si le cumul de la source dépasse le montant programmé et voté.</p>
+                <button class="btn btn-sm btn-outline-primary" name="soumettre" value="false">Enregistrer le brouillon</button>
+                <button class="btn btn-sm btn-primary" name="soumettre" value="true">Enregistrer et soumettre à l'UEP</button>
+                <a class="btn btn-sm btn-link" asp-action="Index" asp-route-id="@p.IdDossier" asp-route-exercice="@ex">Annuler</a>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <span>Autorisations de l'exercice @ex</span>
+        @if (Model.PeutSaisir && f is null)
+        {
+            <a class="btn btn-sm btn-warning" asp-action="Index" asp-route-id="@p.IdDossier" asp-route-exercice="@ex" asp-route-nouvelle="true"><i class="fas fa-plus mr-1"></i> Nouvelle autorisation</a>
+        }
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered se-table mb-0">
+                <thead class="thead-light"><tr><th>Date</th><th>N° AP</th><th>Source</th><th>Objet</th><th class="num">Montant</th><th>Statut</th><th>Contrôles</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Autorisations)
+                    {
+                        <tr><td class="text-nowrap">@Format.D(a.DateAutorisation)</td><td>@a.Reference</td><td>@Sources.Libelle(a.Source) (@a.Categorie)</td><td>@a.Objet</td>
+                            <td class="num">@Format.M(a.Montant)</td><td><partial name="_StatutBadge" model="a.Statut" /></td>
+                            <td class="small">@foreach (var m in a.ListeManques.Where(_ => a.EstModifiable || a.Statut == StatutSuivi.SoumisUep)) { <div class="@(m.Bloquant ? "text-danger" : "text-muted")">@m.Libelle</div> }</td>
+                            <td><partial name="_ActionsOperation" model='("Autorisations", "idAutorisation", a.IdAutorisation, a.Statut, ReglesSuivi.PeutModifier(a.PromoteurId, a.EstModifiable, u), ReglesSuivi.PeutExaminer(a.Statut, a.Ministere, u), p.IdDossier, ex)' /></td></tr>
+                    }
+                    @if (Model.Autorisations.Count == 0) { <tr><td colspan="8" class="se-vide">Aucune autorisation pour cet exercice.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <span>Index des autorisations : mensuel, trimestriel et annuel</span>
+        <form method="get" class="form-inline small d-print-none">
+            <input type="hidden" name="id" value="@p.IdDossier" /><input type="hidden" name="exercice" value="@ex" />
+            <div class="custom-control custom-checkbox"><input type="checkbox" class="custom-control-input" id="soumises" name="soumises" value="true" @(Model.InclureSoumises ? "checked" : "") onchange="this.form.submit()" />
+                <label class="custom-control-label" for="soumises">Inclure les autorisations soumises (non encore validées)</label></div>
+        </form>
+    </div>
+    <div class="card-body">
+        <partial name="_IndexMensuel" model='("Source", index)' />
+        <p class="small text-muted mb-0">Une autorisation validée par l'UEP vaut décaissement. Aucune analyse de la DIP n'est requise.</p>
+    </div>
+</div>

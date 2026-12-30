@@ -1,0 +1,113 @@
+@model RapportViewModel
+@{
+    var r = Model.Rapport;
+    var p = Model.Projet.Projet;
+    ViewData["Title"] = r.Libelle;
+    ViewData["Subtitle"] = $"{r.CodeRapport} · {p.CodeDossier} · {p.TitreProjet}";
+    var manques = r.ListeManques;
+    var demande = r.Statut is StatutSuivi.ComplementUep or StatutSuivi.ACorriger ? r.Journal.LastOrDefault(h => h.NouveauStatut == r.Statut) : null;
+    var (rebours, cls) = Format.Rebours(r.Echeance, DateTime.Today);
+    var etapes = new[] { "Rédaction (promoteur)", "Examen UEP", "Analyse DSEIP (grille)", "Validé" };
+}
+@section Styles { <partial name="_Styles" /> }
+@section PageActions {
+    <div class="d-print-none">
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Imprimer" asp-route-id="@r.IdRapport" target="_blank"><i class="fas fa-print mr-1"></i> Version imprimable</a>
+    </div>
+}
+
+<partial name="_NavModule" />
+<partial name="_BoutonsProjet" model="Model.Projet" />
+
+@if (demande is not null)
+{
+    <div class="alert alert-warning shadow-sm">
+        <i class="fas fa-comment-dots mr-2"></i><strong>@ActionSuivi.Libelle(demande.Action)</strong> (@demande.ActeurNom, le @Format.D(demande.DateAction)) :
+        <div class="mt-1 se-texte">@demande.Commentaire</div>
+    </div>
+}
+@if (r.Statut == StatutSuivi.Valide)
+{
+    <div class="alert alert-success shadow-sm"><i class="fas fa-check-circle mr-1"></i> Validé par la DSEIP le @Format.D(r.DateValidation).</div>
+}
+
+<div class="row">
+    <div class="col-xl-9 col-lg-8">
+        <form method="post" asp-action="Enregistrer" asp-route-id="@r.IdRapport" id="form-rapport">
+            <partial name="_CorpsRapport" model="(Model, Model.PeutModifier)" />
+            @if (Model.PeutModifier)
+            {
+                <div class="card shadow mb-4 d-print-none"><div class="card-body d-flex flex-wrap" style="gap:.5rem">
+                    <button class="btn btn-primary" name="soumettre" value="0"><i class="fas fa-save mr-1"></i> Enregistrer</button>
+                    <button class="btn btn-warning" name="soumettre" value="1"><i class="fas fa-paper-plane mr-1"></i> Enregistrer et @(r.Statut == StatutSuivi.ACorriger ? "resoumettre à la DSEIP" : "soumettre à l'UEP")</button>
+                    <span class="small text-muted align-self-center">Les tableaux calculés se mettent à jour à chaque enregistrement.</span>
+                </div></div>
+            }
+        </form>
+        <partial name="_PiecesJointes" model="Model" />
+    </div>
+
+    <div class="col-xl-3 col-lg-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Statut</div>
+            <div class="card-body">
+                <p><partial name="_StatutBadge" model="r.Statut" /></p>
+                <partial name="_Circuit" model="new CircuitViewModel { Etapes = etapes, Jalon = StatutSuivi.Jalon(r.Statut) }" />
+                <hr />
+                <div class="small">Échéance de transmission : <strong>@Format.D(r.Echeance)</strong>
+                    @if (r.Statut is StatutSuivi.Brouillon or StatutSuivi.ComplementUep) { <br /><span class="font-weight-bold @cls">@rebours</span> }</div>
+                <div class="small mt-2">Complétude : <strong>@r.Progression %</strong></div>
+                <div class="progress mb-2" style="height:.5rem"><div class="progress-bar bg-success" style="width:@(r.Progression)%"></div></div>
+                @foreach (var a in r.ListeAvertissements) { <div class="alert alert-warning small py-1 px-2 mb-1">@a</div> }
+                @if (manques.Count > 0 && r.EstModifiable)
+                {
+                    <ul class="small pl-3 mb-0">
+                        @foreach (var m in manques) { <li class="@(m.Bloquant ? "text-danger font-weight-bold" : "")">@m.Libelle</li> }
+                    </ul>
+                }
+            </div>
+        </div>
+
+        @if (Model.ActionsExamen.Count > 0)
+        {
+            <div class="card shadow mb-4 border-left-primary">
+                <div class="card-header py-3">Examen par l'UEP</div>
+                <div class="card-body">
+                    <form method="post" asp-action="Action" asp-route-id="@r.IdRapport">
+                        <div class="form-group"><label class="small font-weight-bold" for="commentaire">Commentaire (obligatoire pour un complément)</label>
+                            <textarea class="form-control form-control-sm" id="commentaire" name="commentaire" rows="3"></textarea></div>
+                        <button name="action" value="@ActionSuivi.UepApprouver" class="btn btn-sm btn-success btn-block">Approuver et transmettre à la DSEIP</button>
+                        <button name="action" value="@ActionSuivi.UepComplement" class="btn btn-sm btn-outline-warning btn-block">Demander un complément</button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        @if (Model.Grilles.Count > 0)
+        {
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">Grilles d'analyse DSEIP</div>
+                <div class="card-body small">
+                    @foreach (var g in Model.Grilles)
+                    {
+                        <div class="mb-1"><a asp-controller="Grilles" asp-action="Details" asp-route-id="@g.IdGrille">Grille n° @g.Numero</a>
+                            <span class="badge badge-@StatutGrille.Couleur(g.Statut)">@StatutGrille.Libelle(g.Statut)</span>
+                            @if (g.Statut == StatutGrille.Approuvee) { <span>· @DecisionGrille.Libelle(g.Decision)</span> }</div>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Historique</div>
+            <div class="card-body"><partial name="_Journal" model="new JournalViewModel { Entrees = Model.Historique }" /></div>
+        </div>
+
+        @if (Model.PeutSupprimer)
+        {
+            <form method="post" asp-action="Supprimer" asp-route-id="@r.IdRapport" onsubmit="return confirm('Supprimer ce brouillon ?')" class="d-print-none">
+                <button class="btn btn-sm btn-outline-danger btn-block"><i class="fas fa-trash mr-1"></i> Supprimer le brouillon</button>
+            </form>
+        }
+    </div>
+</div>

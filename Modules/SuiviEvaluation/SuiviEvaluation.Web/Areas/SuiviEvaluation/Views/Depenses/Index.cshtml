@@ -1,0 +1,148 @@
+@model OperationsViewModel
+@{
+    var vm = Model.Projet;
+    var p = vm.Projet;
+    var d = vm.Donnees;
+    var s = vm.Synthese;
+    var ex = vm.Exercice;
+    var u = vm.Utilisateur;
+    var f = Model.FormDepense;
+    var prog = d.Programmation(ex);
+    ViewData["Title"] = "Dépenses";
+    ViewData["Subtitle"] = $"{p.CodeDossier} · {p.TitreProjet} · exercice {ex}";
+    var valides = d.Depenses.Where(x => x.Exercice == ex && x.Statut == StatutSuivi.Valide).ToList();
+    var dec = d.Autorisations.Where(a => a.Exercice == ex && a.Statut == StatutSuivi.Valide).Sum(a => a.Montant);
+    var dep = valides.Sum(x => x.Montant);
+    IReadOnlyList<LigneMensuelle> index = Model.Vue switch
+    {
+        "src" => s.IndexMensuel(valides.Select(x => (x.Source, x.DateDepense, x.Montant)),
+                     Sources.Toutes.Where(x => s.Vote(ex, c => c == x.Code) != 0 || valides.Any(y => y.Source == x.Code)).Select(x => (x.Code, x.Libelle, s.Vote(ex, c => c == x.Code)))),
+        "art" => s.IndexMensuel(valides.Select(x => (x.Rubrique ?? "", x.DateDepense, x.Montant)),
+                     (prog?.Moyens ?? new()).Select(m => m.Rubrique ?? "").Distinct().Select(a => (a, d.LibelleArticle(a), prog!.Moyens.Where(m => m.Rubrique == a).Sum(m => m.Total)))),
+        _ => s.IndexMensuel(valides.Select(x => (x.NoActivite?.ToString() ?? "", x.DateDepense, x.Montant)),
+                     (prog?.Activites ?? new()).Select(a => (a.NoActivite.ToString(), a.NoActivite.ToString("00") + " " + (a.Titre ?? d.TitreActivite(a.NoActivite)), a.Cout))),
+    };
+    var ligneForm = f?.NoActivite is { } na && f.Rubrique is { } rb ? $"{na}|{rb}" : null;
+}
+@section Styles { <partial name="_Styles" /> }
+
+<partial name="_NavModule" />
+<partial name="_BoutonsProjet" model="vm" />
+<partial name="_ChoixExercice" model="vm" />
+
+<div class="row">
+    <div class="col-md-3 mb-3"><div class="card shadow h-100"><div class="card-body py-2"><div class="small text-muted font-weight-bold">Programmé (voté)</div><div class="h5 mb-0">@Format.M(s.Vote(ex, Synthese.Tout))</div></div></div></div>
+    <div class="col-md-3 mb-3"><div class="card shadow h-100"><div class="card-body py-2"><div class="small text-muted font-weight-bold">Décaissé (autorisations validées)</div><div class="h5 mb-0">@Format.M(dec)</div></div></div></div>
+    <div class="col-md-3 mb-3"><div class="card shadow h-100"><div class="card-body py-2"><div class="small text-muted font-weight-bold">Dépenses validées</div><div class="h5 mb-0">@Format.M(dep)</div><div class="small text-muted">Absorption @Format.P(dec == 0 ? null : dep / dec)</div></div></div></div>
+    <div class="col-md-3 mb-3"><div class="card shadow h-100"><div class="card-body py-2"><div class="small text-muted font-weight-bold">Valeur en livre</div><div class="h5 mb-0">@Format.M(dec - dep)</div></div></div></div>
+</div>
+
+@if (prog is null)
+{
+    <div class="alert alert-warning small">Aucune programmation validée pour l'exercice @ex : les dépenses ne peuvent pas être rattachées à une ligne des voies et moyens.</div>
+}
+
+@if (f is not null && prog is not null)
+{
+    <div class="card shadow mb-4 border-left-warning">
+        <div class="card-header py-3">@(f.IdDepense is null ? "Nouvelle dépense" : "Modifier la dépense") <span class="se-chip se-chip-saisie">Colonnes du relevé de dépenses</span></div>
+        <div class="card-body">
+            @foreach (var a in Model.Avertissements) { <div class="alert alert-warning small py-1">@a</div> }
+            <form method="post" asp-action="Enregistrer" asp-route-id="@p.IdDossier">
+                <input type="hidden" name="idDepense" value="@f.IdDepense" />
+                <input type="hidden" name="exercice" value="@ex" />
+                <div class="form-row">
+                    <div class="form-group col-md-3"><label class="small font-weight-bold" for="date">Date *</label>
+                        <input type="date" class="form-control form-control-sm" id="date" name="date" required value="@f.Date?.ToString("yyyy-MM-dd")"
+                               min="@Calendrier.DebutExercice(ex).ToString("yyyy-MM-dd")" max="@Calendrier.FinExercice(ex).ToString("yyyy-MM-dd")" /></div>
+                    <div class="form-group col-md-3"><label class="small font-weight-bold" for="reference">N° réquisition / bordereau *</label>
+                        <input type="text" class="form-control form-control-sm" id="reference" name="reference" maxlength="60" required value="@f.Reference" /></div>
+                    <div class="form-group col-md-6"><label class="small font-weight-bold" for="beneficiaire">Bénéficiaire *</label>
+                        <input type="text" class="form-control form-control-sm" id="beneficiaire" name="beneficiaire" maxlength="300" required value="@f.Beneficiaire" /></div>
+                    <div class="form-group col-12"><label class="small font-weight-bold" for="description">Description de la dépense *</label>
+                        <input type="text" class="form-control form-control-sm" id="description" name="description" maxlength="1000" required value="@f.Description" /></div>
+                    <div class="form-group col-md-6"><label class="small font-weight-bold" for="ligne">Ligne de la programmation (activité · article budgétaire) *</label>
+                        <select class="form-control form-control-sm" id="ligne" name="ligne" required>
+                            <option value="">—</option>
+                            @foreach (var m in prog.Moyens.Where(m => m.NoActivite is not null && m.Rubrique is not null).GroupBy(m => (m.NoActivite!.Value, m.Rubrique!)))
+                            {
+                                var cle = $"{m.Key.Value}|{m.Key.Item2}";
+                                var srcs = string.Join(",", Sources.Toutes.Where(x => m.Any(y => y.Montant(x.Code) > 0)).Select(x => x.Code));
+                                <option value="@cle" data-sources="@srcs" selected="@(cle == ligneForm)">@m.Key.Value.ToString("00") @d.TitreActivite(m.Key.Value) · @d.LibelleArticle(m.Key.Item2) (@Format.M(m.Sum(y => y.Total)))</option>
+                            }
+                        </select></div>
+                    <div class="form-group col-md-3"><label class="small font-weight-bold" for="source">Source de financement *</label>
+                        <select class="form-control form-control-sm" id="source" name="source" required>
+                            <option value="">—</option>
+                            @foreach (var x in Sources.Toutes) { <option value="@x.Code" selected="@(x.Code == f.Source)">@x.Libelle (@x.Categorie)</option> }
+                        </select></div>
+                    <div class="form-group col-md-3"><label class="small font-weight-bold" for="montant">Montant (HTG) *</label>
+                        <input type="number" class="form-control form-control-sm" id="montant" name="montant" min="0.01" step="0.01" required value="@Format.Saisie(f.Montant)" /></div>
+                </div>
+                <p class="small text-muted">Contrôle bloquant : cumul des dépenses de la source ≤ décaissements validés de l'exercice. Avertissement si les dépenses d'une activité dépassent son coût programmé.</p>
+                <button class="btn btn-sm btn-outline-primary" name="soumettre" value="false">Enregistrer le brouillon</button>
+                <button class="btn btn-sm btn-primary" name="soumettre" value="true">Enregistrer et soumettre à l'UEP</button>
+                <a class="btn btn-sm btn-link" asp-action="Index" asp-route-id="@p.IdDossier" asp-route-exercice="@ex">Annuler</a>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <span>Dépenses de l'exercice @ex</span>
+        @if (Model.PeutSaisir && f is null && prog is not null)
+        {
+            <a class="btn btn-sm btn-warning" asp-action="Index" asp-route-id="@p.IdDossier" asp-route-exercice="@ex" asp-route-nouvelle="true"><i class="fas fa-plus mr-1"></i> Nouvelle dépense</a>
+        }
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered se-table mb-0">
+                <thead class="thead-light"><tr><th>Date</th><th>N° réq. / bord.</th><th>Description</th><th>Bénéficiaire</th><th>Activité · article</th><th>Source</th><th class="num">Montant</th><th>Statut</th><th>Contrôles</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var x in Model.ListeDepenses)
+                    {
+                        <tr><td class="text-nowrap">@Format.D(x.DateDepense)</td><td>@x.Reference</td><td>@x.Description</td><td>@x.Beneficiaire</td>
+                            <td class="text-nowrap">@x.NoActivite?.ToString("00") · @x.Rubrique</td><td>@x.Source</td><td class="num">@Format.M(x.Montant)</td>
+                            <td><partial name="_StatutBadge" model="x.Statut" /></td>
+                            <td class="small">@foreach (var m in x.ListeManques.Where(_ => x.EstModifiable || x.Statut == StatutSuivi.SoumisUep)) { <div class="@(m.Bloquant ? "text-danger" : "text-muted")">@m.Libelle</div> }</td>
+                            <td><partial name="_ActionsOperation" model='("Depenses", "idDepense", x.IdDepense, x.Statut, ReglesSuivi.PeutModifier(x.PromoteurId, x.EstModifiable, u), ReglesSuivi.PeutExaminer(x.Statut, x.Ministere, u), p.IdDossier, ex)' /></td></tr>
+                    }
+                    @if (Model.ListeDepenses.Count == 0) { <tr><td colspan="10" class="se-vide">Aucune dépense pour cet exercice.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <span>Index des dépenses validées : mensuel, trimestriel et annuel</span>
+        <div class="btn-group btn-group-sm d-print-none">
+            @foreach (var (k, lib) in new[] { ("act", "Par activité"), ("src", "Par source"), ("art", "Par article") })
+            {
+                <a class="btn @(Model.Vue == k ? "btn-primary" : "btn-outline-primary")" asp-action="Index" asp-route-id="@p.IdDossier" asp-route-exercice="@ex" asp-route-vue="@k">@lib</a>
+            }
+        </div>
+    </div>
+    <div class="card-body">
+        <partial name="_IndexMensuel" model='(Model.Vue == "src" ? "Source" : Model.Vue == "art" ? "Article budgétaire" : "Activité", index)' />
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    // Sources proposées : celles de la ligne des voies et moyens choisie
+    var ligne = document.getElementById("ligne"), source = document.getElementById("source");
+    if (!ligne || !source) return;
+    function filtrer() {
+        var opt = ligne.options[ligne.selectedIndex], permis = (opt && opt.dataset.sources ? opt.dataset.sources.split(",") : null);
+        Array.prototype.forEach.call(source.options, function (o) { if (o.value) o.hidden = !!permis && permis.indexOf(o.value) < 0; });
+        if (source.selectedOptions[0] && source.selectedOptions[0].hidden) source.value = "";
+    }
+    ligne.addEventListener("change", filtrer); filtrer();
+})();
+</script>
+}

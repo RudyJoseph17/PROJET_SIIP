@@ -1,0 +1,8 @@
+@model GrilleViewModel
+@{
+    ViewData["Title"] = "Rapport de suivi et d'analyse";
+    ViewData["Subtitle"] = $"{Model.Rapport.CodeRapport} · grille n° {Model.Grille.Numero} · {StatutGrille.Libelle(Model.Grille.Statut)}";
+}
+@section Styles { <partial name="_Styles" /> }
+@section PageActions { <button class="btn btn-sm btn-primary d-print-none" onclick="window.print()"><i class="fas fa-print mr-1"></i> Imprimer</button> }
+<div class="card shadow mb-4"><div class="card-body"><partial name="_DocumentGrille" model="Model" /></div></div>

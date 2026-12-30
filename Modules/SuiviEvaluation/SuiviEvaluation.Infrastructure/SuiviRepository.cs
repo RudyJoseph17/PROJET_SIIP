@@ -27,6 +27,9 @@ public sealed class SuiviRepository : ISuiviRepository
     public Task<List<ProjetSuivi>> ListerProjetsAsync(CancellationToken ct = default) =>
         _db.Projets.OrderBy(p => p.CodeDossier).ToListAsync(ct);
 
+    public Task<List<ExerciceVote>> ListerExercicesAsync(CancellationToken ct = default) =>
+        _db.Exercices.OrderBy(x => x.IdDossier).ThenBy(x => x.Exercice).ToListAsync(ct);
+
     public async Task<DonneesProjet?> ChargerProjetAsync(int idDossier, CancellationToken ct = default)
     {
         var projet = await _db.Projets.FirstOrDefaultAsync(p => p.IdDossier == idDossier, ct);

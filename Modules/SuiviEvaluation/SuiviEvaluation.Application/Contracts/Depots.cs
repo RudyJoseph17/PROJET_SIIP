@@ -9,6 +9,8 @@ public interface ISuiviRepository
 {
     // ---------------------------------------------------------------- Lecture
     Task<List<ProjetSuivi>> ListerProjetsAsync(CancellationToken ct = default);
+    /// <summary>Exercices votés approuvés de tous les projets (échéances de l'index).</summary>
+    Task<List<ExerciceVote>> ListerExercicesAsync(CancellationToken ct = default);
 
     /// <summary>Toutes les données d'un projet pour les tableaux de synthèse ; null si le projet n'est pas suivi.</summary>
     Task<DonneesProjet?> ChargerProjetAsync(int idDossier, CancellationToken ct = default);

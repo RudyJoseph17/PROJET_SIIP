@@ -1,0 +1,43 @@
+@* Canevas « Rapport de suivi et d'analyse de dossiers de projet » rempli (impression et export Word), sans la période d'élaboration *@
+@model GrilleViewModel
+@{
+    var g = Model.Grille;
+    string F1() => string.Format(DocumentsGrille.Formule1, "le " + (g.Ministere ?? "ministère"));
+}
+<div style="text-align:center">
+    <div><strong>Ministère de la Planification et de la Coopération Externe (MPCE)</strong></div>
+    <div><strong>Direction du Suivi et de l'Évaluation de l'Investissement Public (DSEIP)</strong></div>
+    <h2 style="margin:12pt 0 4pt">Rapport de Suivi et d'Analyse de dossiers de Projet</h2>
+    <div><strong>EXERCICE : @g.Exercice</strong></div>
+    <div>@g.Document · @g.TitreProjet (@g.CodeProjet)</div>
+</div>
+<h3>A.- RÉFÉRENCE</h3>
+<p><em>Présentation du dossier soumis</em></p>
+<p class="se-texte" style="white-space:pre-line">@g.Reference</p>
+<h3>B.- CONSIDÉRATIONS GÉNÉRALES</h3>
+<p><em>Historique du projet</em></p>
+<p style="white-space:pre-line">@g.Historique</p>
+<h3>C.- ANALYSE DU DOSSIER SOUMIS</h3>
+<p><em>Documents techniques : FIOP, DDP, PO</em></p>
+<div class="formule" style="white-space:pre-line">@(g.Formule == 1 ? "Formule 1 : " + F1() : g.Formule == 2 ? "Formule 2 : " + DocumentsGrille.Formule2 : "—")</div>
+<p><em>Documents administratifs et financiers</em> :
+    @string.Join(", ", DocumentsGrille.Administratifs.Where(x => g.ListeDocsAdmin.Contains(x.Code)).Select(x => x.Libelle))</p>
+<p style="white-space:pre-line">@g.AnalyseAdmin</p>
+<p><em>Documents de reporting et/ou de reddition de comptes</em> :
+    @string.Join(", ", DocumentsGrille.Reporting.Where(x => g.ListeDocsReporting.Contains(x.Code)).Select(x => x.Libelle))</p>
+<p style="white-space:pre-line">@g.AnalyseReporting</p>
+<h3>D.- CONCLUSION ET RECOMMANDATIONS</h3>
+<p style="white-space:pre-line">@g.Conclusion</p>
+@if (!string.IsNullOrWhiteSpace(g.Recommandations))
+{
+    <p><em>Il est également recommandé de :</em></p>
+    <p style="white-space:pre-line">@g.Recommandations</p>
+}
+<p><strong>Décision : @DecisionGrille.Libelle(g.Decision)</strong></p>
+<table class="visa" style="width:100%;margin-top:18pt">
+    <tr>
+        <td style="width:33%;vertical-align:top">Analyste DSEIP :<br /><strong>@(g.AnalysteNom ?? "________________")</strong></td>
+        <td style="width:33%;vertical-align:top">Analyse vue par :<br /><strong>@(g.ChefNom ?? "________________")</strong><br />SESPIP / Chef de Service</td>
+        <td style="width:33%;vertical-align:top">Approuvée par :<br /><strong>@(g.DirecteurNom ?? "________________")</strong><br />La Direction</td>
+    </tr>
+</table>

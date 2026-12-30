@@ -1,0 +1,20 @@
+@model (string Libelle, IReadOnlyList<LigneMensuelle> Lignes)
+<div class="table-responsive">
+    <table class="table table-sm table-bordered se-table mb-1">
+        <thead class="thead-light">
+            <tr><th>@Model.Libelle</th>@foreach (var m in Calendrier.Mois) { <th class="num">@m</th> }
+                @for (var t = 1; t <= 4; t++) { <th class="num t">T@(t)</th> }<th class="num">Total annuel</th><th class="num">Programmé</th><th class="num">Solde</th><th class="num">%</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var l in Model.Lignes)
+            {
+                <tr class="@(l.EstTotal ? "se-total" : "")">
+                    <td>@l.Libelle</td>
+                    @foreach (var v in l.Mois) { <td class="num">@(v == 0 ? "" : Format.M(v))</td> }
+                    @for (var t = 1; t <= 4; t++) { <td class="num t">@Format.M(l.Trimestre(t))</td> }
+                    <td class="calc">@Format.M(l.Total)</td><td class="num">@Format.M(l.Programme)</td><td class="calc">@Format.M(l.Solde)</td><td class="calc">@Format.P(l.Pourcentage)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

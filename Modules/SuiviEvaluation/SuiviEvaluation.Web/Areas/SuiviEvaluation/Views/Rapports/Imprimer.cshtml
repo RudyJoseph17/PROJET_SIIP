@@ -1,0 +1,17 @@
+@model RapportViewModel
+@{
+    var r = Model.Rapport;
+    ViewData["Title"] = r.Libelle;
+    ViewData["Subtitle"] = $"{r.CodeRapport} · {Model.Projet.Projet.TitreProjet} · {StatutSuivi.Libelle(r.Statut)}";
+}
+@section Styles { <partial name="_Styles" /> }
+@section PageActions { <button class="btn btn-sm btn-primary d-print-none" onclick="window.print()"><i class="fas fa-print mr-1"></i> Imprimer</button> }
+
+<partial name="_CorpsRapport" model="(Model, false)" />
+<div class="card shadow mb-4">
+    <div class="card-header py-3">Pièces jointes</div>
+    <div class="card-body small">
+        @if (r.Annexes.Count == 0) { <span class="se-vide">Aucune.</span> }
+        <ul class="mb-0">@foreach (var a in r.Annexes) { <li>@CategorieAnnexe.Libelle(a.Categorie) : @a.NomFichier</li> }</ul>
+    </div>
+</div>

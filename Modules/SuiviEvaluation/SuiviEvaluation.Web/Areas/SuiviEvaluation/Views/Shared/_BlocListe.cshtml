@@ -1,0 +1,79 @@
+@* Menu déroulant de l'index : tableaux de la feuille « liste » de la FIOP (n° 35 à 41, Bilan #10 à #13) *@
+@model ProjetViewModel
+@{
+    var s = Model.Synthese;
+    var p = Model.Projet;
+    var t = s.Temps();
+    var ex = Model.Donnees.ExerciceCourant;
+    var sources = s.ParSource();
+}
+<div class="row">
+    <div class="col-lg-5 mb-3">
+        <h6 class="se-sous">35. Évolution temporelle du projet <span class="se-chip">Bilan #10</span></h6>
+        <dl class="row small mb-0">
+            <dt class="col-7">Durée totale du projet</dt><dd class="col-5 text-right">@Calendrier.Duree(p.DureeMois)</dd>
+            <dt class="col-7">Date de démarrage effective</dt><dd class="col-5 text-right">@Format.D(p.DateDemarrage) <partial name="_StatutBadge" model="p.StatutDemarrage" /></dd>
+            <dt class="col-7">Temps écoulé (à ce jour)</dt><dd class="col-5 text-right">@(t is null ? "—" : Calendrier.Duree(t.Ecoule))</dd>
+            <dt class="col-7">Temps écoulé (au dernier rapport validé)</dt><dd class="col-5 text-right">@(t?.EcouleAuDernierRapport is { } e ? Calendrier.Duree(e) + " au " + Format.D(t.DernierRapport) : "—")</dd>
+            <dt class="col-7">Temps restant</dt><dd class="col-5 text-right">@(t is null ? "—" : Calendrier.Duree(t.Restant))</dd>
+            <dt class="col-7">Date d'achèvement prévue</dt><dd class="col-5 text-right">@Format.D(t?.Fin)</dd>
+            <dt class="col-7">37. Type d'investissement</dt><dd class="col-5 text-right">@TypeInvestissement.Libelle(p.TypeInvestissement)</dd>
+        </dl>
+    </div>
+    <div class="col-lg-7 mb-3">
+        <h6 class="se-sous">38. Programme d'investissement public (PIP) <span class="se-chip">Bilan #10</span></h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered se-table mb-1">
+                <thead class="thead-light"><tr><th>Année</th><th>Exercice fiscal</th><th class="num">Prévisionnel</th><th class="num">Alloué (voté)</th><th class="num">Réel (dépenses)</th><th class="num">Écart prévisionnel</th><th class="num">Écart d'exécution</th></tr>
+                    <tr class="se-num"><th></th><th></th><th>1</th><th>2</th><th>3</th><th>4 = 1 - 2</th><th>5 = 2 - 3</th></tr></thead>
+                <tbody>
+                    @{ var pip = s.Pip(); }
+                    @foreach (var l in pip)
+                    {
+                        <tr><td>@l.Annee</td><td>@l.Exercice</td><td class="num">@Format.M(l.Previsionnel)</td><td class="num">@Format.M(l.Alloue)</td><td class="num">@Format.M(l.Reel)</td>
+                            <td class="calc">@Format.M(l.EcartPrevisionnel)</td><td class="calc">@Format.M(l.EcartExecution)</td></tr>
+                    }
+                    <tr class="se-total"><td colspan="2">Coût total</td><td class="num">@Format.M(pip.Sum(l => l.Previsionnel))</td><td class="num">@Format.M(pip.Sum(l => l.Alloue))</td><td class="num">@Format.M(pip.Sum(l => l.Reel))</td>
+                        <td class="num">@Format.M(pip.Sum(l => l.EcartPrevisionnel))</td><td class="num">@Format.M(pip.Sum(l => l.EcartExecution))</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-muted mb-0">Prévisionnel : coût de l'année n du dossier (Banque de projets). Alloué : montants votés (Programmation). Réel : dépenses validées.</p>
+    </div>
+    <div class="col-lg-8 mb-3">
+        <h6 class="se-sous">39. Évolution financière du projet (gourdes) <span class="se-chip">Bilan #11</span></h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered se-table mb-0">
+                <thead class="thead-light"><tr><th>Ressources</th><th>Sources</th><th>Type</th><th class="num">Prévisions totales</th><th class="num">Décaissements effectifs</th><th class="num">Balance prévisionnelle</th><th class="num">Dépenses effectives</th><th class="num">Valeur aux livres</th></tr>
+                    <tr class="se-num"><th style="text-align:left">1</th><th style="text-align:left">2</th><th style="text-align:left">3</th><th>4</th><th>5</th><th>6 = 4 - 5</th><th>7</th><th>8 = 5 - 7</th></tr></thead>
+                <tbody>
+                    @foreach (var l in sources)
+                    {
+                        <tr><td>@(l.Source.EstRn ? "Nationales" : "Externes")</td><td>@l.Source.Libelle</td><td>@l.Source.Type</td><td class="num">@Format.M(l.Prevision)</td><td class="num">@Format.M(l.Decaissement)</td>
+                            <td class="calc">@Format.M(l.Balance)</td><td class="num">@Format.M(l.Depenses)</td><td class="calc">@Format.M(l.ValeurLivres)</td></tr>
+                    }
+                    <tr class="se-total"><td colspan="3">Montant total</td><td class="num">@Format.M(sources.Sum(l => l.Prevision))</td><td class="num">@Format.M(sources.Sum(l => l.Decaissement))</td>
+                        <td class="num">@Format.M(sources.Sum(l => l.Balance))</td><td class="num">@Format.M(sources.Sum(l => l.Depenses))</td><td class="num">@Format.M(sources.Sum(l => l.ValeurLivres))</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-4 mb-3">
+        <h6 class="se-sous">40. Pourcentage d'avancement financier <span class="se-chip">Bilan #11</span></h6>
+        <table class="table table-sm table-bordered se-table mb-0">
+            <thead class="thead-light"><tr><th>Ressources</th><th class="num">Taux de financement (9 = 5 / 4)</th><th class="num">Taux d'absorption (10 = 7 / 5)</th></tr></thead>
+            <tbody>
+                @foreach (var l in sources.Where(l => l.Prevision != 0 || l.Decaissement != 0))
+                {
+                    <tr><td>@l.Source.Libelle</td><td class="calc">@Format.P(l.TauxFinancement)</td><td class="calc">@Format.P(l.TauxAbsorption)</td></tr>
+                }
+                <tr class="se-total"><td>Total</td><td class="num">@Format.P(s.TauxFinancement)</td><td class="num">@Format.P(s.TauxAbsorption)</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="col-12">
+        <h6 class="se-sous">41. Résumé des opérations financières <span class="se-chip">Bilan #12 et #13</span></h6>
+        <partial name="_LignesFinancieres" model='("Rubriques de dépenses", "Coût prévisionnel", "Dépenses exercices antérieurs", "Dépenses exercice " + ex, s.ParRubrique(ex), false, false)' />
+        <p class="small text-muted mb-0">Coût prévisionnel : coût par article budgétaire du dossier (Banque de projets). Balance budgétaire = coût prévisionnel − dépenses cumulées.</p>
+    </div>
+</div>

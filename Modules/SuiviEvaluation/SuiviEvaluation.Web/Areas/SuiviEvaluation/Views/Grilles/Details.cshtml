@@ -1,0 +1,144 @@
+@model GrilleViewModel
+@{
+    var g = Model.Grille;
+    var r = Model.Rapport;
+    var ed = Model.PeutSaisir;
+    ViewData["Title"] = $"Grille d'analyse DSEIP n° {g.Numero}";
+    ViewData["Subtitle"] = $"{g.Document} · {g.TitreProjet} · {g.CodeProjet}";
+    var jalon = g.Statut switch { StatutGrille.EnAnalyse => 0, StatutGrille.AuChefService => 1, StatutGrille.AuDirecteur => 2, _ => 3 };
+    string F1() => string.Format(DocumentsGrille.Formule1, "le " + (g.Ministere ?? "ministère"));
+}
+@section Styles { <partial name="_Styles" /> }
+@section PageActions {
+    <div class="d-print-none">
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Imprimer" asp-route-id="@g.IdGrille" target="_blank"><i class="fas fa-print mr-1"></i> Imprimer</a>
+        <a class="btn btn-sm btn-outline-primary" asp-action="Word" asp-route-id="@g.IdGrille"><i class="fas fa-file-word mr-1"></i> Word</a>
+    </div>
+}
+
+<partial name="_NavModule" />
+
+<div class="row">
+    <div class="col-xl-9 col-lg-8">
+        <form method="post" asp-action="Enregistrer" asp-route-id="@g.IdGrille">
+            <fieldset @(ed ? "" : "disabled")>
+            <div class="card shadow mb-4">
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <div class="font-weight-bold">Ministère de la Planification et de la Coopération Externe (MPCE)</div>
+                        <div class="small">Direction du Suivi et de l'Évaluation de l'Investissement Public (DSEIP)</div>
+                        <div class="font-weight-bold mt-2">Rapport de Suivi et d'Analyse de dossiers de Projet</div>
+                        <div class="small">Exercice @g.Exercice · <a asp-controller="Rapports" asp-action="Details" asp-route-id="@r.IdRapport">@r.CodeRapport</a></div>
+                    </div>
+
+                    <h6 class="se-section">A. Référence : présentation du dossier soumis *</h6>
+                    <textarea class="form-control form-control-sm mb-3" name="reference" rows="4" placeholder="Objet, date de réception, pièces transmises…" aria-label="A. Référence">@g.Reference</textarea>
+
+                    <h6 class="se-section">B. Considérations générales : historique du projet * <span class="se-chip">Pré-rempli, modifiable</span></h6>
+                    <textarea class="form-control form-control-sm mb-3" name="historique" rows="4" aria-label="B. Historique">@g.Historique</textarea>
+
+                    <h6 class="se-section">C. Analyse du dossier soumis</h6>
+                    <div class="small font-weight-bold mb-1">Documents techniques : FIOP, DDP, PO *</div>
+                    @foreach (var (n, texte) in new[] { (1, F1()), (2, DocumentsGrille.Formule2) })
+                    {
+                        <div class="se-formule custom-control custom-radio">
+                            <input type="radio" class="custom-control-input" id="formule@(n)" name="formule" value="@n" checked="@(g.Formule == n)" />
+                            <label class="custom-control-label" for="formule@(n)"><strong>Formule @n</strong> · @texte</label>
+                        </div>
+                    }
+                    <div class="small font-weight-bold mt-3 mb-1">Documents administratifs et financiers reçus</div>
+                    @foreach (var (code, lib) in DocumentsGrille.Administratifs)
+                    {
+                        <div class="custom-control custom-checkbox custom-control-inline small">
+                            <input type="checkbox" class="custom-control-input" id="adm_@code" name="docsAdmin" value="@code" checked="@g.ListeDocsAdmin.Contains(code)" />
+                            <label class="custom-control-label" for="adm_@code">@lib</label>
+                        </div>
+                    }
+                    <textarea class="form-control form-control-sm mt-1 mb-3" name="analyseAdmin" rows="3" placeholder="Analyse des documents administratifs et financiers" aria-label="Analyse des documents administratifs">@g.AnalyseAdmin</textarea>
+                    <div class="small font-weight-bold mb-1">Documents de reporting et/ou de reddition de comptes reçus</div>
+                    @foreach (var (code, lib) in DocumentsGrille.Reporting)
+                    {
+                        <div class="custom-control custom-checkbox custom-control-inline small">
+                            <input type="checkbox" class="custom-control-input" id="rep_@code" name="docsReporting" value="@code" checked="@g.ListeDocsReporting.Contains(code)" />
+                            <label class="custom-control-label" for="rep_@code">@lib</label>
+                        </div>
+                    }
+                    <textarea class="form-control form-control-sm mt-1 mb-3" name="analyseReporting" rows="3" placeholder="Analyse des documents de reporting" aria-label="Analyse des documents de reporting">@g.AnalyseReporting</textarea>
+
+                    <h6 class="se-section">D. Conclusion et recommandations *</h6>
+                    <textarea class="form-control form-control-sm mb-2" name="conclusion" rows="4" placeholder="Considérant les faits, les informations et autres éléments présentés dans les sections précédentes…" aria-label="D. Conclusion">@g.Conclusion</textarea>
+                    <label class="small font-weight-bold" for="recommandations">Il est également recommandé de… (obligatoire pour « À corriger »)</label>
+                    <textarea class="form-control form-control-sm mb-3" id="recommandations" name="recommandations" rows="3">@g.Recommandations</textarea>
+
+                    <h6 class="se-section">Décision *</h6>
+                    @foreach (var (code, lib) in new[] { (DecisionGrille.Valide, "Validé"), (DecisionGrille.ACorriger, "À corriger (renvoyé au promoteur, qui resoumet directement à la DSEIP)") })
+                    {
+                        <div class="custom-control custom-radio">
+                            <input type="radio" class="custom-control-input" id="dec_@code" name="decision" value="@code" checked="@(g.Decision == code)" />
+                            <label class="custom-control-label" for="dec_@code">@lib</label>
+                        </div>
+                    }
+                    <p class="small text-muted mt-3 mb-0">Conformément à la consigne, la période d'élaboration du canevas n'est pas reprise.</p>
+                </div>
+            </div>
+            </fieldset>
+            @if (ed)
+            {
+                <div class="card shadow mb-4"><div class="card-body d-flex flex-wrap" style="gap:.5rem">
+                    <button class="btn btn-primary"><i class="fas fa-save mr-1"></i> Enregistrer</button>
+                    <button class="btn btn-warning" name="suite" value="@ActionGrille.AnalysteTransmettre"><i class="fas fa-paper-plane mr-1"></i> Enregistrer et transmettre au Chef de Service</button>
+                </div></div>
+            }
+        </form>
+    </div>
+
+    <div class="col-xl-3 col-lg-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Circuit de la grille</div>
+            <div class="card-body">
+                <partial name="_Circuit" model='new CircuitViewModel { Etapes = new[] { "Analyste DSEIP : rédaction", "Chef de Service SESPIP : analyse vue", "Directeur DSEIP : approbation", "Décision appliquée au rapport" }, Jalon = jalon }' />
+                @if (!string.IsNullOrWhiteSpace(g.Anomalie) && g.Statut == StatutGrille.EnAnalyse)
+                {
+                    <div class="alert alert-warning small mt-3 mb-0">À compléter : @g.Anomalie</div>
+                }
+                <dl class="small mt-3 mb-0">
+                    <dt>Analyste</dt><dd>@(g.AnalysteNom ?? "—") @Format.D(g.DateAnalyste)</dd>
+                    <dt>Chef de Service SESPIP</dt><dd>@(g.ChefNom ?? "—") @Format.D(g.DateChef)</dd>
+                    <dt>Direction</dt><dd>@(g.DirecteurNom ?? "—") @Format.D(g.DateDirecteur)</dd>
+                </dl>
+            </div>
+        </div>
+        @if (Model.Actions.Any(a => a != ActionGrille.AnalysteTransmettre || !ed))
+        {
+            <div class="card shadow mb-4 border-left-primary">
+                <div class="card-header py-3">Décision</div>
+                <div class="card-body">
+                    <form method="post" asp-action="Action" asp-route-id="@g.IdGrille">
+                        <div class="form-group"><label class="small font-weight-bold" for="commentaire">Commentaire (obligatoire pour un renvoi)</label>
+                            <textarea class="form-control form-control-sm" id="commentaire" name="commentaire" rows="3"></textarea></div>
+                        @foreach (var a in Model.Actions)
+                        {
+                            <button name="action" value="@a" class="btn btn-sm btn-block @(ActionGrille.CommentaireObligatoire(a) ? "btn-outline-warning" : "btn-success")">@ActionGrille.Bouton(a)</button>
+                        }
+                    </form>
+                </div>
+            </div>
+        }
+        @if (Model.Precedentes.Count > 0)
+        {
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">Grilles précédentes</div>
+                <div class="card-body small">
+                    @foreach (var x in Model.Precedentes)
+                    {
+                        <div><a asp-action="Details" asp-route-id="@x.IdGrille">Grille n° @x.Numero</a> · @DecisionGrille.Libelle(x.Decision)</div>
+                    }
+                </div>
+            </div>
+        }
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">Historique du rapport</div>
+            <div class="card-body"><partial name="_Journal" model="new JournalViewModel { Entrees = Model.Historique }" /></div>
+        </div>
+    </div>
+</div>

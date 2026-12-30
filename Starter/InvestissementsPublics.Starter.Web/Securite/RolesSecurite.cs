@@ -18,6 +18,7 @@ namespace InvestissementsPublics.Starter.Web.Securite
         {
             Admin, GestionnaireSysteme,
             "UEP", "DIP", "DIP_ANALYSTE", "DIP_CHEF_SERVICE", "DIP_DIRECTEUR",
+            "DSEIP_ANALYSTE", "SESPIP_CHEF_SERVICE", "DSEIP_DIRECTEUR",
         };
 
         public static bool EstSysteme(string? nomRole) => nomRole is not null && Systeme.Contains(nomRole);
